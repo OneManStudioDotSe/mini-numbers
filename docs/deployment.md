@@ -255,6 +255,7 @@ BASE_URL=https://stats.example.com PROJECT_KEY=YOUR_SMOKE_PROJECT_KEY ./smoke.sh
 ```
 
 It asks for the admin password, prints one line per check and exits non-zero if any fails. Run it after every upgrade.
+It signs in as `admin`; if you chose another username, put `ADMIN_USER=yourname` in front of the command.
 
 **Health check** — `GET /health` returns `{"status":"healthy","state":"READY",…}` once setup is complete,
 for uptime monitors and load balancers.
