@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-28
+
+A new look, a one-screen first run, the four labs completed, and sample apps for Android, iOS and Flutter.
+
+**Upgrading from 1.0.0**
+
+- No database changes. Pull the new image (`1.1.0` or `latest`) or replace the JAR, and restart.
+- **`/metrics` is no longer public.** A monitoring tool needs `Authorization: Bearer <token>`; set
+  `METRICS_TOKEN`. A signed-in admin can still open it.
+- **Email reports with `SMTP_STARTTLS=true`** now fail against a mail server that does not offer STARTTLS,
+  instead of sending the login unencrypted. Port 465 works now.
+- **The revenue API changed shape** (revenue is a lab): it returns `currencies`, one entry per currency.
+- **Traffic-spike webhooks** follow a new rule and stay quiet for the first 70 minutes after a start.
+- On SQLite, case-insensitive segment matching of non-ASCII letters (å and Å) no longer matches.
+- An install that is already configured never sees the new account screen; nothing changes for its users.
+
 ### Added
 
 - Browser tests for the first ten minutes of a new install: the wizard through to the first project, signed-out

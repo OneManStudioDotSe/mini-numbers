@@ -3,7 +3,7 @@
 The one place for what's next: owner actions, milestones, known gaps and feature ideas. What already shipped
 is in [CHANGELOG.md](CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-11-22.
 
-**Versions:** 1.0.0 (2026-11-22) is the first public release.
+**Versions:** 1.0.0 (2026-11-22) is the first public release; 1.1.0 (2026-11-28) is the current one.
 
 **Positioning:** the easiest and most private analytics you can self-host — one program, SQLite built in, every
 feature included. Not a race for feature parity with Plausible, Umami or PostHog.
