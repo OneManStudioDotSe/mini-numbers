@@ -83,7 +83,7 @@ object SetupValidation {
      * Validate allowed origins
      */
     private fun validateAllowedOrigins(origins: String): String? {
-        // Empty is allowed (means no CORS origins configured)
+        // Empty is allowed (any origin may call the admin API; sign-in is still required)
         if (origins.isBlank()) {
             return null
         }

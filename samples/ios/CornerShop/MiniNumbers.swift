@@ -127,7 +127,7 @@ final class MiniNumbers: ObservableObject {
         let time = Date()
         if optOut { return add(time, type, label, "not sent") }
         guard !projectKey.isEmpty else { return add(time, type, label, "no key") }
-        guard let url = URL(string: baseUrl + "/collect") else { return add(time, type, label, "bad url") }
+        guard let url = URL(string: baseUrl + "/collect") else { return add(time, type, label, "error") }
 
         let body = Self.payload(type: type, path: currentPath, sessionId: sessionId,
                                 eventName: eventName, properties: properties, targetUrl: targetUrl)
@@ -145,7 +145,7 @@ final class MiniNumbers: ObservableObject {
                 let (_, response) = try await URLSession.shared.data(for: request)
                 status = String((response as? HTTPURLResponse)?.statusCode ?? 0)
             } catch {
-                status = (error as? URLError).map { "error \($0.code.rawValue)" } ?? "error"
+                status = (error as? URLError)?.code == .timedOut ? "timeout" : "error"
             }
             if status == "202" { sentCount += 1 }
             add(time, type, label, status)

@@ -35,13 +35,13 @@ enum Tab: CaseIterable {
 
 struct RootView: View {
     @State private var tab = Tab.shop
-    private var initialProduct: Product?
+    @State private var product: Product?
 
     init() {
         #if DEBUG
         // For screenshots only: -startScreen shop|detail|events|settings
         switch UserDefaults.standard.string(forKey: "startScreen") {
-        case "detail": _tab = State(initialValue: .shop); initialProduct = Product.all.first
+        case "detail": _tab = State(initialValue: .shop); _product = State(initialValue: Product.all.first)
         case "events": _tab = State(initialValue: .events)
         case "settings": _tab = State(initialValue: .settings)
         default: break
@@ -53,7 +53,7 @@ struct RootView: View {
         VStack(spacing: 0) {
             Group {
                 switch tab {
-                case .shop: ShopView(selected: initialProduct)
+                case .shop: ShopView(selected: $product)
                 case .events: EventsView()
                 case .settings: SettingsView()
                 }
@@ -67,15 +67,14 @@ struct RootView: View {
     private var tabBar: some View {
         HStack {
             ForEach(Tab.allCases, id: \.self) { item in
-                Button { tab = item } label: {
+                Button { product = nil; tab = item } label: {
                     VStack(spacing: Theme.Space.xs) {
-                        RemixIcon(icon: item.icon, size: 24)
+                        RemixIcon(icon: item.icon, size: 22)
                         Text(item.title).font(Theme.Typography.label)
                     }
                     .foregroundStyle(tab == item ? Theme.primary : Theme.textMuted)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, Theme.Space.smPlus)
-                    .padding(.bottom, Theme.Space.sm)
+                    .frame(height: Theme.tabBarHeight)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

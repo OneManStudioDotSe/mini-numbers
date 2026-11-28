@@ -11,7 +11,22 @@ async function loginViaUi(page) {
   await page.goto('/login');
   await page.fill('#username', ADMIN.username);
   await page.fill('#password', ADMIN.password);
+  // The server allows 20 sign-ins per address per minute and the suite makes more: when one is
+  // refused for that reason, wait the minute out (more attempts would only keep it refused) and
+  // sign in again on a fresh page.
+  const answered = () => page.waitForResponse(r => r.url().endsWith('/api/login') && r.request().method() === 'POST');
+  let response = answered();
   await page.click('#login-btn');
+  if ((await response).status() === 429) {
+    test.info().setTimeout(test.info().timeout + 75_000);
+    await page.waitForTimeout(62_000);
+    await page.goto('/login');
+    await page.fill('#username', ADMIN.username);
+    await page.fill('#password', ADMIN.password);
+    response = answered();
+    await page.click('#login-btn');
+    expect((await response).status(), 'sign-in after waiting out the limit').toBe(200);
+  }
   await page.waitForURL(/admin-panel/);
 }
 

@@ -25,6 +25,8 @@ ExecStart=/usr/bin/java -XX:MaxRAMPercentage=75.0 -jar /opt/mini-numbers/mini-nu
 Environment=PORT=8080
 # The proxy on this server adds the visitor's IP to X-Forwarded-For
 Environment=TRUST_PROXY=true
+# Times in the dashboard use the server's time zone. Set it here; TZ in .env is not read.
+#Environment=TZ=Europe/Stockholm
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true

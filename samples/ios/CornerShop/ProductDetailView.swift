@@ -29,16 +29,18 @@ struct ProductDetailView: View {
                 }
             }
 
-            PillButton(title: "Buy", icon: .bag) {
-                MiniNumbers.shared.purchase(amount: product.price, currency: product.currency)
-                sent = "Sent purchase · \(product.formatted())"
-            }
-            PillButton(title: "Refund", icon: .refund, style: .ghost) {
-                MiniNumbers.shared.refund(amount: product.price, currency: product.currency)
-                sent = "Sent refund · \(product.formatted(-product.price))"
-            }
-            if let sent {
-                Text(sent).font(Theme.Typography.body).foregroundStyle(Theme.textMuted)
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                PillButton(title: "Buy", icon: .bag) {
+                    MiniNumbers.shared.purchase(amount: product.price, currency: product.currency)
+                    sent = "Sent purchase · \(product.formatted())"
+                }
+                PillButton(title: "Refund", icon: .refund, style: .ghost) {
+                    MiniNumbers.shared.refund(amount: product.price, currency: product.currency)
+                    sent = "Sent refund · \(product.formatted(-product.price))"
+                }
+                if let sent {
+                    Text(sent).font(Theme.Typography.small).foregroundStyle(Theme.textMuted)
+                }
             }
         }
         .onAppear { MiniNumbers.shared.screen("/shop/\(product.id)") }

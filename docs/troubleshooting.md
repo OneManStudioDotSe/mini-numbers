@@ -13,8 +13,8 @@ nav_order: 8
 1. Open your website, then the browser's developer tools → **Network**, and look for a request to
    `…/collect`. It should return **202**.
 2. No request at all? Check that the snippet is on the page you opened and that `data-project-key` matches the
-   tracking ID in **Settings**. Ad blockers can block analytics scripts — try with extensions turned off.
-3. Request fails with **404 "Invalid API key"**: the key is wrong or was rotated. Copy it again from **Settings**.
+   tracking ID in **Settings → Project**. Ad blockers can block analytics scripts — try with extensions turned off.
+3. Request fails with **404 "Invalid API key"**: the key is wrong or was rotated. Copy it again from **Settings → Project**.
 4. Request fails with **429**: you hit a rate limit, see below.
 
 ## Every visitor counts as one, or countries are missing
@@ -32,8 +32,8 @@ The login cookie only works over HTTPS (or on `localhost`). Open your server thr
 path in the [Install guide](deployment) sets one up. For testing on your own network only, set
 `KTOR_DEVELOPMENT=true`.
 
-Wrong password? There's no default: it's the one you chose in the setup wizard, the one **Quick Setup** generated
-and showed on its review step, `ADMIN_PASSWORD` if you set it in `.env` before the first start, or the one an admin
+Wrong password? There's no default: it's the one you chose (or generated) when you created your account on the first
+visit, `ADMIN_PASSWORD` if you set it in `.env` before the first start, or the one an admin
 gave you when they added you.
 
 Forgot it? Set a new one on the server, for any user:
@@ -63,8 +63,7 @@ closed in this state on purpose.
 ## The setup wizard appears again
 
 Mini Numbers can't find its `.env` file. In Docker it lives in the `/app/data` volume; make sure that volume is
-kept between upgrades. Installs made with Docker files from before version 1.4 kept it elsewhere — see
-[Install → Upgrading](deployment#after-installing).
+kept between upgrades.
 
 ## "Database is locked" (SQLite)
 

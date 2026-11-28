@@ -92,7 +92,8 @@ class _ProductScreenState extends State<ProductScreen> {
     final c = AppColors.of(context);
     final p = widget.product;
     return ListView(
-      padding: const EdgeInsets.all(Space.lg),
+      // The back row has sm of padding of its own (a bigger tap target), so it starts lg from the top edge.
+      padding: const EdgeInsets.fromLTRB(Space.lg, Space.lg - Space.sm, Space.lg, Space.lg),
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -106,22 +107,24 @@ class _ProductScreenState extends State<ProductScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Glyph(Ri.arrowLeft, size: Sizes.badgeIcon, color: c.primary),
+                  const SizedBox(width: Space.xs),
                   Text('Shop', style: AppText.body(c).copyWith(color: c.primary)),
                 ],
               ),
             ),
           ),
         ),
-        const SizedBox(height: Space.sm),
+        const SizedBox(height: Space.md - Space.sm),
         Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconBadge(p.icon, colorIndex: p.badge, large: true),
-              const SizedBox(height: Space.md),
+              const SizedBox(height: Space.smPlus),
               Text(p.name, style: AppText.screenTitle(c)),
+              const SizedBox(height: Space.smPlus),
               Text(p.format(p.price), style: AppText.figure(c)),
-              const SizedBox(height: Space.sm),
+              const SizedBox(height: Space.smPlus),
               Text(
                 'Buying sends a purchase event with the price as revenue. '
                 'Refunding sends the same amount as a negative.',
@@ -134,10 +137,7 @@ class _ProductScreenState extends State<ProductScreen> {
         PillButton('Buy', icon: Ri.shoppingBag, onPressed: _buy),
         const SizedBox(height: Space.sm),
         PillButton('Refund', icon: Ri.refund, style: PillStyle.ghost, onPressed: _refund),
-        if (_sent != null) ...[
-          const SizedBox(height: Space.md),
-          Center(child: Text(_sent!, style: AppText.small(c))),
-        ],
+        if (_sent != null) ...[const SizedBox(height: Space.sm), Text(_sent!, style: AppText.small(c))],
       ],
     );
   }

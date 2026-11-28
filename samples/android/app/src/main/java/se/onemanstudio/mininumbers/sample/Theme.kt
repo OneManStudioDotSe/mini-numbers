@@ -81,6 +81,7 @@ object Sizes {
     val field = 44.dp
     val border = 1.dp
     val tabIcon = 22.dp
+    val tabBar = 56.dp
     val chevron = 20.dp
 }
 
@@ -99,7 +100,6 @@ class AppType(
     val cardTitle: TextStyle,
     val figure: TextStyle,
     val body: TextStyle,
-    val bodyMedium: TextStyle,
     val label: TextStyle,
     val small: TextStyle,
     val smallMedium: TextStyle,
@@ -108,14 +108,13 @@ class AppType(
 )
 
 private fun style(size: Int, weight: FontWeight, family: FontFamily = Jakarta) =
-    TextStyle(fontFamily = family, fontSize = size.sp, fontWeight = weight, letterSpacing = 0.sp, lineHeight = (size * 1.35f).sp)
+    TextStyle(fontFamily = family, fontSize = size.sp, fontWeight = weight, letterSpacing = 0.sp, lineHeight = (size * 1.3f).sp)
 
 private val Type = AppType(
     title = style(28, FontWeight.Medium),
     cardTitle = style(17, FontWeight.Medium),
     figure = style(28, FontWeight.Medium),
     body = style(15, FontWeight.Normal),
-    bodyMedium = style(15, FontWeight.Medium),
     label = style(13, FontWeight.Medium),
     small = style(12, FontWeight.Normal),
     smallMedium = style(12, FontWeight.Medium),

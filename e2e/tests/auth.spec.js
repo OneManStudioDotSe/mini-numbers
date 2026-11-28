@@ -14,6 +14,8 @@ test.describe('authentication', () => {
   });
 
   test('a valid login reaches the dashboard and sign-out returns to login', async ({ page }) => {
+    // On an empty database the welcome dialog would cover the sign-out button
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaUi(page);
     await expect(page.locator('#sidebar')).toBeVisible();
     await page.click('#sign-out-btn');
@@ -118,5 +120,77 @@ test.describe('authentication', () => {
     await expect(row).toContainText('Deactivated');
     await row.getByRole('button', { name: `Remove ${username}` }).click();
     await expect(page.locator('#users-list tr', { hasText: username })).toHaveCount(0);
+  });
+
+  test('the dashboard and its API are closed until sign-in, and a reload keeps the session', async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await page.goto('/admin-panel');
+    await expect(page).toHaveURL(/\/login/);
+    for (const path of ['/admin/projects', '/admin/users', '/metrics']) {
+      expect((await page.request.get(path)).status(), `${path} signed out`).toBe(401);
+    }
+    await loginViaUi(page);
+    await expect(page).toHaveURL(/admin-panel/);
+    await page.reload();
+    await expect(page).toHaveURL(/admin-panel/);
+    expect((await page.request.get('/admin/projects')).status()).toBe(200);
+    await context.close();
+  });
+
+  // There is no public sign-up: accounts exist only because an admin made them.
+  test('no self sign-up; a taken name is refused; a deactivated or removed user cannot sign in', async ({ browser, page }) => {
+    await page.goto('/login');
+    await expect(page.locator('a, button', { hasText: /sign up|register|create (an )?account/i })).toHaveCount(0);
+    for (const path of ['/signup', '/register', '/api/signup', '/api/register']) {
+      expect([404, 405], `${path} does not exist`).toContain((await page.request.post(path, { data: { username: 'x', password: 'Some-pass-123' } })).status());
+    }
+
+    await loginViaApi(page.request);
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await page.goto('/admin-panel');
+    await page.click('#open-settings-btn');
+    await page.click('#settings-tab-account');
+    await page.click('#manage-users-btn');
+    const username = `temp${Date.now()}`;
+    await page.fill('#new-user-name', username);
+    await page.click('#add-user-btn');
+    await expect(page.locator('#new-user-password')).toBeVisible();
+    const password = await page.locator('#new-user-password-value').textContent();
+    const row = page.locator('#users-list tr', { hasText: username });
+    await expect(row).toContainText('Active');
+
+    await page.fill('#new-user-name', username);
+    await page.click('#add-user-btn');
+    await expect(page.locator('#add-user-error')).not.toBeEmpty();
+    await expect(page.locator('#users-list tr', { hasText: username })).toHaveCount(1);
+
+    // Signing in from another browser; the server allows 20 sign-ins a minute, so wait a 429 out
+    const other = await browser.newContext();
+    const signIn = async () => {
+      let status = 429;
+      await expect.poll(async () => (status = (await other.request.post('/api/login', { data: { username, password } })).status()),
+        { timeout: 70_000, intervals: [1_000, 5_000] }).not.toBe(429);
+      return status;
+    };
+    test.setTimeout(240_000);
+    expect(await signIn(), 'the new user can sign in').toBe(200);
+
+    page.on('dialog', dialog => dialog.accept());
+    await row.locator('[data-action="toggleActive"]').click();
+    await expect(row).toContainText('Deactivated');
+    expect((await other.request.get('/admin/projects')).status(), 'signed out at once').toBe(401);
+    expect(await signIn(), 'deactivated').toBe(401);
+
+    await row.locator('[data-action="toggleActive"]').click();
+    await expect(row).toContainText('Active');
+    expect(await signIn(), 'reactivated').toBe(200);
+
+    await row.locator('[data-action="removeUser"]').click();
+    await expect(page.locator('#users-list tr', { hasText: username })).toHaveCount(0);
+    expect((await other.request.get('/admin/projects')).status()).toBe(401);
+    expect(await signIn(), 'removed').toBe(401);
+    await other.close();
   });
 });

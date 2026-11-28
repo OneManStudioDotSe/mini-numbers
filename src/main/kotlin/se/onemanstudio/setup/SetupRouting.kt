@@ -287,7 +287,7 @@ private fun buildEnvContent(config: SetupConfigDTO): String {
     lines.add("# ============================================")
     lines.add("# CORS Configuration")
     lines.add("# ============================================")
-    lines.add("# Comma-separated list of allowed origins (empty = no CORS, * = all origins)")
+    lines.add("# Sites allowed to call the admin API from a browser, comma-separated (empty or * = any; /collect is always open)")
     lines.add("ALLOWED_ORIGINS=${config.allowedOrigins}")
     lines.add("")
 

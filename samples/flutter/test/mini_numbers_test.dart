@@ -55,6 +55,13 @@ void main() {
     expect(jsonDecode(refund['properties'] as String)['revenue'], -12.0);
   });
 
+  test('properties are sorted and whole numbers have no decimal point (same bytes as Android and iOS)', () {
+    final p = build('custom', eventName: 'purchase', properties: {'revenue': -12.0, 'currency': 'EUR'})!;
+    expect(p['properties'], '{"currency":"EUR","revenue":-12}');
+    final q = build('custom', eventName: 'purchase', properties: {'revenue': 8.5, 'currency': 'EUR'})!;
+    expect(q['properties'], '{"currency":"EUR","revenue":8.5}');
+  });
+
   test('outbound has the host as eventName and the targetUrl', () {
     final p = build('outbound', eventName: 'github.com', targetUrl: 'https://github.com/x')!;
     expect(p['eventName'], 'github.com');

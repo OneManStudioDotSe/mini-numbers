@@ -46,9 +46,17 @@ Map<String, Object?>? buildPayload({
     'path': path,
     'sessionId': sessionId,
     if (isEvent && eventName != null) 'eventName': eventName,
-    if (isEvent && properties != null && properties.isNotEmpty) 'properties': jsonEncode(properties),
+    if (isEvent && properties != null && properties.isNotEmpty) 'properties': _encodeProperties(properties),
     if (type == 'outbound' && targetUrl != null) 'targetUrl': targetUrl,
   };
+}
+
+/// The JSON text for `properties`. Keys are sorted and a whole-number double is written as an integer
+/// (`12`, not `12.0`), so the Android, iOS and Flutter samples send exactly the same bytes.
+String _encodeProperties(Map<String, Object?> properties) {
+  Object? plain(Object? v) => v is double && v.isFinite && v == v.truncateToDouble() ? v.toInt() : v;
+  final keys = properties.keys.toList()..sort();
+  return jsonEncode({for (final k in keys) k: plain(properties[k])});
 }
 
 /// 32 lowercase hex characters from the secure random generator.
@@ -161,7 +169,9 @@ class MiniNumbers extends ChangeNotifier {
         ..set(HttpHeaders.contentTypeHeader, 'application/json')
         ..set('X-Project-Key', projectKey)
         ..set(HttpHeaders.userAgentHeader, buildUserAgent());
-      request.write(jsonEncode(payload));
+      final body = utf8.encode(jsonEncode(payload));
+      request.contentLength = body.length; // a plain Content-Length, like the other samples (not chunked)
+      request.add(body);
       final response = await request.close().timeout(const Duration(seconds: 10));
       await response.drain<void>();
       if (response.statusCode == 202) sentCount++;

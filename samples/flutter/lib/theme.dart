@@ -103,7 +103,7 @@ class AppText {
   static TextStyle body(AppColors c) => _s(15, FontWeight.w400, c.textPrimary);
   static TextStyle label(AppColors c) => _s(13, FontWeight.w500, c.textSecondary);
   static TextStyle small(AppColors c) => _s(12, FontWeight.w400, c.textMuted);
-  static TextStyle pill(AppColors c) => _s(12, FontWeight.w500, c.textSecondary);
+  static TextStyle pill(AppColors c) => _s(12, FontWeight.w500, c.textPrimary);
   static TextStyle button(Color color) => _s(15, FontWeight.w600, color);
   static TextStyle mono(AppColors c, {Color? color}) => TextStyle(
     fontFamily: monoFamily,

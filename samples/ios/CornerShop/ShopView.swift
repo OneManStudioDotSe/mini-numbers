@@ -24,7 +24,7 @@ struct Product: Identifiable, Equatable {
 
 /// Tab 1: the product list (/shop), or the open product (/shop/{id}).
 struct ShopView: View {
-    @State var selected: Product?
+    @Binding var selected: Product?
 
     var body: some View {
         if let product = selected {
@@ -41,9 +41,9 @@ struct ShopView: View {
                     Card {
                         HStack(spacing: Theme.Space.smPlus) {
                             IconBadge(icon: product.icon, badge: product.badge)
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: Theme.Space.xs) {
                                 Text(product.name).font(Theme.Typography.cardTitle).foregroundStyle(Theme.textPrimary)
-                                Text(product.formatted()).font(Theme.Typography.body).foregroundStyle(Theme.textSecondary)
+                                Text(product.formatted()).font(Theme.Typography.label).foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
                             RemixIcon(icon: .chevron, size: 20).foregroundStyle(Theme.textMuted)

@@ -1,9 +1,9 @@
 # Mini Numbers - Testing plan
 
-> Much of this list is automated. `./gradlew test` (388 JVM tests, SQLite locally and PostgreSQL in CI) covers the API,
+> Much of this list is automated. `./gradlew test` (416 JVM tests, SQLite locally and PostgreSQL in CI) covers the API,
 > privacy modes, RBAC, JWT, caching, collection rules, the labs switch and the demo-data limits;
-> `cd e2e && npx playwright test` (36 browser tests) covers login/sign-out, a viewer's dashboard, the setup wizard's
-> Quick Setup on an unconfigured server, project creation, the demo dashboard with the Raw events and privacy dialogs
+> `cd e2e && npx playwright test` (40 browser tests) covers login/sign-out, a viewer's dashboard, the first-run account
+> screen on an unconfigured server, project creation, the demo dashboard with the Raw events and privacy dialogs
 > in both themes, labs that are off leaving no trace, filters, the country drill-down and the globe, switching
 > projects without leftovers, the phone-width sidebar, CSV export, escaping, the real tracker on a cross-site page
 > (the dashboard's snippet as-is, page views, SPA, custom events, heartbeats, offline queue, outbound links and
@@ -91,7 +91,7 @@
 
 ### Data export
 
-- [ ] Settings → Export report downloads one CSV with the ticked sections; Raw events exports its own CSV
+- [ ] Settings → Export downloads one CSV with the ticked sections; Raw events exports its own CSV
 - [ ] Full report export includes all sections
 - [ ] Raw events export with pagination
 - [ ] Exported CSV files are valid and parseable

@@ -1,11 +1,9 @@
 /**
- * Mini Numbers 2.0 Setup Wizard Logic - Final Premium Version
+ * Mini Numbers first-run setup: one screen that creates the owner's account.
+ * Storage, privacy and server options keep their defaults behind "Advanced settings".
  */
 
 const SetupWizard = {
-    currentStep: 1,
-    totalSteps: 6,
-    isTransitioning: false,
     particles: [],
     ctx: null,
     canvas: null,
@@ -16,9 +14,10 @@ const SetupWizard = {
     init() {
         this.updateAnimationColors();
         this.setupEventListeners();
-        this.generateInitialSalt();
+        this.generateSalt();
         this.checkSetupStatus();
         this.updateDatabaseFields();
+        this.applyPlainHttpDefault();
         this.initBackgroundAnimation();
     },
 
@@ -29,48 +28,52 @@ const SetupWizard = {
     },
 
     setupEventListeners() {
-        document.getElementById('btn-quick-setup').addEventListener('click', () => this.quickSetup());
-        document.getElementById('btn-next').addEventListener('click', () => this.nextStep());
-        document.getElementById('btn-previous').addEventListener('click', () => this.previousStep());
-        
-        document.getElementById('btn-submit').addEventListener('click', (e) => {
-            e.preventDefault();
-            this.submitConfiguration();
-        });
-
         document.getElementById('setup-form').addEventListener('submit', (e) => {
             e.preventDefault();
             this.submitConfiguration();
         });
 
         document.querySelectorAll('.toggle-password').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const targetId = e.target.dataset.target;
-                const input = document.getElementById(targetId);
-                if (input.type === 'password') {
-                    input.type = 'text';
-                    e.target.textContent = 'Hide';
-                } else {
-                    input.type = 'password';
-                    e.target.textContent = 'Show';
-                }
+            btn.addEventListener('click', () => {
+                const input = document.getElementById(btn.dataset.target);
+                this.setPasswordVisible(input, btn, input.type === 'password');
             });
         });
 
-        document.querySelector('.btn-generate-salt').addEventListener('click', () => this.generateSalt());
+        document.getElementById('btn-generate-password').addEventListener('click', () => this.useGeneratedPassword());
+        document.getElementById('btn-copy-password').addEventListener('click', (e) =>
+            this.copyText(document.getElementById('admin-password').value, e.currentTarget));
+        document.getElementById('btn-copy-command').addEventListener('click', (e) =>
+            this.copyText(document.getElementById('token-command').textContent, e.currentTarget));
+        document.getElementById('btn-regenerate-salt').addEventListener('click', () => this.generateSalt());
 
         document.querySelectorAll('input[name="dbType"]').forEach(radio => {
             radio.addEventListener('change', () => this.updateDatabaseFields());
         });
 
-        // Clear errors on input
+        // Clear a field's error as soon as it is edited
         document.querySelectorAll('input').forEach(input => {
-            input.addEventListener('input', (e) => {
+            input.addEventListener('input', () => {
                 input.classList.remove('invalid');
                 const errorElement = document.getElementById(`error-${input.name}`);
                 if (errorElement) errorElement.textContent = '';
             });
         });
+
+        // A typed password replaces a generated one, so the "save it now" note no longer applies
+        document.getElementById('admin-password').addEventListener('input', () => {
+            document.getElementById('generated-password-note').hidden = true;
+        });
+    },
+
+    /**
+     * Development mode only drops the Secure cookie flag and HSTS. Over plain HTTP the owner could not sign in
+     * without it, so it starts switched on there and the page says so; over HTTPS it stays off.
+     */
+    applyPlainHttpDefault() {
+        const plainHttp = location.protocol === 'http:';
+        document.querySelector('input[name="isDevelopment"]').checked = plainHttp;
+        document.getElementById('http-note').hidden = !plainHttp;
     },
 
     initBackgroundAnimation() {
@@ -147,11 +150,6 @@ const SetupWizard = {
         } catch (e) {}
     },
 
-    async generateInitialSalt() {
-        const saltInput = document.getElementById('server-salt');
-        if (!saltInput.value) await this.generateSalt();
-    },
-
     async generateSalt() {
         try {
             const response = await fetch('/setup/api/generate-salt');
@@ -166,54 +164,34 @@ const SetupWizard = {
         document.getElementById('postgresql-fields').style.display = dbType === 'POSTGRESQL' ? 'block' : 'none';
     },
 
-    nextStep() {
-        if (this.isTransitioning || !this.validateCurrentStep()) return;
-        if (this.currentStep < this.totalSteps) this.transitionTo(this.currentStep + 1, 'next');
+    setPasswordVisible(input, button, visible) {
+        input.type = visible ? 'text' : 'password';
+        button.textContent = visible ? 'Hide' : 'Show';
     },
 
-    previousStep() {
-        if (this.isTransitioning || this.currentStep <= 1) return;
-        this.transitionTo(this.currentStep - 1, 'prev');
+    /** Fills in a strong password and shows it, so no install ever starts with a known one. */
+    useGeneratedPassword() {
+        const input = document.getElementById('admin-password');
+        input.value = this.generatePassword();
+        input.classList.remove('invalid');
+        document.getElementById('error-adminPassword').textContent = '';
+        this.setPasswordVisible(input, document.querySelector('.toggle-password[data-target="admin-password"]'), true);
+        document.getElementById('generated-password-note').hidden = false;
     },
 
-    transitionTo(step, direction) {
-        if (this.isTransitioning) return;
-        this.isTransitioning = true;
-        const currentEl = document.querySelector(`.wizard-step[data-step="${this.currentStep}"]`);
-        const nextEl = document.querySelector(`.wizard-step[data-step="${step}"]`);
-        if (step === this.totalSteps) this.populateReview();
-        currentEl.classList.add('exit-step');
-        setTimeout(() => {
-            currentEl.classList.remove('active', 'exit-step', 'slide-next', 'slide-prev');
-            this.currentStep = step;
-            nextEl.classList.add('active');
-            nextEl.classList.add(direction === 'next' ? 'slide-next' : 'slide-prev');
-            this.updateUIState();
-            setTimeout(() => { this.isTransitioning = false; }, 400);
-        }, 150);
-    },
-
-    updateUIState() {
-        document.querySelectorAll('.progress-dot').forEach((dot, idx) => {
-            dot.classList.toggle('active', (idx + 1) === this.currentStep);
-            dot.classList.toggle('completed', (idx + 1) < this.currentStep);
-        });
-        document.getElementById('btn-previous').style.visibility = this.currentStep > 1 ? 'visible' : 'hidden';
-        document.getElementById('btn-next').style.display = this.currentStep < this.totalSteps ? 'flex' : 'none';
-        document.getElementById('btn-submit').style.display = this.currentStep === this.totalSteps ? 'flex' : 'none';
-    },
-
-    validateCurrentStep() {
+    /** The same rules the server applies, checked here first so the answer is immediate. */
+    validate() {
         document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
-        if (this.currentStep === 1) {
-            const user = document.querySelector('input[name="adminUsername"]');
-            const pass = document.getElementById('admin-password');
-            let valid = true;
-            if (!user.value.trim()) { this.showFieldError('adminUsername', 'Username is required'); valid = false; }
-            if (pass.value.length < 8) { this.showFieldError('adminPassword', 'Password must be 8+ chars'); valid = false; }
-            return valid;
-        }
-        return true;
+        const username = document.getElementById('admin-username').value.trim();
+        const password = document.getElementById('admin-password').value;
+        const token = document.getElementById('setup-token').value.trim();
+        let valid = true;
+        if (!username) { this.showFieldError('adminUsername', 'Choose a username'); valid = false; }
+        else if (username.length < 3) { this.showFieldError('adminUsername', 'Use at least 3 characters'); valid = false; }
+        else if (!/^[a-zA-Z0-9_-]+$/.test(username)) { this.showFieldError('adminUsername', 'Use only letters, numbers, - and _'); valid = false; }
+        if (password.length < 8) { this.showFieldError('adminPassword', 'Use at least 8 characters'); valid = false; }
+        if (!token) { this.showFieldError('setupToken', 'Enter the setup token from the server log'); valid = false; }
+        return valid;
     },
 
     showFieldError(name, msg) {
@@ -223,41 +201,19 @@ const SetupWizard = {
             input.classList.add('invalid');
             input.parentElement.classList.add('shake');
             setTimeout(() => input.parentElement.classList.remove('shake'), 500);
+            // A problem inside the collapsed section must not stay hidden
+            const advanced = input.closest('details');
+            if (advanced) advanced.open = true;
         }
         if (el) el.textContent = msg;
-    },
-
-    populateReview() {
-        const content = document.getElementById('review-content');
-        const config = this.buildConfigFromForm();
-        // Shown only while the password is still the one Quick Setup generated (alphanumeric, safe to interpolate)
-        const generated = this.quickPassword && this.quickPassword === config.adminPassword;
-        content.innerHTML = (generated ? `
-            <div class="review-password" role="group" aria-labelledby="review-password-label">
-                <span class="review-label" id="review-password-label">Your admin password</span>
-                <div class="review-password__row">
-                    <code id="review-password-value">${this.quickPassword}</code>
-                    <button type="button" class="btn-generate-salt" id="btn-copy-password">Copy</button>
-                </div>
-                <p class="field-tip">Save it in your password manager now. It is not shown again.</p>
-            </div>` : '') + `
-            <div class="review-item"><span class="review-label">Admin User</span><span class="review-value">${config.adminUsername}</span></div>
-            <div class="review-item"><span class="review-label">Database</span><span class="review-value">${config.database.type}</span></div>
-            <div class="review-item"><span class="review-label">Privacy</span><span class="review-value">${config.privacyMode}</span></div>
-            <div class="review-item"><span class="review-label">Server Port</span><span class="review-value">${config.server.port}</span></div>
-            <div class="review-item"><span class="review-label">Allowed Origins</span><span class="review-value">${config.allowedOrigins || 'All (*)'}</span></div>
-            <div class="review-item"><span class="review-label">IP Rate Limit</span><span class="review-value">${config.rateLimit.perIp}/min</span></div>
-            <div class="review-item"><span class="review-label">Dev Mode</span><span class="review-value">${config.server.isDevelopment ? 'Enabled' : 'Disabled'}</span></div>
-        `;
-        document.getElementById('btn-copy-password')?.addEventListener('click', () => this.copyPassword());
     },
 
     buildConfigFromForm() {
         const dbType = document.querySelector('input[name="dbType"]:checked').value;
         const privacy = document.querySelector('input[name="privacyMode"]:checked')?.value || 'STANDARD';
         return {
-            adminUsername: document.querySelector('input[name="adminUsername"]').value,
-            adminPassword: document.querySelector('input[name="adminPassword"]').value,
+            adminUsername: document.getElementById('admin-username').value.trim(),
+            adminPassword: document.getElementById('admin-password').value,
             serverSalt: document.getElementById('server-salt').value,
             privacyMode: privacy,
             allowedOrigins: document.querySelector('input[name="allowedOrigins"]').value,
@@ -284,11 +240,8 @@ const SetupWizard = {
     },
 
     async submitConfiguration() {
+        if (!this.validate()) return;
         const token = document.getElementById('setup-token').value.trim();
-        if (!token) {
-            this.showFieldError('setupToken', 'Enter the setup token from the server log');
-            return;
-        }
         document.getElementById('loading-overlay').style.display = 'flex';
         try {
             const response = await fetch('/setup/api/save', {
@@ -297,26 +250,21 @@ const SetupWizard = {
                 body: JSON.stringify(this.buildConfigFromForm())
             });
             const data = await response.json();
+            document.getElementById('loading-overlay').style.display = 'none';
             if (response.ok && data.success) {
-                document.getElementById('loading-overlay').style.display = 'none';
                 document.getElementById('success-modal').style.display = 'flex';
                 this.pollForServiceReady();
+            } else if (response.status === 403) {
+                // Wrong or missing token: say so next to the field it belongs to
+                this.showFieldError('setupToken', data.error || 'That setup token is not the one this server printed');
+            } else if (data.errors) {
+                Object.keys(data.errors).forEach(k => this.showFieldError(k, data.errors[k]));
             } else {
-                this.handleError(data);
+                this.showError(data.error || 'Setup failed');
             }
         } catch (e) {
-            this.showError('Connection failed.');
             document.getElementById('loading-overlay').style.display = 'none';
-        }
-    },
-
-    handleError(data) {
-        document.getElementById('loading-overlay').style.display = 'none';
-        if (data.errors) {
-            Object.keys(data.errors).forEach(k => this.showFieldError(k, data.errors[k]));
-            this.transitionTo(1, 'prev');
-        } else {
-            this.showError(data.error || 'Setup failed');
+            this.showError('Connection failed.');
         }
     },
 
@@ -349,52 +297,6 @@ const SetupWizard = {
         document.getElementById('error-modal').style.display = 'flex';
     },
 
-    async quickSetup() {
-        if (this.isTransitioning) return;
-        
-        // 1. Fill all fields with sensible defaults. The password is generated here and shown once on the review step,
-        // so no install ever starts with a known password.
-        this.quickPassword = this.generatePassword();
-        document.querySelector('input[name="adminUsername"]').value = 'admin';
-        document.querySelector('input[name="adminPassword"]').value = this.quickPassword;
-        
-        // Ensure we have a fresh salt
-        await this.generateSalt();
-        
-        // Database
-        const sqliteRadio = document.querySelector('input[name="dbType"][value="SQLITE"]');
-        if (sqliteRadio) sqliteRadio.checked = true;
-        this.updateDatabaseFields();
-        document.querySelector('input[name="dbSqlitePath"]').value = './stats.db';
-        
-        // Privacy
-        const privacyRadio = document.querySelector('input[name="privacyMode"][value="STANDARD"]');
-        if (privacyRadio) privacyRadio.checked = true;
-        
-        // Server
-        document.querySelector('input[name="serverPort"]').value = '8080';
-        document.querySelector('input[name="allowedOrigins"]').value = '';
-        // Development mode only drops the Secure cookie flag and HSTS: needed over plain HTTP, wrong over HTTPS
-        document.querySelector('input[name="isDevelopment"]').checked = location.protocol === 'http:';
-        
-        // Rate Limits
-        document.querySelector('input[name="rateLimitPerIp"]').value = '1000';
-        document.querySelector('input[name="rateLimitPerApiKey"]').value = '10000';
-
-        // 2. Visual State Update: Jump to Review Step
-        this.currentStep = this.totalSteps;
-        this.populateReview();
-        
-        // Mark all steps as active/completed in UI
-        document.querySelectorAll('.wizard-step').forEach(s => s.classList.remove('active'));
-        const reviewStep = document.querySelector(`.wizard-step[data-step="${this.totalSteps}"]`);
-        reviewStep.classList.add('active', 'slide-next');
-        
-        this.updateUIState();
-        // 3. Stop on the review step: the user copies the password and launches themselves
-        document.getElementById('btn-copy-password')?.focus();
-    },
-
     /** 20 characters from an alphabet without look-alikes (no 0/O, 1/l/I), drawn without modulo bias. */
     generatePassword() {
         const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -408,17 +310,16 @@ const SetupWizard = {
         return password;
     },
 
-    async copyPassword() {
-        const value = document.getElementById('review-password-value');
-        const button = document.getElementById('btn-copy-password');
+    async copyText(text, button) {
+        const label = button.textContent;
         try {
-            await navigator.clipboard.writeText(value.textContent);
+            await navigator.clipboard.writeText(text);
             button.textContent = 'Copied';
         } catch (e) {
-            // No clipboard outside secure contexts (plain HTTP on a public host): select it for a manual copy
-            window.getSelection().selectAllChildren(value);
-            button.textContent = 'Press Ctrl/⌘+C';
+            // No clipboard outside secure contexts (plain HTTP on a public host)
+            button.textContent = 'Select and copy it';
         }
+        setTimeout(() => { button.textContent = label; }, 2000);
     }
 };
 

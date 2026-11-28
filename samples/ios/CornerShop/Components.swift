@@ -29,7 +29,6 @@ struct Screen<Content: View>: View {
                         }
                     }
                     .padding(.top, Theme.Space.lg)
-                    .padding(.bottom, Theme.Space.xs)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
@@ -197,7 +196,7 @@ struct ToggleRow: View {
         HStack(spacing: Theme.Space.md) {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(title).font(Theme.Typography.body).foregroundStyle(Theme.textPrimary)
-                Text(text).font(Theme.Typography.small).foregroundStyle(Theme.textSecondary)
+                Text(text).font(Theme.Typography.small).foregroundStyle(Theme.textMuted)
             }
             Spacer(minLength: Theme.Space.sm)
             Toggle(title, isOn: $isOn).labelsHidden().tint(Theme.primary)

@@ -36,9 +36,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final _key = TextEditingController(text: tracker.projectKey);
 
   Future<void> _save() async {
+    FocusScope.of(context).unfocus();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_urlKey, _url.text.trim());
-    await prefs.setString(_projectKeyKey, _key.text.trim());
+    await prefs.setString(_urlKey, _url.text);
+    await prefs.setString(_projectKeyKey, _key.text);
     tracker.configure(_url.text, _key.text);
   }
 
@@ -72,9 +73,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Field(label: 'Server address', controller: _url),
                 const SizedBox(height: Space.smPlus),
                 Field(label: 'Project key', controller: _key, mono: true),
-                const SizedBox(height: Space.md),
+                const SizedBox(height: Space.smPlus),
                 PillButton('Save', onPressed: _save),
-                const SizedBox(height: Space.sm),
+                const SizedBox(height: Space.smPlus),
                 Text(
                   'Find the key in the dashboard under Settings → Project → Tracking ID.',
                   style: AppText.small(c),

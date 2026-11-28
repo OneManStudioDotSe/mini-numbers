@@ -21,7 +21,7 @@ It sends events to the server it was loaded from. Optional attributes:
 
 | Attribute | Default | What it does |
 |-----------|---------|--------------|
-| `data-project-key` | *(required)* | The project's key (Settings → tracking ID) |
+| `data-project-key` | *(required)* | The project's key (Settings → Project → Tracking ID) |
 | `data-api-endpoint` | `<script origin>/collect` | Send events somewhere else, e.g. through your own proxy |
 | `data-heartbeat-interval` | `30000` | Milliseconds between "still on the page" signals, used for time on page |
 | `data-disable-spa` | `false` | `true` stops counting page changes made with the History API (React, Vue…) |
@@ -49,7 +49,7 @@ properties are stored as sent — keep personal data out of them.
 
 {: .warning }
 Widgets are a [lab](configuration#labs), off unless `LABS` includes `widgets`, and then off for each project
-until an admin turns on **Settings → Project information → Embeddable widgets**. While a project has them on,
+until an admin turns on **Settings → Project → Embeddable widgets**. While a project has them on,
 anyone who copies its project key from your site's HTML can read the numbers below for that site.
 
 Show live numbers on your own pages. Add a placeholder and the widget script:
@@ -125,7 +125,7 @@ each do it in one small file you can copy. Three things differ from a website:
 
 ## Webhooks
 
-A [lab](configuration#labs): on when `LABS` includes `webhooks`. Set up in **Settings → Automations → Webhooks**. Mini Numbers sends a `POST` with a JSON body when a
+A [lab](configuration#labs): on when `LABS` includes `webhooks`. Set up in **Settings → Project → Manage webhooks**. Mini Numbers sends a `POST` with a JSON body when a
 conversion goal is reached or traffic spikes. Each request carries:
 
 - `X-MiniNumbers-Event` — `goal_conversion` or `traffic_spike`
@@ -142,7 +142,7 @@ valid = hmac.compare_digest(signature_header, expected)
 A traffic spike is 20 or more page views in the last 10 minutes and more than twice the average of the six
 10-minute windows before; it fires at most once per 10 minutes, and not in the first 70 minutes after the server
 starts. A failed delivery is tried up to three times (5 s, then 10 s apart); a retry does not go out if the
-webhook was paused or deleted meanwhile. Addresses in the link-local range (169.254.0.0/16, fe80::/10) are
+webhook was paused or deleted meanwhile, and a restart drops retries still waiting. Addresses in the link-local range (169.254.0.0/16, fe80::/10) are
 refused; localhost and your own network are allowed. Delivery history older than 30 days is deleted.
 
 The body is plain JSON, not a Slack or Discord message format; connect those through a tool such as Zapier,

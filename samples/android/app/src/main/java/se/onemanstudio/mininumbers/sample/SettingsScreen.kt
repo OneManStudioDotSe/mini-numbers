@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalFocusManager
 
 @Composable
 fun SettingsScreen(prefs: Prefs, sessionId: String, onNewSession: () -> Unit) {
@@ -16,6 +17,7 @@ fun SettingsScreen(prefs: Prefs, sessionId: String, onNewSession: () -> Unit) {
     var serverUrl by remember { mutableStateOf(prefs.serverUrl) }
     var projectKey by remember { mutableStateOf(prefs.projectKey) }
     var optOut by remember { mutableStateOf(prefs.optOut) }
+    val focus = LocalFocusManager.current
     LaunchedEffect(Unit) { MiniNumbers.screen("/settings") }
 
     ScreenLayout("Settings", "Where the events go.") {
@@ -24,6 +26,7 @@ fun SettingsScreen(prefs: Prefs, sessionId: String, onNewSession: () -> Unit) {
                 Field("Server address", serverUrl, { serverUrl = it })
                 Field("Project key", projectKey, { projectKey = it }, mono = true)
                 PillButton("Save", onClick = {
+                    focus.clearFocus()
                     prefs.serverUrl = serverUrl
                     prefs.projectKey = projectKey
                     MiniNumbers.configure(serverUrl, projectKey)

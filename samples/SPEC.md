@@ -27,6 +27,8 @@ Rules the tracker file must follow and explain in comments:
 - `sessionId` is on every event: 32 random lowercase hex characters, made when the app starts and again on
   "Start a new session". It is kept in memory only.
 - `properties` is a **string holding JSON** (`"{\"plan\":\"free\"}"`), not a nested object. Omit it when empty.
+  Keys are sorted, and a whole-number amount is written without a decimal point, so all three apps send the same
+  bytes: `{"currency":"EUR","revenue":12}`, `{"currency":"EUR","revenue":-12}`, `{"currency":"EUR","revenue":8.5}`.
 - Never send `referrer`. Never send `eventName` on `pageview` or `heartbeat` (the server rejects it).
 - `path` starts with `/` and has no spaces.
 - **User-Agent.** Android: `MiniNumbersSample/1.0 (Linux; Android {release}; {model}) Mobile`. iOS:
@@ -34,7 +36,10 @@ Rules the tracker file must follow and explain in comments:
   the platform it runs on. Without it the device shows as "Unknown"; a name containing "bot", "crawl" or "spider"
   is answered with `202` and silently dropped.
 - **Opt-out.** While "Don't track me" is on, nothing is sent at all and the log shows the event as "not sent".
-- A failed send (no network, non-202) is shown in the log with its status or error. It is not retried.
+- A failed send is shown in the log and not retried. The status is the HTTP code when the server answered (a non-202
+  counts as failed), `timeout` after 10 seconds without an answer, and `error` for anything else (no network, bad
+  address). The log text is exactly one of: the code, `not sent`, `no key`, `timeout`, `error`.
+- Until the first `screen()` call the current path is `/`.
 - No third-party networking or JSON library.
 
 Tracker API, same names everywhere (adapted to each language's casing):
@@ -67,9 +72,12 @@ Prices are shown as `€12.00`, `€8.50`, `$24.00`. Two currencies on purpose: 
 - The tab bar stays visible, with Shop selected.
 - One card: large icon badge, name (screen title style, 28/500), price (figure), one line of text: "Buying sends a purchase event with
   the price as revenue. Refunding sends the same amount as a negative."
+- Inside the card, badge, name, price and text are 12 (smPlus) apart.
 - Under the card, not inside it: primary pill button "Buy" (shopping-bag-3-line) → `purchase(price, currency)`.
 - Ghost pill button "Refund" (refund-2-line) → `refund(price, currency)`.
-- After either, a line under the buttons: "Sent purchase · €12.00" or "Sent refund · -€12.00" in the muted colour.
+- The two buttons and the line below them are sm (8) apart, md (16) below the card.
+- After either, a line under the buttons, left-aligned, small style: "Sent purchase · €12.00" or "Sent refund · -€12.00"
+  in the muted colour.
 
 ### 2. Events — path `/events`, icon pulse-line
 
@@ -82,19 +90,23 @@ Prices are shown as `€12.00`, `€8.50`, `$24.00`. Two currencies on purpose: 
     then opens that address in the system browser.
 - Card "Log": the tracker's log, newest first. Each row: type badge (`pageview`, `heartbeat`, `custom`,
   `outbound`), label (path, event name or host), time `HH:mm:ss`, and the status on the right: `202` in the
-  success colour, anything else in the danger colour, `not sent` in the muted colour. Empty state: "Nothing sent
+  success colour, `not sent` in the muted colour, anything else (`no key`, `timeout`, `error`, other codes) in the
+  danger colour. Empty state: "Nothing sent
   yet."
 
 ### 3. Settings — path `/settings`, icon settings-3-line
 
 - Title "Settings", subtitle "Where the events go."
 - Card "Server": field "Server address" and field "Project key" (monospace), then a primary button "Save". Saving
-  stores both on the device and calls `configure`. Under the button, muted text: "Find the key in the dashboard
+  stores both exactly as typed on the device, calls `configure` (which trims them) and closes the keyboard. Under the button, muted text: "Find the key in the dashboard
   under Settings → Project → Tracking ID."
 - Card "Privacy": toggle row "Don't track me" with the text "While this is on, the app sends nothing." The choice
   is stored on the device, like the two settings, so it survives a restart.
 - Card "Session": the full session id (monospace, muted) and a ghost button "Start a new session"
   (refresh-line).
+
+Launch overrides (Android intent extras `serverUrl`/`projectKey`, iOS `-serverUrl`/`-projectKey`, Flutter
+`--dart-define=SERVER_URL/PROJECT_KEY`) win over the stored values and are never written to the device.
 
 Defaults before anything is saved: server address `http://10.0.2.2:8092` on Android (the emulator's name for the
 host machine) and `http://localhost:8092` on iOS; project key empty. With an empty key nothing is sent and the log
@@ -103,7 +115,9 @@ row says `no key`.
 ### Lifecycle
 
 - Entering a tab or the product detail calls `screen(path)` once. Going back from the detail calls
-  `screen("/shop")`.
+  `screen("/shop")`. Tapping the Shop tab while the detail is open goes back to the list (and calls
+  `screen("/shop")`); tapping the tab that is already showing does nothing and sends nothing. Leaving the Shop tab
+  closes an open detail.
 - The heartbeat starts when the app comes to the foreground and stops when it leaves.
 
 ## Design system (mirrors `src/main/resources/static/css/variables.css` and `themes.css`)
@@ -133,7 +147,7 @@ a size directly.
 - **Spacing**: xs 4, sm 8, smPlus 12, md 16, lg 24, xl 32.
 - **Radii**: sm 8, md 12 (fields), lg 16 (cards, stat tiles), full (buttons, badges on log rows).
 - **Type**: Plus Jakarta Sans (`PlusJakartaSans-Regular/Medium/SemiBold/Bold.ttf`). Screen title 28/500, card
-  title 17/500, figure 28/500, body 15/400, label 13/500, small 12/400. Letter spacing is 0 everywhere. Monospace: the system monospace font.
+  title 17/500, figure 28/500, body 15/400, label 13/500, small 12/400. Letter spacing is 0 everywhere. Monospace 13/400: the system monospace font.
 - **Icons**: `remixicon.ttf`, drawn as text. Codepoints: store-2-line `F1A5`, pulse-line `F035`, settings-3-line
   `F0E6`, cup-line `EC06`, book-open-line `EADB`, t-shirt-line `F1D9`, arrow-left-s-line `EA64`,
   arrow-right-s-line `EA6E`, external-link-line `ECAF`, user-add-line `F25E`, shopping-bag-3-line `F116`,
@@ -153,6 +167,15 @@ Components, same names in each app:
 - `Field`: label (label style, textSecondary) above an input: bgTertiary, radius md, height 44, padding md, 1 px
   border; the border is primary while focused.
 - `ToggleRow`: title and text on the left, the platform's switch on the right, tinted primary.
+
+- Tab bar: 56 high (plus the safe area), icon 22, label style (13/500), 4 (xs) between them, each tab an equal
+  third of the width and fully tappable; the unselected colour is textMuted.
+- Back button on the detail: icon 20 and the label "Shop" in body style (15/400), primary colour, xs apart, lg
+  below the top edge.
+- Product row: icon badge, smPlus, name over price (xs apart), chevron 20 in textMuted at the right edge.
+- `ToggleRow` text is small, textMuted; the title is body style.
+- Log rows have xs above and below, no extra gap between them; the type pill has sm padding sideways and xs above and
+  below, and its text is textPrimary.
 
 Screen layout: bgPrimary behind everything; content padded lg horizontally and md between cards; the screen title
 block has lg above and md below; the tab bar is bgSecondary with a 1 px top border.
