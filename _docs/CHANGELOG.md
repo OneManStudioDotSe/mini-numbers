@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Install guide: the smoke test signs in as `admin` unless `ADMIN_USER` is set; the guide now says so, since the
+  first-run screen no longer presets that name.
+
 ## [1.1.0] - 2026-11-28
 
 A new look, a one-screen first run, the four labs completed, and sample apps for Android, iOS and Flutter.
