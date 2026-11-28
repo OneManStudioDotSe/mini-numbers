@@ -29,7 +29,7 @@ Changing `SERVER_SALT` makes every visitor look new from then on — keep it sec
 |---------|---------|--------------|
 | `ADMIN_USERNAME` | `admin` | Username of the first admin |
 | `ALLOWED_ORIGINS` | *(empty = any)* | Websites allowed to call the **admin API** from a browser, comma-separated (`https://app.example.com`). The dashboard itself and the tracker always work, whatever is set here |
-| `METRICS_TOKEN` | *(empty)* | Lets a monitoring tool read `/metrics` by sending `Authorization: Bearer <token>`. Without it, only a signed-in admin can open `/metrics`; everyone else gets 401. Use a long random value (`openssl rand -hex 32`) |
+| `METRICS_TOKEN` | *(empty)* | Lets a monitoring tool read `/metrics` by sending `Authorization: Bearer YOUR_METRICS_TOKEN`. Without it, only a signed-in admin can open `/metrics`; everyone else gets 401. Use a long random value (`openssl rand -hex 32`) |
 | `KTOR_DEVELOPMENT` | `false` | `true` lets you sign in over plain HTTP and turns off HSTS. Only for testing on your own computer or network |
 
 ## Server
@@ -42,7 +42,7 @@ Changing `SERVER_SALT` makes every visitor look new from then on — keep it sec
 | `TRUST_PROXY` | `false` | `true` when a reverse proxy or hosting platform sits in front, so the visitor's real IP is read from `X-Forwarded-For`. Leave it off when visitors connect directly, or they could fake their IP |
 | `RATE_LIMIT_PER_IP` | `1000` | Requests per minute from one IP address |
 | `RATE_LIMIT_PER_API_KEY` | `10000` | Requests per minute for one website (project key) |
-| `TZ` | *(system; `UTC` in Docker)* | Time zone used for "today", the hour and day charts and the calendar. Individual timestamps are sent with this zone's offset, so the dashboard shows the right instant wherever you open it. Standard `TZ` names such as `Europe/Stockholm` |
+| `TZ` | *(system; `UTC` in Docker)* | Time zone used for "today", the hour and day charts and the calendar. Individual timestamps are sent with this zone's offset, so the dashboard shows the right instant wherever you open it. Standard `TZ` names such as `Europe/Stockholm`. It must be a real environment variable: with Docker Compose put it in `.env` next to the compose file; with the JAR or `docker run` set it in the environment (`TZ=Europe/Stockholm java -jar mini-numbers.jar`, `-e TZ=Europe/Stockholm`, `Environment=TZ=…` in systemd). A `TZ=` line in the app's own `.env` is ignored |
 
 Requests over a limit get HTTP 429 and the event is dropped. A request body over 64 KB gets HTTP 413.
 
@@ -71,7 +71,7 @@ Tables are created and updated automatically at start-up.
 
 ## Labs
 
-Features that work but haven't been tested enough to be on for everyone. They are off by default: their parts of
+Features that are complete but still new, so they are not on for everyone. They are off by default: their parts of
 the dashboard are hidden and their API answers 404. Turn on the ones you want with a comma-separated list, then
 restart:
 
@@ -101,6 +101,9 @@ are set as well.
 | `SMTP_PASSWORD` | — | Password for the mail server |
 | `SMTP_FROM` | — | Sender address on the reports |
 | `SMTP_STARTTLS` | `true` | Encrypt the connection with STARTTLS. Required: if the mail server does not offer it, the report is not sent and the login is never sent unencrypted |
+
+Schedules are checked once an hour. A report whose hour passed while the server was down, or while the mail server
+refused it, is sent at the next check.
 
 ## Location lookup
 

@@ -44,10 +44,10 @@ void main() {
 
     await t.tap(find.byKey(const Key('product-mug')));
     await settle(t);
-    await look(t, 'detail');
     await t.tap(find.text('Buy'));
     await settle(t);
     expect(find.text('Sent purchase · €12.00'), findsOneWidget);
+    await look(t, 'detail');
     await t.tap(find.text('Refund'));
     await settle(t);
     expect(find.text('Sent refund · -€12.00'), findsOneWidget);
@@ -67,6 +67,11 @@ void main() {
     await t.tap(find.byKey(const Key('tab-Settings')));
     await settle(t);
     await look(t, 'settings');
+    // Optional: stay here long enough for a heartbeat (--dart-define=HEARTBEAT_WAIT=35).
+    const heartbeatWait = int.fromEnvironment('HEARTBEAT_WAIT');
+    if (heartbeatWait > 0) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(seconds: heartbeatWait)));
+    }
     await t.tap(find.byType(Switch));
     await settle(t);
     expect(tracker.optOut, isTrue);
@@ -78,6 +83,10 @@ void main() {
     await settle(t);
     await t.tap(find.text('Buy'));
     await settle(t);
+    // Tapping the Shop tab while a product is open goes back to the list.
+    await t.tap(find.byKey(const Key('tab-Shop')));
+    await settle(t);
+    expect(find.byKey(const Key('product-notebook')), findsOneWidget);
     await t.tap(find.byKey(const Key('tab-Events')));
     await settle(t);
     expect(tracker.sentCount, before);

@@ -51,16 +51,14 @@
     <noscript><p>The install commands are in the <a href="https://github.com/OneManStudioDotSe/mini-numbers/blob/main/docs/deployment.md">install guide</a>.</p></noscript>
   </div>
 
-  <h2>The setup wizard</h2>
-  <p>The first time you open Mini Numbers, it asks six things:</p>
+  <h2>Create your account</h2>
+  <p>The first time you open Mini Numbers, one screen asks three things:</p>
   <ol>
-    <li><strong>Login</strong>: a user name and password.</li>
-    <li><strong>Storage</strong>: SQLite (one file, right for most sites) or PostgreSQL.</li>
-    <li><strong>Privacy mode</strong>: Standard, Strict or Paranoid.</li>
-    <li><strong>Server settings</strong>: the defaults are fine.</li>
-    <li><strong>Limits</strong>: the defaults are fine here too.</li>
-    <li><strong>Review</strong>: paste the setup token and launch.</li>
+    <li><strong>Username</strong>: yours to choose. There's no preset one.</li>
+    <li><strong>Password</strong>: type one, or press Generate for a strong one.</li>
+    <li><strong>Setup token</strong>: paste it and press Create account.</li>
   </ol>
+  <p>Storage, privacy mode and the rest have sensible defaults behind "Advanced settings". Most people never open it.</p>
   <p>The <strong>setup token</strong> proves the server is yours, so a stranger can't finish the setup before you do. Find it in the server's log:</p>
   <div class="landing-code-block">
     <div class="landing-code-bar">
@@ -75,7 +73,6 @@
 <pre>docker compose logs mini-numbers | grep "Setup token"</pre>
     </div>
   </div>
-  <p>Don't feel like answering questions? <strong>Quick Setup</strong> fills everything in and shows you a generated password once. Copy it.</p>
 
   <h2>Add your site</h2>
   <p>Sign in, click <strong>New project</strong>, and paste the snippet it gives you into your site:</p>
@@ -107,7 +104,7 @@
       <tr><td><code>HASH_ROTATION_HOURS</code></td><td><code>24</code></td><td>How long before a visitor is forgotten (1 to 8,760)</td></tr>
       <tr><td><code>DATA_RETENTION_DAYS</code></td><td><code>0</code></td><td>Delete events older than this many days (0 keeps them)</td></tr>
       <tr><td><code>DB_TYPE</code></td><td><code>SQLITE</code></td><td>SQLITE or POSTGRESQL</td></tr>
-      <tr><td><code>TZ</code></td><td>Server's</td><td>The time zone your days and hours are counted in</td></tr>
+      <tr><td><code>TZ</code></td><td>Server's</td><td>The time zone your days and hours are counted in. Set it in the environment, not in <code>.env</code></td></tr>
       <tr><td><code>LABS</code></td><td>Empty</td><td>Switches on the experimental features, such as <code>revenue</code> or <code>webhooks</code></td></tr>
     </tbody>
   </table>

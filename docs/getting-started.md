@@ -22,30 +22,32 @@ and open `http://localhost:8080`.
 
 ---
 
-## 2. Run the setup wizard
+## 2. Create your account
 
-The first time you open Mini Numbers, a six-step wizard appears:
+The first time you open Mini Numbers, one screen asks for three things:
 
-1. **Secure your dashboard** — admin username, password, and a *server salt* (a secret used to make visitor
-   identifiers anonymous; it's generated for you).
-2. **Choose storage** — SQLite (one file, no setup, right for most sites) or PostgreSQL.
-3. **Privacy approach** — Standard, Strict or Paranoid. See [Privacy](privacy) for exactly what each stores.
-4. **Server settings** — port, allowed origins for the admin API (leave empty unless other sites call your
-   API), and development mode (only for testing without HTTPS).
-5. **Fine-tuning** — request limits per visitor and per website.
-6. **Review** — check everything, enter the **setup token** and launch. Mini Numbers starts straight away and
-   shows the login page.
+1. **Username** — the name you sign in with. There is no preset one; letters, numbers, `-` and `_`.
+2. **Password** — at least 8 characters. **Generate** fills in a strong one and shows it, so you can save it in
+   your password manager.
+3. **Setup token** — see below.
+
+Press **Create account**. Mini Numbers starts straight away and shows the login page.
+
+Everything else has a default and sits behind **Advanced settings** on the same screen: storage (SQLite, one file,
+right for most sites, or PostgreSQL), the privacy mode (Standard, Strict or Paranoid; see [Privacy](privacy)), the
+port, allowed origins for the admin API, development mode and request limits. Open it only if you need to change
+one.
 
 The setup token proves the server is yours, so nobody else can finish the setup before you. It is printed when
 Mini Numbers starts: `docker compose logs mini-numbers | grep "Setup token"` with Docker, otherwise the terminal
 or log of the server. It changes at every start; set `SETUP_TOKEN` to choose your own.
 
-The wizard saves your choices in a `.env` file. Hash rotation, data retention and email settings aren't in the
-wizard; add them to `.env` later if you need them (see [Configuration](configuration)).
+Your choices are saved in a `.env` file. Hash rotation, data retention and email settings aren't on that
+screen; add them to `.env` later if you need them (see [Configuration](configuration)).
 
-{: .tip }
-**Quick Setup** on the first step fills everything in with the recommended defaults and generates a strong admin
-password (user name `admin`). It shows the password once, on the review step: copy it before you press launch.
+{: .note }
+Opened over plain HTTP (no HTTPS yet), the screen switches development mode on so that you can sign in, and says so.
+Put the server behind HTTPS before you use it for a real site.
 
 ---
 

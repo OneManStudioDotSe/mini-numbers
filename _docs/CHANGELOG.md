@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Browser tests for the first ten minutes of a new install: the wizard through to the first project, signed-out
+  pages refused, no self sign-up, deactivated and removed users, several projects with their own keys, and
+  preferences that are saved and applied (40 browser tests).
 - **Sample apps for Android, iOS and Flutter** in `samples/`: the same small shop app three times, in each
   platform's own toolkit and in the dashboard's look. Each shows screen views, custom events, purchases and
   refunds, outbound links, a heartbeat and an opt-out, with the tracking in one file you can copy.
@@ -23,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The first visit is one screen: Create your account.** It asks for a username, a password and the setup
+  token, and nothing else. The username is no longer preset to `admin`, a Generate button offers a strong
+  password, and the screen shows the command that prints the setup token. Storage, privacy mode, port, allowed
+  origins and limits keep their defaults behind "Advanced settings". This replaces the six-step wizard and its
+  Quick Setup button; the setup token and everything the server checks are unchanged.
+- **Docs brought up to date.** The README, install guide, settings paths (Settings → Project, Preferences,
+  Export, Account), first-run steps for Railway, Render and Fly.io, backup and restore commands that work whatever
+  the folder is called, `.env.example` options, test counts, and the comparison page (1.0.0, a sample-apps row,
+  the current colours, no Google Fonts request). The README screenshots are retaken on a clean database.
 - **Settings are four tabs: Project, Preferences, Export and Account.** Each tab fits the dialog without
   scrolling (checked at 1280 by 720 with every lab on), and the dialog keeps one height as the tab changes.
   Webhooks and email reports sit on the Project tab. Save shows only on the tabs that have something to save.
@@ -102,6 +114,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sample apps: the three now send byte-for-byte equivalent requests (whole-number revenue as `12`, not `12.0`;
+  properties keys sorted; a content length in Flutter), log failures the same way, use the same timeouts and
+  the same spacing and type sizes, and the iOS app returns to the product list when Shop is tapped again.
+- Under a stat card's number, "vs previous period (… previously)" broke into three cramped columns on narrow
+  cards; a part that does not fit now moves to the next line whole.
+- Install guide: Option 5 now says Ubuntu 24.04 (Caddy and Java 21 are not in 22.04's package lists), `TZ` is
+  described as a real environment variable (it is not read from `.env`), the setup token is mentioned where the
+  wizard needs it, and references to versions before 1.0.0 are gone.
+- The setup wizard's hint for allowed origins said they control which sites may send data; they only limit which
+  sites may call the admin API from a browser.
 - A segment's result is shown in a panel under the segment cards (views, unique visitors, bounce rate, top
   pages, Re-run and Close) instead of a short-lived toast.
 - A webhook retry that was still waiting no longer goes out after the webhook is paused or deleted.

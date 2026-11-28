@@ -31,7 +31,7 @@ without cookies, without storing IP addresses, and without handing data to anyon
 - **Small tracker.** About 2 KB gzipped, no cookies, works with single-page apps.
 - **MIT licensed.**
 
-How it stacks up against Plausible, Umami, Matomo, Liwan and others: **[comparison](docs/comparison.html)**.
+How it stacks up against Plausible, Umami, Matomo, Liwan and others: **[comparison](https://onemanstudiodotse.github.io/mini-numbers/comparison.html)**.
 
 ## Quick start
 
@@ -56,8 +56,8 @@ Mini Numbers is built for websites. There is no SDK for apps yet, but the three 
 ## Documentation
 
 **[onemanstudiodotse.github.io/mini-numbers](https://onemanstudiodotse.github.io/mini-numbers/)** —
-install, getting started, the dashboard, configuration, privacy, and developer reference (tracker, widgets,
-API, webhooks).
+install, getting started, the dashboard, configuration, privacy, and developer reference (tracker, native apps,
+widgets, API, webhooks).
 
 ## Contributing
 

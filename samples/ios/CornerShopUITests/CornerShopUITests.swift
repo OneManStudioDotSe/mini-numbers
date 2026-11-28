@@ -5,8 +5,10 @@ import XCTest
 final class CornerShopUITests: XCTestCase {
     func testWalkThrough() {
         let app = XCUIApplication()
-        let key = ProcessInfo.processInfo.environment["PROJECT_KEY"] ?? ""
-        app.launchArguments = ["-serverUrl", "http://localhost:8092", "-projectKey", key]
+        let env = ProcessInfo.processInfo.environment
+        let key = env["PROJECT_KEY"] ?? ""
+        let server = env["SERVER_URL"] ?? "http://localhost:8092"
+        app.launchArguments = ["-serverUrl", server, "-projectKey", key]
         app.launch()
 
         // Shop -> Mug -> Buy -> Refund -> back
@@ -28,12 +30,17 @@ final class CornerShopUITests: XCTestCase {
 
         // Settings -> Don't track me -> move around: everything must say "not sent"
         app.buttons["tab-settings"].tap()
+        // Optional: stay here long enough for a heartbeat (HEARTBEAT_WAIT seconds, e.g. 35).
+        if let wait = env["HEARTBEAT_WAIT"].flatMap(UInt32.init) { sleep(wait) }
         let toggle = app.switches.firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 2))
         toggle.tap()
         app.buttons["tab-shop"].tap()
         app.buttons["product-mug"].tap()
         app.buttons["Buy"].tap()
+        // Tapping the Shop tab while a product is open goes back to the list.
+        app.buttons["tab-shop"].tap()
+        XCTAssertTrue(app.buttons["product-notebook"].waitForExistence(timeout: 2))
         app.buttons["tab-events"].tap()
         XCTAssertTrue(app.staticTexts["not sent"].firstMatch.waitForExistence(timeout: 2))
 

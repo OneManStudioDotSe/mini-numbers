@@ -3,6 +3,7 @@ package se.onemanstudio.mininumbers.sample
 import android.os.Build
 import java.net.HttpURLConnection
 import java.net.URI
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -49,7 +50,7 @@ object MiniNumbers {
     private var heartbeat: Job? = null
 
     /** The path of the screen being shown. Events and heartbeats are reported against it. */
-    @Volatile private var currentPath = "/shop"
+    @Volatile private var currentPath = "/"
 
     @Volatile var optOut = false
 
@@ -130,13 +131,13 @@ object MiniNumbers {
         }
     }
 
-    /** Returns the HTTP status as text, or a short error. Failures are shown in the log and not retried. */
+    /** Returns the HTTP status as text, "timeout" or "error". Failures are shown in the log and not retried. */
     private fun post(json: String): String = try {
         val connection = URL("$baseUrl/collect").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
-            connection.connectTimeout = 5_000
-            connection.readTimeout = 5_000
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("X-Project-Key", projectKey)
@@ -147,7 +148,7 @@ object MiniNumbers {
             connection.disconnect()
         }
     } catch (e: Exception) {
-        e.javaClass.simpleName
+        if (e is SocketTimeoutException) "timeout" else "error"
     }
 
     private fun addLog(type: String, label: String, status: String) {
@@ -188,7 +189,7 @@ fun buildPayload(
     // pageview and heartbeat carry no eventName; the server rejects them if they do.
     if (type != "pageview" && type != "heartbeat" && eventName != null) body.put("eventName", eventName)
     if (targetUrl != null) body.put("targetUrl", targetUrl)
-    // properties is a string holding JSON, not a nested object.
-    if (properties.isNotEmpty()) body.put("properties", JSONObject(properties).toString())
+    // properties is a string holding JSON, not a nested object. Keys are sorted so every sample sends the same bytes.
+    if (properties.isNotEmpty()) body.put("properties", JSONObject(properties.toSortedMap()).toString())
     return body
 }

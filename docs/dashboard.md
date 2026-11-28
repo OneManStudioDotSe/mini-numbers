@@ -19,10 +19,10 @@ The page is split into eight sections. Each can be collapsed.
 
 | Section | What it shows |
 |---------|---------------|
-| **Overview** | Page views, unique visitors, sessions, bounce rate, average session length, conversion rate and visits from AI assistants, each with the change from the previous period; a chart of views over time |
+| **Overview** | Page views, unique visitors, sessions, bounce rate, average session length, conversion rate and visits from AI assistants, each with the change from the previous period; a dot-matrix chart of views over time |
 | **Content & Pages** | Top pages, entry pages, exit pages, how far people scroll (25/50/75/100%), outbound links and file downloads |
 | **Traffic Sources** | Referrers and UTM sources, mediums and campaigns |
-| **Audience & Technology** | Countries and cities on a map or globe, browsers, operating systems, devices |
+| **Audience & Technology** | Countries and cities on a map or globe, browsers, operating systems and devices as gauges (switch a card to bars or a radar if you prefer) |
 | **Time Patterns** | Busiest day, peak hour, top month, an hour-by-day heatmap and a 365-day activity calendar |
 | **Events** | Your custom events; with the revenue [lab](configuration#labs) also net revenue and refunds per currency, revenue per event and revenue by source and campaign |
 | **Real-Time** | Visitors on the site in the last five minutes, as they arrive |
@@ -46,14 +46,16 @@ In **Conversions**, each card has a **Manage** button:
 
 ## Settings
 
-**Settings** in the header holds:
+**Settings** (the round gear button in the header) has four tabs:
 
-- **Project information** — name, domain, the tracking ID (the project key in your snippet) and **Rotate key**
-  to issue a new one; the old key stops working. With the widgets [lab](configuration#labs) on, **Embeddable
-  widgets** lets your pages show this project's numbers (see [Widgets](developers#widgets)); it is off until you
-  switch it on.
-- **Dashboard preferences** — 12/24-hour time, date format and heatmap colours.
-- **Export report** — tick what to include (views, pages, referrers, campaigns, technology, locations, events,
+- **Project** — name, domain, the **Tracking ID** (the project key in your snippet) and **Rotate key** to issue a
+  new one; the old key stops working. With the widgets [lab](configuration#labs) on, **Embeddable widgets** lets
+  your pages show this project's numbers (see [Widgets](developers#widgets)); it is off until you switch it on.
+  With the webhooks or email reports [labs](configuration#labs) on, **Manage webhooks** (Mini Numbers calls your URL
+  when a goal converts or traffic spikes; each call is signed so you can verify it) and **Manage email reports**
+  (daily, weekly or monthly summaries; needs the [SMTP settings](configuration#email-reports)) are here too.
+- **Preferences** — 12/24-hour time, date format and heatmap colours.
+- **Export** — tick what to include (views, pages, referrers, campaigns, technology, locations, events,
   revenue, raw events) and download one CSV file.
 - **Account** — who you're signed in as, and **Change password** (this signs you out on every device; sign in
   again with the new password). Admins also get **Manage users**:
@@ -64,9 +66,6 @@ In **Conversions**, each card has a **Manage** button:
 
   You can't change your own role or remove yourself, so there is always one admin left.
   Forgot your password? See [Troubleshooting](troubleshooting#i-cant-stay-signed-in).
-- **Automations** *(labs)* — **Webhooks** (Mini Numbers calls your URL when a goal converts or traffic spikes; each
-  call is signed so you can verify it) and **Email reports** (daily, weekly or monthly summaries; needs the
-  [SMTP settings](configuration#email-reports)).
 
 ## Demo data
 

@@ -68,6 +68,7 @@ enum Theme {
     }
 
     static let controlHeight: CGFloat = 44
+    static let tabBarHeight: CGFloat = 56
 
     // MARK: Type (Plus Jakarta Sans, registered through UIAppFonts)
 
@@ -80,7 +81,7 @@ enum Theme {
         static let small = Font.custom("PlusJakartaSans-Regular", size: 12)
         static let smallMedium = Font.custom("PlusJakartaSans-Medium", size: 12)
         static let button = Font.custom("PlusJakartaSans-SemiBold", size: 15)
-        static let mono = Font.system(size: 14, design: .monospaced)
+        static let mono = Font.system(size: 13, design: .monospaced)
     }
 
     // MARK: Icons (remixicon.ttf, drawn as text)

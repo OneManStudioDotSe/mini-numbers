@@ -1,7 +1,8 @@
 # Render Blueprint - Mini Numbers Analytics
 # Deploy: https://render.com/deploy
 #
-# After deployment, visit your service URL to complete the setup wizard.
+# Render asks for ADMIN_PASSWORD when you deploy and generates SERVER_SALT, so the setup
+# wizard is skipped: after deployment, open your service URL and sign in.
 # Or pre-configure environment variables below.
 
 services:

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -45,12 +47,15 @@ import androidx.navigation.compose.rememberNavController
 /** Settings kept on the device. */
 class Prefs(context: Context) {
     private val store = context.getSharedPreferences("corner_shop", Context.MODE_PRIVATE)
+    /** Launch-time overrides (intent extras). Used instead of the stored values, never written to them. */
+    var serverUrlOverride: String? = null
+    var projectKeyOverride: String? = null
     var serverUrl: String
-        get() = store.getString("serverUrl", DefaultServer) ?: DefaultServer
-        set(v) = store.edit().putString("serverUrl", v).apply()
+        get() = serverUrlOverride ?: store.getString("serverUrl", DefaultServer) ?: DefaultServer
+        set(v) { serverUrlOverride = null; store.edit().putString("serverUrl", v).apply() }
     var projectKey: String
-        get() = store.getString("projectKey", "") ?: ""
-        set(v) = store.edit().putString("projectKey", v).apply()
+        get() = projectKeyOverride ?: store.getString("projectKey", "") ?: ""
+        set(v) { projectKeyOverride = null; store.edit().putString("projectKey", v).apply() }
     var optOut: Boolean
         get() = store.getBoolean("optOut", false)
         set(v) = store.edit().putBoolean("optOut", v).apply()
@@ -76,8 +81,8 @@ class MainActivity : ComponentActivity() {
         val prefs = Prefs(this)
         // Developers and tests can pass the server and key on launch:
         //   adb shell am start -n <package>/.MainActivity --es serverUrl http://10.0.2.2:8092 --es projectKey KEY
-        intent.getStringExtra("serverUrl")?.let { prefs.serverUrl = it }
-        intent.getStringExtra("projectKey")?.let { prefs.projectKey = it }
+        intent.getStringExtra("serverUrl")?.let { prefs.serverUrlOverride = it }
+        intent.getStringExtra("projectKey")?.let { prefs.projectKeyOverride = it }
         MiniNumbers.optOut = prefs.optOut
         MiniNumbers.configure(prefs.serverUrl, prefs.projectKey)
         setContent { CornerShopTheme { App(prefs) } }
@@ -147,18 +152,17 @@ private fun TabBar(selected: String, onSelect: (Tab) -> Unit) {
             .background(c.bgSecondary)
             .drawBehind { drawLine(c.border, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx()) }
             .navigationBarsPadding()
-            .padding(vertical = Spacing.smPlus),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+            .height(Sizes.tabBar),
     ) {
         Tabs.forEach { tab ->
             val color = if (tab.route == selected) c.primary else c.textMuted
             Column(
-                Modifier.clickable { onSelect(tab) }.padding(horizontal = Spacing.md),
+                Modifier.weight(1f).fillMaxHeight().clickable { onSelect(tab) },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
             ) {
                 RemixIcon(tab.icon, Sizes.tabIcon, color)
-                Text(tab.label, style = Theme.type.smallMedium, color = color)
+                Text(tab.label, style = Theme.type.label, color = color)
             }
         }
     }

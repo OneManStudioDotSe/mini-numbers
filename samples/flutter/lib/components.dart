@@ -262,6 +262,11 @@ class ToggleRow extends StatelessWidget {
           onChanged: onChanged,
           activeThumbColor: c.onPrimary,
           activeTrackColor: c.primary,
+          inactiveThumbColor: c.textMuted,
+          inactiveTrackColor: c.bgTertiary,
+          trackOutlineColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? c.primary : c.border,
+          ),
         ),
       ],
     );

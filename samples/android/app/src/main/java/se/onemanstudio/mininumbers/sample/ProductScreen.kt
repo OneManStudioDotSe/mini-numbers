@@ -32,7 +32,7 @@ fun ProductScreen(product: Product, onBack: () -> Unit) {
         ) {
             RemixIcon(Icons.ArrowLeft, Sizes.chevron, c.primary)
             Spacer(Modifier.width(Spacing.xs))
-            Text("Shop", style = Theme.type.bodyMedium, color = c.primary)
+            Text("Shop", style = Theme.type.body, color = c.primary)
         }
         Card {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.smPlus)) {

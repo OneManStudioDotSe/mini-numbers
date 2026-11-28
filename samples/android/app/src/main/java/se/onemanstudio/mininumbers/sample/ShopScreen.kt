@@ -48,12 +48,11 @@ fun ShopScreen(onOpen: (Product) -> Unit) {
                 Card(Modifier.clickable { onOpen(product) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconBadge(product.icon, product.badgeColor())
-                        Spacer(Modifier.width(Spacing.md))
+                        Spacer(Modifier.width(Spacing.smPlus))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             Text(product.name, style = Theme.type.cardTitle, color = Theme.colors.textPrimary)
                             Text(product.priceText(), style = Theme.type.label, color = Theme.colors.textSecondary)
                         }
-                        Spacer(Modifier.width(Spacing.sm))
                         RemixIcon(Icons.ArrowRight, Sizes.chevron, Theme.colors.textMuted)
                     }
                 }

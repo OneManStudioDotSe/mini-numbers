@@ -50,6 +50,11 @@ class BuildPayloadTest {
         assertEquals("EUR", properties.getString("currency"))
     }
 
+    @Test fun propertiesAreSortedAndWholeNumbersHaveNoDecimalPoint() {
+        val body = build("custom", eventName = "refund", properties = mapOf("revenue" to -12.0, "currency" to "EUR"))!!
+        assertEquals("""{"currency":"EUR","revenue":-12}""", body.getString("properties"))
+    }
+
     @Test fun refundRevenueIsNegative() {
         val body = build("custom", eventName = "refund", properties = mapOf("revenue" to -8.5, "currency" to "EUR"))!!
         assertEquals(-8.5, JSONObject(body.getString("properties")).getDouble("revenue"), 0.0)

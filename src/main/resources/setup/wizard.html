@@ -21,208 +21,178 @@
     <canvas id="bg-canvas"></canvas>
 
     <div class="wizard-container">
-        <button type="button" class="btn-quick-setup" id="btn-quick-setup">Quick Setup</button>
-        
         <header class="wizard-header">
             <img src="/assets/mini_numbers_logo.png" alt="Mini Numbers" class="app-logo-img wizard-logo">
             <p class="app-subtitle">Privacy-first web analytics</p>
-            
-            <div class="progress-container">
-                <div class="progress-dot active" data-step="1"></div>
-                <div class="progress-dot" data-step="2"></div>
-                <div class="progress-dot" data-step="3"></div>
-                <div class="progress-dot" data-step="4"></div>
-                <div class="progress-dot" data-step="5"></div>
-                <div class="progress-dot" data-step="6"></div>
-            </div>
         </header>
 
-        <form id="setup-form" class="wizard-form">
-            <!-- Step 1: Admin -->
-            <div class="wizard-step active relative" data-step="1">
-                <img class="step-art" src="/assets/set_3/png/010-clipboard.png" alt="" aria-hidden="true">
-                <h2>Secure your dashboard</h2>
-                <p class="step-description">Create your admin credentials and cryptographic salt.</p>
+        <form id="setup-form" class="wizard-form" novalidate>
+            <div class="wizard-step active relative">
+                <h2>Create your account</h2>
+                <p class="step-description">Choose the name and password you'll sign in with. That's all it needs to start.</p>
 
                 <div class="form-group">
-                    <label>Admin username</label>
-                    <input type="text" name="adminUsername" value="admin" required>
+                    <label for="admin-username">Username</label>
+                    <input type="text" id="admin-username" name="adminUsername" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Letters, numbers, - and _" autofocus>
                     <span class="error-message" id="error-adminUsername"></span>
                 </div>
 
                 <div class="form-group">
-                    <label>Admin password</label>
+                    <label for="admin-password">Password</label>
                     <div class="password-input">
-                        <input type="password" id="admin-password" name="adminPassword" required minlength="8" placeholder="At least 8 characters">
+                        <input type="password" id="admin-password" name="adminPassword" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
                         <button type="button" class="toggle-password" data-target="admin-password">Show</button>
+                        <button type="button" class="btn-generate-salt" id="btn-generate-password">Generate</button>
                     </div>
-                    <div class="field-tip">Tip: Use 12+ characters with symbols (!@#) for maximum security.</div>
+                    <div class="field-tip" id="generated-password-note" hidden>
+                        A password was generated for you. Save it in your password manager now; it is not shown again.
+                        <button type="button" class="link-button" id="btn-copy-password">Copy</button>
+                    </div>
                     <span class="error-message" id="error-adminPassword"></span>
                 </div>
 
                 <div class="form-group">
-                    <label class="label-with-hint">
-                        Server salt
-                        <span class="hint-icon" title="A secret key used to anonymize visitor IDs. It ensures no IP addresses are ever stored.">?</span>
-                    </label>
-                    <div class="salt-input">
-                        <input type="text" id="server-salt" name="serverSalt" readonly required>
-                        <button type="button" class="btn-generate-salt">Regenerate</button>
-                    </div>
-                    <span class="error-message" id="error-serverSalt"></span>
-                </div>
-            </div>
-
-            <!-- Step 2: Database -->
-            <div class="wizard-step relative" data-step="2">
-                <img class="step-art" src="/assets/set_3/png/006-cloud%20data.png" alt="" aria-hidden="true">
-                <h2>Choose storage</h2>
-                <p class="step-description">Select where your analytics data will live.</p>
-
-                <div class="radio-cards">
-                    <label class="radio-card">
-                        <input type="radio" name="dbType" value="SQLITE" checked>
-                        <div class="card-content">
-                            <div class="card-title">SQLite</div>
-                            <div class="card-description">Perfect for most sites. No setup required.</div>
-                        </div>
-                    </label>
-                    <label class="radio-card">
-                        <input type="radio" name="dbType" value="POSTGRESQL">
-                        <div class="card-content">
-                            <div class="card-title">PostgreSQL</div>
-                            <div class="card-description">For high-traffic or scaled deployments.</div>
-                        </div>
-                    </label>
-                </div>
-
-                <div id="sqlite-fields">
-                    <div class="form-group">
-                        <label>Database file path</label>
-                        <input type="text" name="dbSqlitePath" value="./stats.db">
-                        <span class="error-message" id="error-dbSqlitePath"></span>
-                    </div>
-                </div>
-
-                <div id="postgresql-fields" style="display: none;">
-                    <div class="form-group">
-                        <label>Host & Port</label>
-                        <div class="password-input">
-                            <input class="flex-3" type="text" name="dbPgHost" value="localhost" placeholder="Host">
-                            <input class="flex-1" type="number" name="dbPgPort" value="5432" placeholder="Port">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Database name</label>
-                        <input type="text" name="dbPgName" value="mini_numbers">
-                    </div>
-                    <div class="form-group">
-                        <label>Credentials</label>
-                        <div class="password-input">
-                            <input class="flex-1" type="text" name="dbPgUsername" value="postgres" placeholder="User">
-                            <input class="flex-1" type="password" id="db-pg-password" name="dbPgPassword" placeholder="Password">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Step 3: Privacy (NEW) -->
-            <div class="wizard-step relative" data-step="3">
-                <img class="step-art" src="/assets/set_3/png/029-research.png" alt="" aria-hidden="true">
-                <h2>Privacy approach</h2>
-                <p class="step-description">How anonymous should your visitors be?</p>
-
-                <div class="radio-cards cards-vertical">
-                    <label class="radio-card">
-                        <input type="radio" name="privacyMode" value="STANDARD" checked>
-                        <div class="card-content">
-                            <div class="card-title">Standard</div>
-                            <div class="card-description">Full Geolocation (city/country) and Device detection. 100% cookie-free.</div>
-                        </div>
-                    </label>
-                    <label class="radio-card">
-                        <input type="radio" name="privacyMode" value="STRICT">
-                        <div class="card-content">
-                            <div class="card-title">Strict</div>
-                            <div class="card-description">Country-level location only. No City or Region data is processed.</div>
-                        </div>
-                    </label>
-                    <label class="radio-card">
-                        <input type="radio" name="privacyMode" value="PARANOID">
-                        <div class="card-content">
-                            <div class="card-title">Paranoid</div>
-                            <div class="card-description">No location or device data is stored.</div>
-                        </div>
-                    </label>
-                </div>
-            </div>
-
-            <!-- Step 4: Server -->
-            <div class="wizard-step relative" data-step="4">
-                <img class="step-art" src="/assets/set_3/png/022-computer.png" alt="" aria-hidden="true">
-                <h2>Server settings</h2>
-                <p class="step-description">Configure how the server handles requests.</p>
-
-                <div class="form-group">
-                    <label>Server port</label>
-                    <input type="number" name="serverPort" value="8080">
-                </div>
-
-                <div class="form-group">
-                    <label class="label-with-hint">
-                        Allowed origins
-                        <span class="hint-icon" title="CORS Security: List domains allowed to send data to this server (e.g., https://mysite.com). Use * to allow all (not recommended).">?</span>
-                    </label>
-                    <input type="text" name="allowedOrigins" placeholder="https://example.com, *">
-                </div>
-
-                <div class="form-group mt-md-plus">
-                    <label class="checkbox-container">
-                        <input type="checkbox" id="ktor-dev" name="isDevelopment">
-                        <span class="checkmark"></span>
-                        <span class="checkbox-text">Enable development mode</span>
-                    </label>
-                    <div class="field-tip">Lets you sign in over plain HTTP (without HTTPS). Use only for local testing.</div>
-                </div>
-            </div>
-
-            <!-- Step 5: Advanced -->
-            <div class="wizard-step relative" data-step="5">
-                <img class="step-art" src="/assets/set_3/png/033-speed.png" alt="" aria-hidden="true">
-                <h2>Fine-tuning</h2>
-                <p class="step-description">Optional settings for performance.</p>
-
-                <div class="form-group">
-                    <label class="label-with-hint">
-                        Rate limits (Requests/min)
-                        <span class="hint-icon" title="Protects your server from spam. Lower values are safer but may block legitimate users if your site is very busy.">?</span>
-                    </label>
-                    <div class="password-input">
-                        <input type="number" name="rateLimitPerIp" value="1000" placeholder="Per IP">
-                        <input type="number" name="rateLimitPerApiKey" value="10000" placeholder="Per API Key">
-                    </div>
-                    <div class="field-tip">Pros: Prevents DDoS. Cons: May drop data during massive traffic spikes.</div>
-                </div>
-            </div>
-
-            <!-- Step 6: Review -->
-            <div class="wizard-step relative" data-step="6">
-                <img class="step-art" src="/assets/set_3/png/024-paper.png" alt="" aria-hidden="true">
-                <h2>Ready to launch?</h2>
-                <p class="step-description">Review your final configuration summary.</p>
-                <div id="review-content" class="review-content"></div>
-                <div class="form-group">
                     <label class="label-with-hint" for="setup-token">
                         Setup token
-                        <span class="hint-icon" title="Proves you run this server, so nobody else can finish the setup before you.">?</span>
+                        <span class="hint-icon" title="Proves you run this server, so nobody else can create the account before you.">?</span>
                     </label>
-                    <input type="text" id="setup-token" name="setupToken" autocomplete="off" spellcheck="false" placeholder="Printed in the server log at startup">
-                    <div class="field-tip">Find it with <code>docker compose logs mini-numbers | grep "Setup token"</code>, or in the terminal where the server runs.</div>
+                    <input type="text" id="setup-token" name="setupToken" autocomplete="off" spellcheck="false" placeholder="From the server's start-up log">
                     <span class="error-message" id="error-setupToken"></span>
+                    <div class="field-tip">The server printed it when it started. With Docker Compose, this shows it:</div>
+                    <div class="token-command">
+                        <code id="token-command">docker compose logs mini-numbers | grep "Setup token"</code>
+                        <button type="button" class="btn-generate-salt" id="btn-copy-command">Copy</button>
+                    </div>
+                    <div class="field-tip">Without Docker, look in the terminal or log of the server. If you set <code>SETUP_TOKEN</code> yourself, use that value.</div>
                 </div>
-                <div class="info-box">
-                    After clicking launch, the server will initialize and take you to the login page.
+
+                <div class="info-box" id="http-note" hidden>
+                    This page is on plain HTTP, so signing in over HTTP is switched on. Put the server behind HTTPS before using it for a real site.
                 </div>
+
+                <details class="wizard-advanced" id="advanced-settings">
+                    <summary>Advanced settings</summary>
+                    <p class="field-tip">The defaults suit most sites: a SQLite file, standard privacy, port 8080.</p>
+
+                    <h3>Storage</h3>
+                    <div class="radio-cards">
+                        <label class="radio-card">
+                            <input type="radio" name="dbType" value="SQLITE" checked>
+                            <div class="card-content">
+                                <div class="card-title">SQLite</div>
+                                <div class="card-description">Perfect for most sites. No setup required.</div>
+                            </div>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio" name="dbType" value="POSTGRESQL">
+                            <div class="card-content">
+                                <div class="card-title">PostgreSQL</div>
+                                <div class="card-description">For high-traffic or scaled deployments.</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="sqlite-fields">
+                        <div class="form-group">
+                            <label>Database file path</label>
+                            <input type="text" name="dbSqlitePath" value="./stats.db">
+                            <span class="error-message" id="error-dbSqlitePath"></span>
+                        </div>
+                    </div>
+
+                    <div id="postgresql-fields" style="display: none;">
+                        <div class="form-group">
+                            <label>Host & Port</label>
+                            <div class="password-input">
+                                <input class="flex-3" type="text" name="dbPgHost" value="localhost" placeholder="Host">
+                                <input class="flex-1" type="number" name="dbPgPort" value="5432" placeholder="Port">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Database name</label>
+                            <input type="text" name="dbPgName" value="mini_numbers">
+                        </div>
+                        <div class="form-group">
+                            <label>Credentials</label>
+                            <div class="password-input">
+                                <input class="flex-1" type="text" name="dbPgUsername" value="postgres" placeholder="User">
+                                <input class="flex-1" type="password" id="db-pg-password" name="dbPgPassword" placeholder="Password">
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3>Privacy</h3>
+                    <div class="radio-cards cards-vertical">
+                        <label class="radio-card">
+                            <input type="radio" name="privacyMode" value="STANDARD" checked>
+                            <div class="card-content">
+                                <div class="card-title">Standard</div>
+                                <div class="card-description">Full Geolocation (city/country) and Device detection. 100% cookie-free.</div>
+                            </div>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio" name="privacyMode" value="STRICT">
+                            <div class="card-content">
+                                <div class="card-title">Strict</div>
+                                <div class="card-description">Country-level location only. No City or Region data is processed.</div>
+                            </div>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio" name="privacyMode" value="PARANOID">
+                            <div class="card-content">
+                                <div class="card-title">Paranoid</div>
+                                <div class="card-description">No location or device data is stored.</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <h3>Server</h3>
+                    <div class="form-group">
+                        <label>Server port</label>
+                        <input type="number" name="serverPort" value="8080">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="label-with-hint">
+                            Allowed origins
+                            <span class="hint-icon" title="Sites allowed to call the admin API from a browser (e.g., https://mysite.com). Leave empty unless another site needs it. Tracking works from any site either way.">?</span>
+                        </label>
+                        <input type="text" name="allowedOrigins" placeholder="https://example.com, *">
+                        <span class="error-message" id="error-allowedOrigins"></span>
+                    </div>
+
+                    <div class="form-group mt-md-plus">
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="ktor-dev" name="isDevelopment">
+                            <span class="checkmark"></span>
+                            <span class="checkbox-text">Enable development mode</span>
+                        </label>
+                        <div class="field-tip">Lets you sign in over plain HTTP (without HTTPS). Use only for local testing.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="label-with-hint">
+                            Rate limits (Requests/min)
+                            <span class="hint-icon" title="Protects your server from spam. Lower values are safer but may block legitimate users if your site is very busy.">?</span>
+                        </label>
+                        <div class="password-input">
+                            <input type="number" name="rateLimitPerIp" value="1000" placeholder="Per IP">
+                            <input type="number" name="rateLimitPerApiKey" value="10000" placeholder="Per API Key">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="label-with-hint">
+                            Server salt
+                            <span class="hint-icon" title="A secret key used to anonymize visitor IDs. It ensures no IP addresses are ever stored.">?</span>
+                        </label>
+                        <div class="salt-input">
+                            <input type="text" id="server-salt" name="serverSalt" readonly required>
+                            <button type="button" class="btn-generate-salt" id="btn-regenerate-salt">Regenerate</button>
+                        </div>
+                        <span class="error-message" id="error-serverSalt"></span>
+                    </div>
+                </details>
             </div>
 
             <!-- Loading State -->
@@ -232,9 +202,7 @@
             </div>
 
             <footer class="wizard-navigation">
-                <button type="button" class="btn btn-secondary invisible" id="btn-previous">Back</button>
-                <button type="button" class="btn btn-primary" id="btn-next">Continue</button>
-                <button type="submit" class="btn btn-success" id="btn-submit" style="display: none;">Launch Analytics</button>
+                <button type="submit" class="btn btn-primary" id="btn-submit">Create account</button>
             </footer>
         </form>
     </div>
@@ -244,7 +212,7 @@
         <div class="countdown-card">
             <div class="app-logo">✨</div>
             <h2 class="mb-sm">You're all set!</h2>
-            <p class="text-secondary mb-lg">Configuration saved. Redirecting to your new dashboard.</p>
+            <p class="text-secondary mb-lg">Your account is created. Taking you to the sign-in page.</p>
             <div class="countdown-number" id="countdown-number">5</div>
             <div class="countdown-card__progress">
                 <div class="countdown-card__bar" id="countdown-bar"></div>

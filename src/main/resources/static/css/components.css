@@ -82,8 +82,10 @@
 
 .stat-card__comparison {
   display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
+  flex-wrap: wrap; /* a part that does not fit drops to the next line whole, instead of breaking mid-phrase */
+  align-items: baseline;
+  gap: 0 var(--spacing-xs);
+  white-space: nowrap;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 }

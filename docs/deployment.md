@@ -46,15 +46,15 @@ Works on any Ubuntu or Debian server. HTTPS is set up automatically.
 
 {: .important }
 Only someone who can read the server's log can complete the wizard, so a stranger who finds the address first
-cannot claim your install. To skip the wizard altogether, add `ADMIN_PASSWORD=<a long password>` and `SERVER_SALT=<output of
-openssl rand -hex 64>` to `.env` before `docker compose up -d`, and Mini Numbers starts ready to sign in.
+cannot claim your install. To skip the wizard altogether, add `ADMIN_PASSWORD=YOUR_LONG_PASSWORD` and `SERVER_SALT=YOUR_64_BYTE_HEX_SALT` (the output of
+`openssl rand -hex 64`) to `.env` before `docker compose up -d`, and Mini Numbers starts ready to sign in.
 
 If the page doesn't load, check that ports 80 and 443 are open in your provider's firewall
 (Hetzner, DigitalOcean and others have one in their control panel).
 
 {: .tip }
 Prefer PostgreSQL over SQLite? Download `docker-compose.postgres.yml` instead, add a line
-`DB_PG_PASSWORD=<a long random password>` to `.env`, and start it with
+`DB_PG_PASSWORD=YOUR_LONG_RANDOM_PASSWORD` to `.env`, and start it with
 `docker compose -f docker-compose.postgres.yml up -d`. SQLite is fine for most sites.
 
 ---
@@ -70,7 +70,8 @@ In Coolify, Dokploy, CapRover, Easypanel or a similar panel, create a new app fr
 | Persistent storage (volume) | mount at `/app/data` |
 | Environment variable | `TRUST_PROXY=true` |
 
-Add your domain in the panel (it takes care of HTTPS), deploy, then open the domain to run the setup wizard.
+Add your domain in the panel (it takes care of HTTPS), deploy, then open the domain to run the setup wizard. The setup token
+it asks for is in the app's log view (search for "Setup token"), or set `SETUP_TOKEN` yourself as an environment variable.
 
 ---
 
@@ -87,9 +88,16 @@ Deploying a fork of the repository instead also works: Railway reads `railway.js
 uses `/health` as its health check. The volume and `TRUST_PROXY=true` still have to be added by hand (steps 2–3),
 because a Railway config file can't declare them.
 
+First run: the setup wizard appears. Its setup token is in the deployment's logs (search for "Setup token"). To skip
+the wizard, add `ADMIN_PASSWORD` and `SERVER_SALT` as variables before the first deploy.
+
 **Render** (needs a paid plan, because free services can't keep files)
 1. Fork the repository on GitHub.
 2. In Render: **New → Blueprint** → pick your fork. It reads `render.yaml` and creates the service and its disk.
+
+First run: Render asks you for `ADMIN_PASSWORD` and `ADMIN_USERNAME` (type `admin` if you have no other name in mind)
+while it creates the service, and generates `SERVER_SALT` itself. The setup wizard is skipped: open the service
+address and sign in with that password.
 
 **Fly.io**
 ```bash
@@ -101,9 +109,10 @@ fly deploy
 Fly stops the app when nobody visits; scheduled email reports and data clean-up only run while it's awake.
 Set `min_machines_running = 1` in `fly.toml` if you use them.
 
-After deploying, open the address the platform gives you and complete the setup wizard. The setup token it asks
-for is in the platform's log view (search for "Setup token"), or set `SETUP_TOKEN` yourself as an environment
-variable or secret before deploying.
+First run: the setup wizard appears. Its setup token is in `fly logs` (search for "Setup token"). To skip the wizard,
+run `fly secrets set ADMIN_PASSWORD=YOUR_LONG_PASSWORD SERVER_SALT=$(openssl rand -hex 64)` before `fly deploy`.
+
+On Railway and Fly.io you can also set `SETUP_TOKEN` yourself (a variable or secret) instead of reading it from the log.
 
 ---
 
@@ -125,7 +134,9 @@ What you can do instead:
 
 ## Option 5: Without Docker (Java + systemd)
 
-For Ubuntu 22.04 or newer (on Debian 12, install Java 21 from [adoptium.net](https://adoptium.net) first).
+For Ubuntu 24.04. On Ubuntu 22.04 or Debian 12, the commands below don't find Caddy or Java 21 in the default package
+lists: install them from [caddyserver.com/docs/install](https://caddyserver.com/docs/install) and
+[adoptium.net](https://adoptium.net) first, then skip the `apt install` line.
 
 1. **Install Java and Caddy** (Caddy handles HTTPS):
    ```bash
@@ -204,18 +215,13 @@ Only turn it on when a proxy sits in front — otherwise visitors could fake the
 
 **Upgrading** — make a backup (below), then:
 
-- Docker Compose: `docker compose pull && docker compose up -d`
+- Docker Compose: `docker compose pull && docker compose up -d` (PostgreSQL file: add `-f docker-compose.postgres.yml` after `docker compose`)
 - Java: download the new `mini-numbers.jar` over the old one, then `sudo systemctl restart mini-numbers`
 
 Database changes are applied automatically when the new version starts, and the tracking script is served by
 your server, so websites get the new version without any change. What's new in each version is in the
 [changelog](https://github.com/OneManStudioDotSe/mini-numbers/blob/main/_docs/CHANGELOG.md). To go back,
-restore your backup and run the previous version (for Docker, pin it, e.g. `mini-numbers:1.3`).
-
-{: .warning }
-Upgrading a Docker install made before version 1.4? Those kept the wizard's `.env` outside the data volume, so
-the wizard would appear again. Before upgrading, run `docker cp mini-numbers:/app/.env ./old.env`; afterwards,
-`docker cp ./old.env mini-numbers:/app/data/.env && docker compose restart mini-numbers`.
+restore your backup and run the previous version (for Docker, pin it, e.g. `mini-numbers:1.0.0`).
 
 **Backups** — your settings and data are two files: `.env` and `stats.db`. SQLite keeps recent writes in
 `stats.db-wal` until it checkpoints, so copy the files with the service stopped (as below) or take a consistent copy
@@ -224,12 +230,19 @@ while running with `sqlite3 stats.db ".backup mini-numbers-backup.db"`.
 - Docker Compose (run inside the `mini-numbers` folder):
   ```bash
   docker compose stop mini-numbers
-  docker run --rm -v mini-numbers_analytics-data:/data -v "$PWD":/backup alpine \
-    tar czf /backup/mini-numbers-backup.tgz -C /data .
+  docker run --rm --volumes-from mini-numbers -v "$PWD":/backup alpine \
+    tar czf /backup/mini-numbers-backup.tgz -C /app/data .
+  docker compose start mini-numbers
+  ```
+- Docker Compose restore (replaces everything in the volume; run inside the `mini-numbers` folder):
+  ```bash
+  docker compose stop mini-numbers
+  docker run --rm --volumes-from mini-numbers -v "$PWD":/backup alpine \
+    sh -c 'rm -rf /app/data/* && tar xzf /backup/mini-numbers-backup.tgz -C /app/data'
   docker compose start mini-numbers
   ```
 - Java: `sudo systemctl stop mini-numbers && sudo tar czf ~/mini-numbers-backup.tgz -C /opt/mini-numbers .env stats.db && sudo systemctl start mini-numbers`
-- PostgreSQL: `docker compose -f docker-compose.postgres.yml exec postgres pg_dump -U analytics mini_numbers > backup.sql`
+- PostgreSQL: `docker compose -f docker-compose.postgres.yml exec -T postgres pg_dump -U analytics mini_numbers > backup.sql`. Also keep the `.env` inside the data volume (it holds the `SERVER_SALT` and your settings): run the Docker Compose command above, which saves it too
 
 **Verify your install** — `scripts/smoke.sh` checks a running server end to end in about 30 seconds: health,
 HTTPS and security headers, the tracker script, that a page view is accepted, stored and readable, that wrong
@@ -238,7 +251,7 @@ first (its numbers fill with the test's page views, not your site's), then:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/OneManStudioDotSe/mini-numbers/main/scripts/smoke.sh && chmod +x smoke.sh
-BASE_URL=https://stats.example.com PROJECT_KEY=<smoke project key> ./smoke.sh
+BASE_URL=https://stats.example.com PROJECT_KEY=YOUR_SMOKE_PROJECT_KEY ./smoke.sh
 ```
 
 It asks for the admin password, prints one line per check and exits non-zero if any fails. Run it after every upgrade.

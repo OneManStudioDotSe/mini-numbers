@@ -139,10 +139,10 @@ fun LogRow(entry: MiniNumbers.LogEntry, modifier: Modifier = Modifier) {
     val c = Theme.colors
     val statusColor = when (entry.status) {
         "202" -> c.success
-        "not sent", "no key" -> c.textMuted
+        "not sent" -> c.textMuted
         else -> c.danger
     }
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
         Text(
             entry.type,
             style = Theme.type.smallMedium,
@@ -150,7 +150,7 @@ fun LogRow(entry: MiniNumbers.LogEntry, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .clip(RoundedCornerShape(Radius.full))
                 .background(c.bgTertiary)
-                .padding(horizontal = Spacing.smPlus, vertical = Spacing.xs),
+                .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
         )
         Spacer(Modifier.width(Spacing.sm))
         Text(
@@ -217,7 +217,7 @@ fun ToggleRow(title: String, text: String, checked: Boolean, onCheckedChange: (B
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text(title, style = Theme.type.bodyMedium, color = c.textPrimary)
+            Text(title, style = Theme.type.body, color = c.textPrimary)
             Text(text, style = Theme.type.small, color = c.textMuted)
         }
         Spacer(Modifier.width(Spacing.md))
@@ -244,11 +244,10 @@ fun ScreenColumn(content: @Composable () -> Unit) {
             .fillMaxSize()
             .background(Theme.colors.bgPrimary)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg),
+            .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         content()
-        Spacer(Modifier.height(Spacing.lg))
     }
 }
 

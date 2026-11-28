@@ -511,12 +511,15 @@ Not Track (`navigator.doNotTrack`/`window.doNotTrack`/`navigator.msDoNotTrack` =
 has `data-respect-privacy-signals="false"`. `window.MiniNumbers.track` is then a no-op so site code keeps working.
 The check is client-side only; `/collect` does not look at the headers.
 
-### Setup wizard Quick Setup
+### First-run account screen
 
-`wizard.js` `quickSetup()` fills the recommended defaults, generates a 20-character admin password with
-`crypto.getRandomValues` (no look-alike characters, no modulo bias), sets development mode only when the wizard is
-served over plain HTTP, and stops on the review step, which shows the password once with a copy button. It never
-submits by itself.
+`/setup` is one screen (`setup/wizard.html`, `wizard.js`): username, password and the setup token, with
+storage, privacy mode, port, allowed origins, development mode, rate limits and the server salt (generated on
+load) behind a collapsed "Advanced settings" section. Nothing is prefilled for the username or password.
+`useGeneratedPassword()` offers a 20-character password from `crypto.getRandomValues` (no look-alike characters,
+no modulo bias) and shows it. Development mode starts switched on only when the page is served over plain HTTP,
+and the page says so. A refused token (403) is reported under the token field; other validation errors under
+their own fields, opening the Advanced section if needed. The save endpoint and its guards are unchanged.
 
 ### Webhooks
 

@@ -44,7 +44,7 @@ fun EventsScreen(sessionId: String) {
             if (log.isEmpty()) {
                 Text("Nothing sent yet.", style = Theme.type.body, color = Theme.colors.textMuted)
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.smPlus)) {
+                Column {
                     log.forEach { LogRow(it) }
                 }
             }

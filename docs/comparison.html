@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Feature-by-feature comparison of Mini Numbers against Umami, Plausible CE, Matomo, PostHog, Fathom, Rybbit, GoatCounter, Liwan, Medama and Counterscale. Checked 2 November 2026.">
 <title>Mini Numbers vs the field</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
   /* Standalone copy of the comparison page; the same tokens as the dashboard's design system. */
   html { color-scheme: light; }
@@ -17,34 +15,34 @@
 <style>
   /* Layout: a short brief, a sticky-first-column matrix with chips to shape it, then two honest lists. */
   :root {
-    --bg: #faf7f2;          /* warm stone ground, echoes the product */
+    --bg: #f4f4f5;          /* graphite surfaces, as in the dashboard */
     --surface: #ffffff;
-    --surface-2: #f3ede4;
-    --fg: #1f1a16;
-    --fg-2: #5e544b;
-    --fg-3: #8a7e73;
-    --line: #e4dbcf;
-    --accent: #c2610a;      /* burnt amber, the product's primary */
-    --accent-soft: #fbe8d2;
+    --surface-2: #eeeef0;
+    --fg: #151517;
+    --fg-2: #4a4a52;
+    --fg-3: #6a6a73;
+    --line: #e3e3e7;
+    --accent: #c9340f;      /* ember, the product's one accent */
+    --accent-soft: #fff1ed;
     --yes: #1f7a4d;  --yes-soft: #d8f0e3;
     --paid: #8a5a00; --paid-soft: #fbeccb;
     --part: #6b5e9c; --part-soft: #e7e2f6;
     --no: #9a4a3b;   --no-soft: #f7dcd6;
-    --font-display: "Manrope", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-    --font-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --font-display: "Plus Jakarta Sans", "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+    --font-mono: "SF Mono", Monaco, "Cascadia Code", Consolas, monospace;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #1c1917; --surface: #262220; --surface-2: #2f2a27; --fg: #f1ebe3; --fg-2: #c7bdb1; --fg-3: #988d82;
-      --line: #3b3531; --accent: #f0a04b; --accent-soft: #3d2a14;
+      --bg: #0e0e0f; --surface: #18181a; --surface-2: #222225; --fg: #f5f5f6; --fg-2: #b6b6bd; --fg-3: #9797a0;
+      --line: #2a2a2e; --accent: #ff6e52; --accent-soft: #2a1510;
       --yes: #6fd39b; --yes-soft: #1b3a2a; --paid: #f2c66b; --paid-soft: #3d3014; --part: #b9adf0; --part-soft: #2d2842; --no: #f09a8b; --no-soft: #3f2420;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #1c1917; --surface: #262220; --surface-2: #2f2a27; --fg: #f1ebe3; --fg-2: #c7bdb1; --fg-3: #988d82;
-    --line: #3b3531; --accent: #f0a04b; --accent-soft: #3d2a14;
+    --bg: #0e0e0f; --surface: #18181a; --surface-2: #222225; --fg: #f5f5f6; --fg-2: #b6b6bd; --fg-3: #9797a0;
+    --line: #2a2a2e; --accent: #ff6e52; --accent-soft: #2a1510;
     --yes: #6fd39b; --yes-soft: #1b3a2a; --paid: #f2c66b; --paid-soft: #3d3014; --part: #b9adf0; --part-soft: #2d2842; --no: #f09a8b; --no-soft: #3f2420;
     color-scheme: dark;
   }
@@ -116,7 +114,7 @@
   <header>
     <div class="eyebrow">Competitive comparison · November 2026</div>
     <h1>Mini Numbers vs the field</h1>
-    <p class="lede">Privacy-first web analytics compared with the ten tools a self-hoster or small team would shortlist. Every value was checked against the vendor's releases, docs or pricing on 2 November 2026. Plausible is shown as its free self-hosted Community Edition; features only its cloud has are marked.</p>
+    <p class="lede">Privacy-first web analytics compared with the ten tools a self-hoster or small team would shortlist. Every value for the other tools was checked against the vendor's releases, docs or pricing on 2 November 2026. The Mini Numbers column was checked against the code on 28 November 2026. Plausible is shown as its free self-hosted Community Edition; features only its cloud has are marked.</p>
     <div class="meta">Y included · P paid tier or plugin · ~ partial or unverified · N absent · – not applicable</div>
   </header>
 
@@ -170,7 +168,7 @@
       <ul>
         <li><b>Table stakes from 2025–26.</b> Annotations, MCP access for AI assistants, bot filtering beyond the user agent and journeys are now common; Mini Numbers has none yet.</li>
         <li><b>Breadth.</b> Umami 3.x added replay, heatmaps, web vitals and 2FA; Rybbit, OpenPanel and PostHog go further into product analytics.</li>
-        <li><b>Community and releases.</b> Umami ~40k stars, Plausible ~30k, Rybbit ~13k. Mini Numbers has no tagged release yet.</li>
+        <li><b>Community and releases.</b> Umami ~40k stars, Plausible ~30k, Rybbit ~13k. Mini Numbers is new: its first release, 1.0.0, came out in November 2026.</li>
         <li><b>Hosted plans and free SSO.</b> Most competitors sell hosting; Liwan includes OIDC single sign-on for free.</li>
       </ul>
     </div>
@@ -209,14 +207,14 @@
     <a href="https://liwan.dev/">Liwan</a>,
     <a href="https://github.com/medama-io/medama">Medama</a> and
     <a href="https://counterscale.dev/">Counterscale</a>.
-    Tracker sizes for Plausible, Umami, Matomo, PostHog, Fathom and Rybbit are from October 2026 and were not re-measured; "~" marks anything that could not be confirmed. Corrections welcome as an issue.</p>
+    Tracker sizes for Plausible, Umami, Matomo, PostHog, Fathom and Rybbit are from October 2026 and were not re-measured; "~" and "?" mark anything that could not be confirmed. Corrections welcome as an issue.</p>
 </div>
 
 <script>
 (function () {
   // Columns: key, name, sub, segment tags
   const cols = [
-    { key: 'mn',  name: 'Mini Numbers', sub: 'MIT · Kotlin · SQLite', tags: ['oss','simple','light'] },
+    { key: 'mn',  name: 'Mini Numbers', sub: '1.0.0 · MIT · Kotlin · SQLite/PG', tags: ['oss','simple','light'] },
     { key: 'um',  name: 'Umami',        sub: '3.4 · MIT · Postgres', tags: ['oss','product'] },
     { key: 'pl',  name: 'Plausible CE', sub: '3.2 · AGPL · ClickHouse', tags: ['oss','simple'] },
     { key: 'ma',  name: 'Matomo',       sub: '5.14 · GPL · MySQL', tags: ['oss','product'] },
@@ -235,7 +233,7 @@
     { f: 'Single program, no separate database', v: { mn:'Y', um:'N', pl:'N', ma:'N', ph:'N', fa:'D', ry:'N', gc:'Y', li:'Y', me:'Y', cs:'T' }, note: { mn:'JAR or Docker', cs:'serverless on Cloudflare' } },
     { f: 'What self-hosting needs', text: { mn:'JAR · ~512 MB', um:'Node + Postgres', pl:'ClickHouse + PG · 2 GB', ma:'PHP + MySQL', ph:'16 GB, 6 services', fa:'–', ry:'CH + PG + Redis · 2 GB', gc:'one binary', li:'one binary', me:'one binary · 256 MB', cs:'Workers account' } },
     { f: 'Hosted option', v: { mn:'N', um:'Y', pl:'Y', ma:'Y', ph:'Y', fa:'Y', ry:'Y', gc:'Y', li:'N', me:'N', cs:'N' } },
-    { f: 'Latest release', text: { mn:'Nov 2026', um:'Oct 2026', pl:'Jan 2026 (features)', ma:'Oct 2026', ph:'continuous', fa:'SaaS', ry:'Sep 2026', gc:'Dec 2025', li:'Oct 2026', me:'Jan 2026', cs:'Dec 2025' } },
+    { f: 'Latest release', text: { mn:'1.0.0, Nov 2026', um:'Oct 2026', pl:'Jan 2026 (features)', ma:'Oct 2026', ph:'continuous', fa:'SaaS', ry:'Sep 2026', gc:'Dec 2025', li:'Oct 2026', me:'Jan 2026', cs:'Dec 2025' } },
     { f: 'Tracker size (gzipped)', text: { mn:'~2 KB', um:'2.4 KB', pl:'1.9 KB', ma:'21 KB', ph:'44 KB', fa:'3 KB', ry:'9 KB', gc:'3.5 KB', li:'?', me:'<1 KB', cs:'?' } },
     { s: 'Privacy' },
     { f: 'Cookieless by default', v: { mn:'Y', um:'Y', pl:'Y', ma:'T', ph:'T', fa:'Y', ry:'Y', gc:'Y', li:'Y', me:'Y', cs:'Y' }, note: { ma:'configurable', ph:'cookieless mode' } },
@@ -264,6 +262,7 @@
     { f: 'Webhooks', v: { mn:'Y', um:'T', pl:'N', ma:'T', ph:'Y', fa:'T', ry:'T', gc:'N', li:'N', me:'N', cs:'N' }, note: { mn:'HMAC-signed, lab (off by default)' } },
     { f: 'Email reports', v: { mn:'Y', um:'P', pl:'Y', ma:'Y', ph:'T', fa:'Y', ry:'T', gc:'Y', li:'N', me:'N', cs:'N' }, note: { mn:'lab (off by default)', um:'cloud Pro' } },
     { f: 'Embeddable widgets', v: { mn:'Y', um:'T', pl:'T', ma:'Y', ph:'T', fa:'T', ry:'T', gc:'Y', li:'N', me:'N', cs:'N' }, note: { mn:'lab (off by default)' } },
+    { f: 'Android, iOS and Flutter apps', text: { mn:'Sample apps, no SDK', um:'?', pl:'?', ma:'?', ph:'?', fa:'?', ry:'?', gc:'?', li:'?', me:'?', cs:'?' } },
     { f: 'Teams with roles', v: { mn:'Y', um:'Y', pl:'Y', ma:'Y', ph:'Y', fa:'Y', ry:'Y', gc:'Y', li:'Y', me:'N', cs:'N' }, note: { mn:'admin / viewer' } },
     { f: 'Single sign-on', v: { mn:'N', um:'P', pl:'N', ma:'P', ph:'P', fa:'N', ry:'P', gc:'N', li:'Y', me:'N', cs:'N' }, note: { li:'OIDC, free', pl:'cloud Enterprise' } },
     { f: 'Import from GA4 or other tools', v: { mn:'N', um:'N', pl:'Y', ma:'Y', ph:'T', fa:'N', ry:'Y', gc:'T', li:'N', me:'N', cs:'N' }, note: { ry:'from Umami, Simple Analytics' } },
