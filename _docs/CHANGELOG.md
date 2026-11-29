@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Housekeeping: 24 unused illustration images and their source files are no longer shipped in the app (about
+  1.8 MB), styles left over from the old setup wizard and an unused chart function are removed, and the Docker
+  image no longer creates an unused `/app/backups` folder.
+- Seven dependency updates: Exposed, Logback, GeoIP2, the Gradle wrapper and three GitHub Actions.
+
 ### Fixed
 
 - Install guide: the smoke test signs in as `admin` unless `ADMIN_USER` is set; the guide now says so, since the
