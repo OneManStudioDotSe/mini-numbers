@@ -720,60 +720,6 @@ const ChartManager = {
   },
 
   /**
-   * Create doughnut chart
-   * @param {string} id - Canvas element ID
-   * @param {Array} items - Array of {label, value} objects
-   * @param {Object} options - Additional options
-   * @returns {Chart} Chart instance
-   */
-  createDoughnutChart(id, items, options = {}) {
-    const colors = this.getColors();
-    const labels = items.map((item) => item.label);
-    const values = items.map((item) => item.value);
-
-    // Assign colors from palette
-    const backgroundColors = labels.map(
-      (_, index) => colors.chart[index % colors.chart.length]
-    );
-
-    return this.create(
-      id,
-      'doughnut',
-      {
-        labels: labels,
-        datasets: [
-          {
-            data: values,
-            backgroundColor: backgroundColors,
-            borderWidth: 2,
-            borderColor: colors.bgSecondary,
-          },
-        ],
-      },
-      {
-        plugins: {
-          legend: {
-            display: true,
-            position: 'bottom',
-          },
-          tooltip: {
-            callbacks: {
-              label: function (context) {
-                const label = context.label || '';
-                const value = context.parsed || 0;
-                const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                const percentage = ((value / total) * 100).toFixed(1);
-                return `${label}: ${Utils.format.number(value)} (${percentage}%)`;
-              },
-            },
-          },
-        },
-        ...options,
-      }
-    );
-  },
-
-  /**
    * Create a dot-matrix chart: one column of dots per point in time, the column's height showing its value.
    * The tallest column carries the accent, with a dashed guide to the axis; hovering moves the accent.
    * @param {string} id - Canvas element ID

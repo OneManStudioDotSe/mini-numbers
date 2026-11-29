@@ -56,27 +56,16 @@ body {
 /* Header */
 .wizard-header { padding: 32px 36px 12px; text-align: center; }
 .app-logo { font-size: var(--font-size-display-sm); margin-bottom: 8px; }
-.app-name { font-size: var(--font-size-xl-plus); font-weight: var(--font-weight-bold); letter-spacing: var(--letter-spacing-tight); color: var(--color-text-primary); }
 .app-subtitle { font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: 24px; }
 
-.progress-container { display: flex; gap: 8px; max-width: 240px; margin: 0 auto; }
-.progress-dot { height: 5px; flex: 1; background: var(--color-border); border-radius: var(--radius-2xs); transition: all var(--duration-slow) ease; }
-.progress-dot.active { background: var(--color-primary); }
-.progress-dot.completed { background: var(--color-primary); opacity: 0.4; }
 
 /* Form */
 .wizard-step { display: none; width: 100%; }
 .wizard-step.active { display: block; }
 
 /* Animations */
-@keyframes slideInRight { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
-@keyframes slideInLeft { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
-@keyframes fadeOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.98); } }
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 
-.slide-next { animation: slideInRight 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-.slide-prev { animation: slideInLeft 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-.exit-step { animation: fadeOut 0.2s ease forwards; pointer-events: none; }
 .shake { animation: shake 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
 
 .wizard-form {
@@ -159,14 +148,6 @@ label { display: block; font-size: var(--font-size-xs-plus); font-weight: var(--
 .wizard-navigation .btn-secondary { flex: 0 0 auto; }
 
 /* Review */
-.review-content { background: var(--glass-bg-input); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 32px; border: 1.5px solid var(--color-border); }
-.review-item { display: flex; justify-content: space-between; padding: 10px 0; font-size: var(--font-size-xs); border-bottom: 1px solid rgba(var(--rgb-black), 0.04); }
-.review-item:last-child { border-bottom: none; }
-.review-password { padding: 0 0 16px; margin-bottom: 8px; border-bottom: 1px solid var(--color-border); }
-.review-password__row { display: flex; gap: 10px; margin-top: 8px; }
-.review-password__row code { flex: 1; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--color-primary); background: var(--glass-bg-input); color: var(--color-text-primary); font-size: var(--font-size-sm-plus); font-weight: var(--font-weight-bold); letter-spacing: var(--letter-spacing-wide); user-select: all; overflow-wrap: anywhere; }
-.review-label { color: var(--color-text-secondary); font-weight: var(--font-weight-medium); }
-.review-value { font-weight: var(--font-weight-bold); color: var(--color-text-primary); }
 
 .info-box {
     padding: 20px 24px;
@@ -211,8 +192,6 @@ label { display: block; font-size: var(--font-size-xs-plus); font-weight: var(--
 .countdown-card__progress { height: 8px; background: var(--color-border); border-radius: var(--radius-xs); overflow: hidden; }
 .countdown-card__bar { height: 100%; background: var(--color-primary); width: 0%; transition: width var(--duration-long) linear; }
 
-.btn-quick-setup { position: absolute; top: 24px; right: 24px; font-size: var(--font-size-2xs); font-weight: var(--font-weight-semibold); background: var(--glass-bg-input); border: 1px solid var(--color-border); padding: 6px 12px; border-radius: var(--radius-sm); color: var(--color-text-secondary); cursor: pointer; font-family: inherit; transition: all var(--duration-quick) ease; }
-.btn-quick-setup:hover { border-color: var(--color-primary); color: var(--color-primary); }
 
 /* ============================================
    LOADING OVERLAY & SPINNER
@@ -280,7 +259,6 @@ label { display: block; font-size: var(--font-size-xs-plus); font-weight: var(--
    ============================================ */
 
 /* Review item dividers are invisible in dark mode with rgba(var(--rgb-black), 0.04) */
-[data-theme="dark"] .review-item { border-bottom-color: rgba(var(--rgb-white), 0.06); }
 
 /* Info box dark mode contrast */
 [data-theme="dark"] .info-box {

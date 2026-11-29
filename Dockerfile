@@ -42,7 +42,7 @@ RUN addgroup -S analytics && adduser -S analytics -G analytics
 COPY --from=build /app/build/libs/*-all.jar /app/app.jar
 
 # Create data and backup directories with proper ownership
-RUN mkdir -p /app/data /app/backups && chown analytics:analytics /app/data /app/backups
+RUN mkdir -p /app/data && chown analytics:analytics /app/data
 
 # The working directory is the data volume, so .env and stats.db persist
 WORKDIR /app/data
