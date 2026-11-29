@@ -54,7 +54,7 @@ module.exports = defineConfig({
       SMTP_FROM: 'reports@e2e.invalid',
     },
   }, {
-    // A second, unconfigured instance in an empty directory, for the setup wizard (wizard.spec.js)
+    // A second, unconfigured instance in an empty directory, for the first-run setup test (wizard.spec.js)
     command: `rm -rf "${WIZARD_DIR}" && mkdir -p "${WIZARD_DIR}" && cd "${WIZARD_DIR}" && java -jar "${JAR}"`,
     url: `http://localhost:${WIZARD_PORT}/health`,
     timeout: 90_000,

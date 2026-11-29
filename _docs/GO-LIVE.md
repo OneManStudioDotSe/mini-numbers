@@ -46,7 +46,7 @@ Placeholders: `stats.example.com` is your analytics domain, `$KEY` the key of th
   curl -fsSLO https://raw.githubusercontent.com/OneManStudioDotSe/mini-numbers/main/docker-compose.yml
   curl -fsSLO https://raw.githubusercontent.com/OneManStudioDotSe/mini-numbers/main/scripts/smoke.sh && chmod +x smoke.sh
   ```
-- [ ] **`.env`**, pre-configured so the setup wizard is never needed:
+- [ ] **`.env`**, pre-configured so the first-run setup screen is never needed:
   ```bash
   cat > .env <<EOF
   DOMAIN=stats.example.com
@@ -59,7 +59,7 @@ Placeholders: `stats.example.com` is your analytics domain, `$KEY` the key of th
   chmod 600 .env && grep ADMIN_PASSWORD .env   # store this password in your password manager
   ```
   Leave `LABS` out: every lab stays off. Leave `KTOR_DEVELOPMENT` out (it must be `false` in production).
-  To use the wizard instead, keep only `DOMAIN` and `TZ`; in step 4 it asks for the setup token from
+  To use the setup screen instead, keep only `DOMAIN` and `TZ`; in step 4 it asks for the setup token from
   `docker compose logs mini-numbers | grep "Setup token"`.
 - [ ] **Start:** `docker compose pull && docker compose up -d`
 - [ ] **Running:** `docker compose ps` shows both containers, `mini-numbers` as `healthy` after about 30 s;
@@ -67,8 +67,8 @@ Placeholders: `stats.example.com` is your analytics domain, `$KEY` the key of th
 
 ## 4. First sign-in
 
-- [ ] `https://stats.example.com` opens the login page with a valid certificate (with the wizard route: the wizard,
-      then the login page). Sign in.
+- [ ] `https://stats.example.com` opens the login page with a valid certificate (on the setup-screen route: the setup
+      screen, then the login page). Sign in.
 - [ ] Create a project **Smoke test** (domain `smoke.invalid`), copy its key from Settings → Project → Tracking ID. It only
       ever receives the smoke test's page views, so your real numbers stay clean.
 - [ ] Create the project for your real site.
@@ -135,7 +135,7 @@ BASE_URL=https://stats.example.com PROJECT_KEY=$KEY ./smoke.sh
 
 ## 9. Rollback (know it before you need it)
 
-1. Pin the previous image in `docker-compose.yml`: `image: ghcr.io/onemanstudiodotse/mini-numbers:<previous version>`.
+1. Pin the previous image in `docker-compose.yml`: `image: ghcr.io/onemanstudiodotse/mini-numbers:PREVIOUS_VERSION`.
 2. If the new version changed the database (its CHANGELOG says so under "Upgrading"), restore the backup into the
    volume: `docker compose stop mini-numbers`, then
    `docker run --rm --volumes-from mini-numbers -v "$PWD":/backup alpine sh -c 'rm -rf /app/data/* && tar xzf /backup/mini-numbers-backup.tgz -C /app/data'`.

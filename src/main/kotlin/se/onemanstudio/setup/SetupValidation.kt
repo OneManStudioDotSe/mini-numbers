@@ -3,7 +3,7 @@ package se.onemanstudio.setup
 import se.onemanstudio.setup.models.*
 
 /**
- * Server-side validation for setup wizard configuration
+ * Server-side validation for the first-run setup configuration
  * All validation must happen server-side - never trust client input
  */
 object SetupValidation {

@@ -1670,7 +1670,7 @@ tbody tr:nth-child(even):hover td {
   color: var(--color-text-primary);
 }
 
-/* Form inputs — shared across admin modals, wizard, and login */
+/* Form inputs — shared across admin modals, the setup page, and login */
 input[type="text"],
 input[type="password"],
 input[type="number"],
@@ -2568,7 +2568,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
   font-size: var(--font-size-xs);
 }
 
-/* Icon Legend (for doughnut charts) */
+/* Icon Legend (for the gauge charts) */
 .icon-legend {
   display: flex;
   flex-wrap: wrap;
@@ -3143,7 +3143,7 @@ tbody tr {
 
 /* ============================================
    SHARED PIECES
-   Used by the dialogs and the setup wizard in place of inline styles.
+   Used by the dialogs and the setup page in place of inline styles.
    ============================================ */
 
 .subheading { margin: var(--spacing-md) 0 var(--spacing-sm); }

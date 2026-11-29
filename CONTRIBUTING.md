@@ -7,7 +7,7 @@ Thanks for helping. Mini Numbers is Kotlin + Ktor on JDK 21 with a vanilla-JS da
 ```bash
 git clone https://github.com/OneManStudioDotSe/mini-numbers.git
 cd mini-numbers
-./gradlew run            # http://localhost:8080 → setup wizard (set PORT=8090 to use another port)
+./gradlew run            # http://localhost:8080 → first-run setup (set PORT=8090 to use another port)
 ```
 
 ## Check your change
@@ -19,7 +19,7 @@ cd e2e && npm ci && npx playwright test   # browser tests against the JAR (needs
 ```
 
 UI changes: check light and dark themes. The browser tests start the JAR twice, on port 8080 (every lab on) and
-on 8081 (unconfigured, for the setup wizard); if those ports are busy, run them with `E2E_PORT=8096 npx playwright
+on 8081 (unconfigured, for the first-run setup test); if those ports are busy, run them with `E2E_PORT=8096 npx playwright
 test`, which uses 8096 and 8097. `tests/screenshots.spec.js` rewrites the README screenshots;
 skip it unless you mean to update them.
 

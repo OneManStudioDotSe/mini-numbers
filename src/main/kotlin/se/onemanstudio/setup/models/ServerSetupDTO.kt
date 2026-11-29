@@ -3,7 +3,7 @@ package se.onemanstudio.setup.models
 import kotlinx.serialization.Serializable
 
 /**
- * Server configuration for setup wizard
+ * Server configuration for the first-run setup
  */
 @Serializable
 data class ServerSetupDTO(

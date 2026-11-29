@@ -4,7 +4,7 @@
 # Build:  docker build -t mini-numbers .
 # Run:    docker run -p 8080:8080 -v mini-numbers-data:/app/data mini-numbers
 #
-# Everything the app writes (the setup wizard's .env, the SQLite database) goes to
+# Everything the app writes (the .env the first-run setup saves, the SQLite database) goes to
 # /app/data, its working directory, so one volume keeps all of it across upgrades.
 # ==============================================================
 
@@ -50,7 +50,7 @@ WORKDIR /app/data
 # Switch to non-root user
 USER analytics
 
-# Expose application port. PORT wins over the SERVER_PORT the setup wizard writes to .env, so the
+# Expose application port. PORT wins over the SERVER_PORT the first-run setup writes to .env, so the
 # container keeps listening where the proxy expects it; platforms that inject PORT (Render) override it.
 ENV PORT=8080
 EXPOSE 8080

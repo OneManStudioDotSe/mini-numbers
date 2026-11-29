@@ -1,5 +1,7 @@
 # Launch audit — 2026-11-11
 
+> Note, 2026-11-28: a record of the state on 2026-11-11, kept as written. Since then the six-step setup wizard and its Quick Setup button became one "Create your account" screen (1.1.0), funnels and segments graduated out of labs (1.0.0), and the suite grew to 416 JVM and 40 browser tests. See the [CHANGELOG](CHANGELOG.md).
+
 What works, what gets fixed first, what is hidden for launch and what does not exist. It decides the scope of the release that became 1.0.0,
 the first release meant for the public. Every **Ship** row has a passing test or a check that was driven by hand
 on 2026-11-11 against the fat JAR built from `2d02626`.

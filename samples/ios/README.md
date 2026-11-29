@@ -16,7 +16,7 @@ From the command line:
 ```sh
 xcodebuild -project CornerShop.xcodeproj -scheme CornerShop \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcrun simctl install booted <path to CornerShop.app>
+xcrun simctl install booted PATH_TO/CornerShop.app
 xcrun simctl launch booted se.onemanstudio.mininumbers.sample.ios -projectKey YOUR_KEY -serverUrl http://localhost:8092
 ```
 

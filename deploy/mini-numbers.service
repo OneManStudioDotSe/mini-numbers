@@ -10,7 +10,7 @@
 #   systemctl daemon-reload && systemctl enable --now mini-numbers
 #
 # It listens on 127.0.0.1:8080 only, for a reverse proxy (Caddy or nginx) on the same server
-# that handles HTTPS. The setup wizard's .env and the SQLite database live in /opt/mini-numbers.
+# that handles HTTPS. The .env the first-run setup saves and the SQLite database live in /opt/mini-numbers.
 
 [Unit]
 Description=Mini Numbers analytics

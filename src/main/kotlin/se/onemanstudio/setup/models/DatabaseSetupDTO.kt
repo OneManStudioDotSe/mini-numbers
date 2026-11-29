@@ -3,7 +3,7 @@ package se.onemanstudio.setup.models
 import kotlinx.serialization.Serializable
 
 /**
- * Database configuration for setup wizard
+ * Database configuration for the first-run setup
  */
 @Serializable
 data class DatabaseSetupDTO(

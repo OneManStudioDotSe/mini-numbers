@@ -7,7 +7,7 @@ nav_order: 2
 # Install Mini Numbers
 
 Mini Numbers is a single program that runs on your own server. Pick the kind of server you have; each
-path takes about five minutes. When it starts, open it in your browser and a short setup wizard does the rest.
+path takes about five minutes. When it starts, open it in your browser and one setup screen creates your account.
 
 | You have… | Use |
 |-----------|-----|
@@ -26,7 +26,7 @@ analytics server runs here.
 
 ## Option 1: Docker on a VPS (recommended)
 
-Works on any Ubuntu or Debian server. HTTPS is set up automatically.
+For Ubuntu and Debian servers. HTTPS is set up automatically.
 
 1. **Point your domain at the server.** In your DNS settings, add an `A` record for `stats` (or any name)
    with your server's IP address.
@@ -41,12 +41,12 @@ Works on any Ubuntu or Debian server. HTTPS is set up automatically.
    echo "DOMAIN=stats.example.com" > .env
    docker compose up -d
    ```
-4. **Open `https://stats.example.com`** and complete the setup wizard. Its last step asks for the setup token:
+4. **Open `https://stats.example.com`** and create your account. The setup screen asks for the setup token:
    `docker compose logs mini-numbers | grep "Setup token"`.
 
 {: .important }
-Only someone who can read the server's log can complete the wizard, so a stranger who finds the address first
-cannot claim your install. To skip the wizard altogether, add `ADMIN_PASSWORD=YOUR_LONG_PASSWORD` and `SERVER_SALT=YOUR_64_BYTE_HEX_SALT` (the output of
+Only someone who can read the server's log can finish the setup, so a stranger who finds the address first
+cannot claim your install. To skip the setup screen altogether, add `ADMIN_PASSWORD=YOUR_LONG_PASSWORD` and `SERVER_SALT=YOUR_64_BYTE_HEX_SALT` (the output of
 `openssl rand -hex 64`) to `.env` before `docker compose up -d`, and Mini Numbers starts ready to sign in.
 
 If the page doesn't load, check that ports 80 and 443 are open in your provider's firewall
@@ -70,14 +70,17 @@ In Coolify, Dokploy, CapRover, Easypanel or a similar panel, create a new app fr
 | Persistent storage (volume) | mount at `/app/data` |
 | Environment variable | `TRUST_PROXY=true` |
 
-Add your domain in the panel (it takes care of HTTPS), deploy, then open the domain to run the setup wizard. The setup token
-it asks for is in the app's log view (search for "Setup token"), or set `SETUP_TOKEN` yourself as an environment variable.
+Add your domain in the panel (it takes care of HTTPS), deploy, then open the domain to create your account. The setup token
+the screen asks for is in the app's log view (search for "Setup token"), or set `SETUP_TOKEN` yourself as an environment variable.
 
 ---
 
 ## Option 3: Hosting platforms
 
 All three need a persistent volume at `/app/data` — that's where your settings and data live.
+
+{: .note }
+These steps follow each platform's documentation. They have not been tried on the platforms themselves.
 
 **Railway**
 1. New project → **Deploy a Docker image** → `ghcr.io/onemanstudiodotse/mini-numbers:latest`.
@@ -88,15 +91,15 @@ Deploying a fork of the repository instead also works: Railway reads `railway.js
 uses `/health` as its health check. The volume and `TRUST_PROXY=true` still have to be added by hand (steps 2–3),
 because a Railway config file can't declare them.
 
-First run: the setup wizard appears. Its setup token is in the deployment's logs (search for "Setup token"). To skip
-the wizard, add `ADMIN_PASSWORD` and `SERVER_SALT` as variables before the first deploy.
+First run: the setup screen appears. Its setup token is in the deployment's logs (search for "Setup token"). To skip
+the setup screen, add `ADMIN_PASSWORD` and `SERVER_SALT` as variables before the first deploy.
 
 **Render** (needs a paid plan, because free services can't keep files)
 1. Fork the repository on GitHub.
 2. In Render: **New → Blueprint** → pick your fork. It reads `render.yaml` and creates the service and its disk.
 
 First run: Render asks you for `ADMIN_PASSWORD` and `ADMIN_USERNAME` (type `admin` if you have no other name in mind)
-while it creates the service, and generates `SERVER_SALT` itself. The setup wizard is skipped: open the service
+while it creates the service, and generates `SERVER_SALT` itself. The setup screen is skipped: open the service
 address and sign in with that password.
 
 **Fly.io**
@@ -109,7 +112,7 @@ fly deploy
 Fly stops the app when nobody visits; scheduled email reports and data clean-up only run while it's awake.
 Set `min_machines_running = 1` in `fly.toml` if you use them.
 
-First run: the setup wizard appears. Its setup token is in `fly logs` (search for "Setup token"). To skip the wizard,
+First run: the setup screen appears. Its setup token is in `fly logs` (search for "Setup token"). To skip it,
 run `fly secrets set ADMIN_PASSWORD=YOUR_LONG_PASSWORD SERVER_SALT=$(openssl rand -hex 64)` before `fly deploy`.
 
 On Railway and Fly.io you can also set `SETUP_TOKEN` yourself (a variable or secret) instead of reading it from the log.
@@ -180,7 +183,7 @@ Then open [http://localhost:8080](http://localhost:8080).
 {: .note }
 Signing in only works over HTTPS or on `localhost`, because the login cookie is secure-only. If you open the
 server by its IP address over plain HTTP, the login page tells you so — set up a domain with HTTPS
-(Options 1–5 all do), or turn on *development mode* in the setup wizard for testing.
+(Options 1–5 all do), or turn on *development mode* under Advanced settings on the setup screen for testing.
 
 ---
 

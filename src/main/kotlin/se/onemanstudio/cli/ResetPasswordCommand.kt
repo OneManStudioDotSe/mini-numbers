@@ -41,7 +41,7 @@ object ResetPasswordCommand {
 
     /** @return why nothing was changed, or null when the password was changed. */
     private fun changePassword(username: String, readPassword: (String) -> String?): String? {
-        if (ConfigLoader.isSetupNeeded()) return "Mini Numbers is not configured yet: finish the setup wizard first."
+        if (ConfigLoader.isSetupNeeded()) return "Mini Numbers is not configured yet: create your account on the setup screen first."
         DatabaseFactory.init(ConfigLoader.load().database)
 
         val users = transaction { Users.selectAll().map { it[Users.username] } }

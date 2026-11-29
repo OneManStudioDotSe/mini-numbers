@@ -23,7 +23,7 @@ fun Application.configureRouting(config: AppConfig, rateLimiter: RateLimiter) {
     )
 
     routing {
-        // Public, non-rate-limited routes (tracker, metrics, etc.)
+        // Routes that need no sign-in and are not rate-limited (tracker, setup page; /metrics checks for an admin or token itself)
         publicRoutes(config)
         
         // Collection endpoint (rate-limited)

@@ -25,7 +25,7 @@ import java.io.File
 import java.security.SecureRandom
 
 /**
- * Configure routing for setup wizard mode
+ * Configure routing for first-run setup mode
  * Only serves setup-related endpoints when configuration is missing
  */
 fun Application.configureSetupRouting() {
@@ -49,13 +49,13 @@ fun Application.configureSetupRouting() {
             }
         }
 
-        // Serve static setup resources (wizard HTML, CSS, JS)
+        // Serve static setup resources (setup page HTML, CSS, JS)
         staticResources("/setup", "setup") {
             default("wizard.html")
         }
 
         // Shared CSS, JS and images. Registered here because these routes are installed in every
-        // state - the wizard needs them before setup, and every other page after it.
+        // state - the setup page needs them before setup, and every other page after it.
         staticResources("/assets", "assets")
         staticResources("/css", "static/css")
         staticResources("/js", "static/js")
@@ -126,7 +126,7 @@ fun Application.configureSetupRouting() {
 
         // API: Save configuration and initialize services (NO RESTART!)
         post("/setup/api/save") {
-            // Guard: the wizard only creates the first configuration, and only for whoever holds the setup token
+            // Guard: the setup only creates the first configuration, and only for whoever holds the setup token
             val refusal = setupSaveRefusal(
                 configExists = ServiceManager.isReady() || !ConfigLoader.isSetupNeeded(),
                 tokenMatches = SetupToken.matches(call.request.headers["X-Setup-Token"])
@@ -224,7 +224,7 @@ fun Application.configureSetupRouting() {
                 } else {
                     val error = ServiceManager.getLastError()
                     environment.log.error("Service initialization failed: ${error?.message}")
-                    // Take the configuration back, so the wizard stays open for another try
+                    // Take the configuration back, so the setup stays open for another try
                     revertEnvFile()
                     call.respond(
                         HttpStatusCode.InternalServerError,
@@ -379,7 +379,7 @@ private fun writeEnvFileAtomic(content: String) {
 
 /**
  * Undo [writeEnvFileAtomic] after a save whose configuration did not start: put the previous
- * `.env` back (or remove the new one), so setup is still "needed" and the wizard can be retried.
+ * `.env` back (or remove the new one), so setup is still "needed" and the setup can be retried.
  */
 private fun revertEnvFile() {
     val envFile = File(".env")
@@ -394,7 +394,7 @@ private fun revertEnvFile() {
 
 /**
  * What `/health` answers: 503 when services failed to start or the database cannot be reached,
- * 200 "ok" while the setup wizard is still needed, 200 "healthy" once everything runs.
+ * 200 "ok" while the first-run setup is still needed, 200 "healthy" once everything runs.
  */
 internal fun healthStatus(state: ServiceManager.State, databaseOk: Boolean?): Pair<HttpStatusCode, String> = when {
     state == ServiceManager.State.ERROR -> HttpStatusCode.ServiceUnavailable to "unhealthy"

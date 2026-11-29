@@ -7,7 +7,7 @@ nav_order: 5
 # Configuration
 
 Mini Numbers reads its settings from environment variables and from a `.env` file in the folder it runs from
-(in Docker: the `/app/data` volume). The setup wizard writes that file for you. An environment variable always
+(in Docker: the `/app/data` volume). The first-run setup screen writes that file for you. An environment variable always
 wins over the same line in `.env`.
 
 **To change a setting:** edit `.env` (or the variable in your hosting panel) and restart Mini Numbers.
@@ -18,9 +18,11 @@ Changing `SERVER_SALT` makes every visitor look new from then on — keep it sec
 
 ## Required
 
+The setup screen creates both of these for you. Set them yourself to skip the setup screen.
+
 | Setting | What it is |
 |---------|------------|
-| `ADMIN_PASSWORD` | Password for the first admin. Plain text is fine; it's stored hashed. |
+| `ADMIN_PASSWORD` | Password for the first admin. Plain text is fine; it's stored hashed. Only read while no user exists yet; to change a password later use **Settings → Account** or `reset-password` (see [Troubleshooting](troubleshooting#i-cant-stay-signed-in)). |
 | `SERVER_SALT` | Secret used to make visitor identifiers anonymous. At least 32 characters (`openssl rand -hex 64`). |
 
 ## Account and access
@@ -37,8 +39,8 @@ Changing `SERVER_SALT` makes every visitor look new from then on — keep it sec
 | Setting | Default | What it does |
 |---------|---------|--------------|
 | `PORT` | — | Port to listen on. Hosting platforms set it; the Docker image sets `8080`. Wins over `SERVER_PORT` |
-| `SERVER_PORT` | `8080` | Port to listen on when `PORT` isn't set (the wizard saves this one) |
-| `SETUP_TOKEN` | *(generated, printed in the log)* | The token the setup wizard asks for before it saves. Only matters on a fresh install; set it to choose the token yourself instead of reading it from the log |
+| `SERVER_PORT` | `8080` | Port to listen on when `PORT` isn't set (the setup screen saves this one) |
+| `SETUP_TOKEN` | *(generated, printed in the log)* | The token the setup screen asks for before it saves. Only matters on a fresh install; set it to choose the token yourself instead of reading it from the log |
 | `TRUST_PROXY` | `false` | `true` when a reverse proxy or hosting platform sits in front, so the visitor's real IP is read from `X-Forwarded-For`. Leave it off when visitors connect directly, or they could fake their IP |
 | `RATE_LIMIT_PER_IP` | `1000` | Requests per minute from one IP address |
 | `RATE_LIMIT_PER_API_KEY` | `10000` | Requests per minute for one website (project key) |

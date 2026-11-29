@@ -19,7 +19,7 @@ object ConfigLoader {
     private const val MAX_PORT = 65535
 
     /**
-     * Check if setup wizard is needed
+     * Check if the first-run setup is needed
      * Returns true if required configuration is missing from all sources
      * (environment variables, system properties, and .env file)
      */
@@ -42,7 +42,7 @@ object ConfigLoader {
 
     /**
      * Reload configuration from file system
-     * Used when configuration is updated (e.g., after setup wizard completes)
+     * Used when configuration is updated (e.g., after the first-run setup completes)
      *
      * This method clears any previously loaded system properties from the .env file
      * and reloads the configuration fresh from the file system.
@@ -100,7 +100,7 @@ object ConfigLoader {
 
     /**
      * The port the server listens on, read before the server starts (also from the .env file,
-     * so a port chosen in the setup wizard applies after a restart).
+     * so a port chosen in the first-run setup applies after a restart).
      */
     fun bindPort(): Int {
         try {
@@ -134,7 +134,7 @@ object ConfigLoader {
      */
     fun trustProxy(): Boolean = getEnvOrNull("TRUST_PROXY")?.trim()?.lowercase() == "true"
 
-    /** `SETUP_TOKEN`: a fixed token for the setup wizard instead of the one generated at start. */
+    /** `SETUP_TOKEN`: a fixed token for the first-run setup instead of the one generated at start. */
     fun setupToken(): String? = getEnvOrNull("SETUP_TOKEN")?.trim()?.takeIf { it.isNotEmpty() }
 
     /**

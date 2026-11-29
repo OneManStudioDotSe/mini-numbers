@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Install guide: the smoke test signs in as `admin` unless `ADMIN_USER` is set; the guide now says so, since the
   first-run screen no longer presets that name.
+- API reference (`openapi.yaml`): the widget responses, the paged project list, the labs list, the email report
+  fields, the session cookie name, the raw-event fields and the demo-data limits now match what the server sends.
+  The docs say "setup screen" for the first-run page, and the install guide notes that Railway, Render and Fly.io
+  have not been tried on the platforms themselves.
 
 ## [1.1.0] - 2026-11-28
 
