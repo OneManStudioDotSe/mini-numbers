@@ -1,7 +1,7 @@
 # Mini Numbers — Roadmap
 
 The one place for what's next: owner actions, milestones, known gaps and feature ideas. What already shipped
-is in [CHANGELOG.md](CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-11-22.
+is in [CHANGELOG.md](CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-11-28.
 
 **Versions:** 1.0.0 (2026-11-22) is the first public release; 1.1.0 (2026-11-28) is the current one.
 
@@ -29,11 +29,12 @@ feature included. Not a race for feature parity with Plausible, Umami or PostHog
 - [ ] **Enable GitHub Discussions** (the issue templates link to it).
 - [ ] **Enable private vulnerability reporting** (repository Settings → Security): `SECURITY.md` sends reporters to
       a form that is switched off today.
-- [ ] **Enable Dependabot alerts and security updates**, and merge or close the nine open Dependabot pull requests (Ktor,
-      Exposed, sqlite-jdbc, Caffeine, the Gradle wrapper, five Actions).
+- [ ] **Enable Dependabot alerts and security updates**, and merge or close the seven open Dependabot pull requests (geoip2,
+      logback, the Exposed group, the Gradle wrapper, three Actions).
 - [x] **Release the security fixes** of the 2026-11-14 audit: part of 1.0.0 (2026-11-22).
 - [x] **Refresh GeoLite2** (2026-11-12): the bundled copy is now the 2026-11-10 build, for the next release.
 - [x] **Release 1.0.0** (2026-11-22): the release JAR and the `1.0.0`, `1.0` and `latest` images are published.
+- [x] **Release 1.1.0** (2026-11-28): the release JAR and the `1.1.0`, `1.1` and `latest` images are published.
 - [ ] **Run [GO-LIVE.md](GO-LIVE.md)** on the production server.
 
 ## Milestones
@@ -42,7 +43,7 @@ feature included. Not a race for feature parity with Plausible, Umami or PostHog
 |---|---|---|
 | M1 | Installs that work: persistent Docker setup, `PORT`/`TRUST_PROXY`, Caddy HTTPS, release JAR, install guide | Done |
 | M2 | Release hardening: the November audit (escaping, delete cascade, sessions, reports, webhooks, time zones) | Done |
-| L | Launch: labs switch, Quick Setup, chart fixes, GPC/DNT, viewer UI, account and user screens, `reset-password`, smoke test and go-live checklist ([LAUNCH-AUDIT.md](LAUNCH-AUDIT.md)) | Done |
+| L | Launch: labs switch, first-run setup fixes, chart fixes, GPC/DNT, viewer UI, account and user screens, `reset-password`, smoke test and go-live checklist ([LAUNCH-AUDIT.md](LAUNCH-AUDIT.md)) | Done |
 | S | Security audit of 2026-11-14: request size limit, setup token and closed setup after a failed start, lockout per address, tokens ended by sign-out, no addresses in logs, trimmed tracker addresses, crawlers not stored | Released in 1.0.0 |
 | 1.0 | First public release: funnels and segments standard, widgets opt-in per project, version reset to 1.0.0 | Released as 1.0.0 (2026-11-22) |
 | M3 | Landing page: short plain text, real dashboard screenshots, the dashboard's look, nothing loaded from other sites | Done 2026-11-22 (not deployed anywhere yet) |
@@ -85,8 +86,6 @@ and medium item in it is fixed. Still open from it:
 - CSP still allows `'unsafe-inline'`; the remaining inline handlers (`admin.html` dialogs, UUID-only row buttons in
   `webhooks.js`/`email-reports.js`, `login.html`) must go before it can be dropped. No OWASP/Trivy scan in CI (Dependabot only).
 - Sessions last a flat 4 hours from login; no sliding window.
-- `auth.spec.js`'s sign-out test only passes after other specs created a project: on an empty database the first-run
-  onboarding dialog covers the sign-out button.
 - Hash rotation and the retention purge read the wall clock directly, so they have no tests.
 - Users get no email (no invitation, no reset link): an admin hands a new user their generated password, and a
   forgotten password is reset on the server with `reset-password`. Email needs SMTP, which is still a lab.
@@ -114,9 +113,9 @@ S/M/L is a rough size. "Who has it" shows it's expected, not that we should copy
 | 10 | **2FA and scoped API keys** | M | Umami, Swetrix, Liwan, Rybbit | Expected for anything exposed to the internet |
 | 11 | **Free single sign-on (OIDC)** | M | Liwan (free); others paid | Matches the only lightweight rival that has it |
 | 12 | **Web vitals, opt-in** — page speed (LCP, INP, CLS), off in Paranoid mode | M | Umami, PostHog, Swetrix, Cloudflare | Useful, but grows the tracker; keep it opt-in |
-| 13 | **User-management screen** | S | Most | API exists; only the UI is missing |
+| 13 | **User-management screen** | S | Most | Done in 1.0.0: Settings → Account → Manage users |
 | 14 | **Retention / cohorts** | L | Umami, Rybbit, OpenPanel, PostHog | Valuable but large, and hard to do well with rotating hashes |
-| 15 | **Android and iOS apps** — screen views and events from native apps: a docs section and three sample apps (`samples/`, 2026-11-25) show posting to `/collect`; next `platform`/`appVersion` fields and app-aware device parsing, then a small SDK per platform (or one Kotlin Multiplatform library) | M–L | Umami (API), PostHog, Aptabase, TelemetryDeck | The samples post by hand and set their own User-Agent to be read as a phone; there is still no SDK and no app fields |
+| 15 | **Android and iOS apps** — screen views and events from native apps: a docs section and three sample apps (`samples/`, released in 1.1.0) show posting to `/collect`; next `platform`/`appVersion` fields and app-aware device parsing, then a small SDK per platform (or one Kotlin Multiplatform library) | M–L | Umami (API), PostHog, Aptabase, TelemetryDeck | The samples post by hand and set their own User-Agent to be read as a phone; there is still no SDK and no app fields |
 
 **Out of scope by design:** session replay, click heatmaps and error tracking. They need much more data about
 visitors than our privacy promise allows, and the market is splitting between simple privacy tools (us) and

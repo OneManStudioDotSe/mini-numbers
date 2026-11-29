@@ -48,7 +48,7 @@ fun Application.configureHTTP(config: AppConfig) {
             "default-src 'self'; " +
             "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
             "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
-            "font-src 'self' https://cdn.jsdelivr.net; " +  // Inter is self-hosted; Remixicon comes from jsdelivr
+            "font-src 'self' https://cdn.jsdelivr.net; " +  // Plus Jakarta Sans and Inter are self-hosted; Remixicon comes from jsdelivr
             "img-src 'self' data: https:; " +        // Allow images from same origin, data URIs, and HTTPS
             "connect-src 'self' https://cdn.jsdelivr.net; " +  // Allow AJAX to same origin and CDN source maps
             "frame-ancestors 'none'; " +             // Prevent embedding (redundant with X-Frame-Options)

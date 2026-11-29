@@ -7,9 +7,9 @@ single file `lib/mini_numbers.dart` (`dart:io` + `dart:convert`, no `http` packa
 
 ```
 flutter pub get
-flutter run -d <device> \
+flutter run -d DEVICE_ID \
   --dart-define=SERVER_URL=http://localhost:8092 \
-  --dart-define=PROJECT_KEY=<your project key>
+  --dart-define=PROJECT_KEY=YOUR_PROJECT_KEY
 ```
 
 The two `--dart-define`s are optional developer overrides. Without them the app uses the Settings tab (stored on
@@ -24,7 +24,7 @@ Needs Flutter 3.50 / Dart 3.14. Android minSdk 26, iOS 17.
 ```
 flutter analyze
 flutter test                          # payload builder
-flutter test integration_test -d <device> \
+flutter test integration_test -d DEVICE_ID \
   --dart-define=SERVER_URL=... --dart-define=PROJECT_KEY=...   # walks the UI against a real server
 ```
 

@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 /**
- * One-time token that proves whoever submits the setup wizard can read the server's log (or its
+ * One-time token that proves whoever submits the first-run setup can read the server's log (or its
  * environment). Without it, the first stranger to reach `/setup` on a fresh install would choose
  * the admin password. Taken from `SETUP_TOKEN` when set, otherwise generated at every start and
  * printed in the log.
@@ -23,7 +23,7 @@ object SetupToken {
 }
 
 /**
- * Why `POST /setup/api/save` must be refused, or null when it may go ahead. The wizard only ever
+ * Why `POST /setup/api/save` must be refused, or null when it may go ahead. The setup only ever
  * creates the first configuration: once one exists it is closed, also when services failed to start
  * with it (otherwise a failed boot would let anyone replace the admin password and the server salt).
  */

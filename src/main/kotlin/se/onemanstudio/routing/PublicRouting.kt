@@ -68,7 +68,7 @@ fun Route.publicRoutes(config: AppConfig) {
         })
     }
 
-    // Static resources for setup wizard and tracker
+    // Static resources for the setup page and tracker
     staticResources("/setup", "setup", index = "wizard.html")
     staticResources("/tracker", "tracker")
 

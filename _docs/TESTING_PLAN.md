@@ -42,10 +42,10 @@
 - [ ] Session persistence across page refresh
 - [ ] Sign out clears session and redirects to login
 
-### Setup wizard
+### First-run setup
 
-- [ ] First-run setup wizard displays correctly
-- [ ] Salt generation produces valid 128-char hex string
+- [ ] The "Create your account" screen displays correctly, with Advanced settings collapsed
+- [ ] Salt generation (under Advanced settings) produces a valid 128-char hex string
 - [ ] Configuration saves and initializes services without restart
 - [ ] Setup redirects to login after completion
 
@@ -73,13 +73,13 @@
 
 - [ ] Top Pages bar chart renders with data
 - [ ] Referrers bar chart renders with data
-- [ ] Browsers doughnut/bar toggle works and persists
-- [ ] OS doughnut/bar toggle works and persists
-- [ ] Devices doughnut/bar toggle works and persists
+- [ ] Browsers gauge/bar/radar toggle works and persists
+- [ ] OS gauge/bar/radar toggle works and persists
+- [ ] Devices gauge/bar/radar toggle works and persists
 - [ ] Countries bar chart renders with data
 - [ ] Countries globe view renders and keeps working after switching project
 - [ ] Country drill-down shows cities
-- [ ] Time series line chart renders
+- [ ] Views-over-time dot-matrix chart renders
 - [ ] Activity heatmap renders with peak highlighting
 - [ ] Contribution calendar renders 365 days
 - [ ] Custom events section appears only when events exist

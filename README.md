@@ -44,14 +44,14 @@ echo "DOMAIN=stats.example.com" > .env
 docker compose up -d
 ```
 
-Open `https://stats.example.com`, complete the setup wizard (it asks for the setup token from
-`docker compose logs mini-numbers | grep "Setup token"`), create a project and paste the snippet it shows
+Open `https://stats.example.com` and create your account (the setup screen asks for the setup token from
+`docker compose logs mini-numbers | grep "Setup token"`), then create a project and paste the snippet it shows
 into your website. Then check the install end to end in about 30 seconds with
 [`scripts/smoke.sh`](docs/deployment.md#after-installing). Server panels, Railway/Render/Fly.io, plain Java and
 cPanel: see the **[Install guide](docs/deployment.md)**.
 
-Mini Numbers is built for websites. There is no SDK for apps yet, but the three sample apps in
-[`samples/`](samples/) (Android, iOS, Flutter) show how to send screen views and events from one.
+Mini Numbers is built for websites and has no SDK for apps. The three sample apps in
+[`samples/`](samples/) (Android, iOS, Flutter) show how to send screen views and events from one by copying a file.
 
 ## Documentation
 

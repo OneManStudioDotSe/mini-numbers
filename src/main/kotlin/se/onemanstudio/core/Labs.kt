@@ -2,7 +2,7 @@ package se.onemanstudio.core
 
 import org.slf4j.LoggerFactory
 
-/** Features that work but are not verified well enough to be on by default. */
+/** Features that are complete but still new, so they are off by default. */
 enum class Lab(val key: String) {
     WIDGETS("widgets"),
     REVENUE("revenue"),

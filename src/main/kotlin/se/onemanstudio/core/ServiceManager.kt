@@ -24,7 +24,7 @@ import java.util.UUID
  * the state moves to `ERROR` and the last exception is stored in [lastError].
  *
  * ## Zero-restart capability
- * After the setup wizard saves a new configuration, it calls [reload] which
+ * After the first-run setup saves a new configuration, it calls [reload] which
  * tears down all services and re-runs [initialize] with the new config.
  * This means the server process never needs to be restarted after initial setup.
  *
@@ -35,11 +35,12 @@ import java.util.UUID
  * 4. **GeoLocationService** — load MaxMind `.mmdb` file (optional, non-fatal).
  * 5. **JwtService** and **SessionSigner** — HMAC-SHA256 keys for API tokens and the session cookie.
  * 6. **Data retention timer** — background task that purges old events every 6 h.
- * 7. **EmailService** — SMTP transport + scheduled report delivery.
+ * 7. **Labs** and **EmailService** — the labs switched on, and the SMTP transport; the report scheduler
+ *    starts only with the `email-reports` lab on.
  *
  * ## Thread safety
  * All public methods are `@Synchronized` so concurrent calls (e.g. two
- * setup-wizard submits) are serialised. State fields are `@Volatile` for
+ * first-run submits) are serialised. State fields are `@Volatile` for
  * safe reads from non-synchronised code (health-check endpoint, etc.).
  */
 object ServiceManager {

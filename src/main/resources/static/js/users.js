@@ -213,7 +213,7 @@ const UsersManager = {
     this.loadUsers();
   },
 
-  /** Same as the setup wizard's: 20 characters without look-alikes (no 0/O, 1/l/I), drawn without modulo bias. */
+  /** Same as the first-run setup page's: 20 characters without look-alikes (no 0/O, 1/l/I), drawn without modulo bias. */
   generatePassword() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     const limit = 256 - (256 % alphabet.length);

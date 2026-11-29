@@ -7,7 +7,7 @@ this file, not `CLAUDE.md`.
 
 ## Stack
 
-Kotlin 2.4.21 + Ktor 3.6.0 on JDK 21 (Gradle 9.8), Exposed ORM 1.6 (SQLite or PostgreSQL), Caffeine caching, Gradle Kotlin DSL. The frontend is vanilla JS/CSS — no bundler, no `package.json`, no build step.
+Kotlin 2.4.21 + Ktor 3.6.1 on JDK 21 (Gradle 9.8), Exposed ORM 1.6 (SQLite or PostgreSQL), Caffeine caching, Gradle Kotlin DSL. The frontend is vanilla JS/CSS — no bundler, no `package.json`, no build step.
 
 Credential endpoints (`/api/login`, `/api/token`, `/api/token/refresh`, `/api/password-reset`) are
 rate limited by a fixed bucket of 20 requests per IP per minute and 300 per minute in total
@@ -148,7 +148,7 @@ mini-numbers/
 │   │   ├── WebhookAddress.kt             # Refuses link-local webhook addresses
 │   │   ├── WebhookService.kt             # HMAC signing + delivery
 │   │   └── WebhookTrigger.kt             # Fires webhook events from collection path
-│   ├── setup/                            # Setup wizard backend + models; SetupRouting.kt is
+│   ├── setup/                            # First-run setup backend + models ("wizard" is the file name); SetupRouting.kt is
 │   │                                     # always installed and also serves the shared /css, /js, /assets
 │   └── utils/
 │       ├── AiTrafficUtils.kt    # Referrer host → AI assistant classification
@@ -157,22 +157,28 @@ mini-numbers/
 │       └── RevenueAnalysisUtils.kt       # Revenue totals, breakdown, attribution
 ├── src/main/resources/
 │   ├── geo/geolite2-city.mmdb            # GeoIP database
-│   ├── setup/                            # Setup wizard frontend
+│   ├── assets/                           # Fonts (Plus Jakarta Sans, Inter), logo and illustrations shared by every page
+│   ├── setup/                            # First-run setup page (wizard.html, js/wizard.js, css/wizard.css)
 │   ├── tracker/tracker.js / tracker.min.js
-│   └── static/                           # Admin panel frontend (admin.html, css/, js/)
+│   ├── widget/widget.js                  # Embeddable widget script (widgets lab)
+│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml
 ├── src/test/kotlin/                      # JVM tests (unit + Ktor test-host integration)
 ├── deploy/mini-numbers.service           # systemd unit for JAR installs (127.0.0.1:8080 behind Caddy/nginx)
 ├── scripts/smoke.sh                      # post-deploy smoke test (bash + curl); _docs/GO-LIVE.md is the checklist around it
+├── fly.toml / render.yaml / railway.json # hosting-platform configs (see docs/deployment.md)
 ├── Dockerfile                            # runtime WORKDIR is the /app/data volume: .env + stats.db persist; PORT=8080
 ├── docker-compose.yml / .postgres.yml    # pulls ghcr.io/onemanstudiodotse/mini-numbers:latest + Caddy (HTTPS from DOMAIN)
 ├── .github/workflows/                    # build.yml (tests, e2e, Docker persistence check), docker-publish.yml
 │                                         # (GHCR; `latest` on v* tags), release.yml (JAR on GitHub Release), docs.yml
+├── docs/                                 # the published site (Jekyll, just-the-docs), deployed by docs.yml; comparison.html is a standalone page
+├── landing/                              # separate static marketing site (see landing/README.md)
 ├── e2e/                                  # Playwright browser tests (own package.json, not part of Gradle)
 │   ├── playwright.config.js              # boots the fat JAR twice: configured on a throwaway SQLite DB with every lab on,
-│   │                                     # and unconfigured on E2E_PORT+1 for the wizard spec
+│   │                                     # and unconfigured on E2E_PORT+1 for the first-run setup spec
 │   ├── helpers.js                        # login, project creation, fake tracked site via request interception
-│   └── tests/                            # auth, dashboard, tracker, wizard, export, xss, a11y specs; screenshots.spec.js
-│                                         # regenerates docs/screenshots on demand
+│   └── tests/                            # one spec per area (auth, dashboard, tracker, wizard (first-run setup), export, funnels,
+│                                         # segments, revenue, webhooks, email-reports, widgets, xss, a11y, getting-started);
+│                                         # screenshots.spec.js regenerates docs/screenshots on demand
 └── samples/                              # Sample apps that post to /collect; not part of the server build
     ├── SPEC.md                           # the one spec all three follow: contract, screens, texts, design tokens
     ├── android/                          # Kotlin + Jetpack Compose (own Gradle wrapper)
@@ -198,7 +204,7 @@ eventName: String?(100), path: String(512), referrer: String?(512)
 country: String?(100), region: String?(100), city: String?(100), latitude/longitude: Double? (STANDARD only)
 browser: String?(50), os: String?(50), device: String?(50)
 utmSource/utmMedium/utmCampaign/utmTerm/utmContent: String?
-scrollDepth: Int?, targetUrl: String?(512), properties: String? (JSON, custom event payload)
+scrollDepth: Int?, targetUrl: String?(1024), properties: String?(2048) (JSON, custom event payload)
 duration: Int (seconds), timestamp: DateTime
 
 Indexes: idx_events_timestamp, idx_events_project_timestamp, idx_events_project_session,
@@ -230,20 +236,20 @@ revokedAt: DateTime?, replacedBy: UUID? (successor in rotation chain), createdAt
 ### ConversionGoals
 
 ```kotlin
-id: UUID (PK), projectId: UUID (FK), name, type (URL/EVENT), matchPattern, isActive, createdAt
+id: UUID (PK), projectId: UUID (FK), name(100), goalType ("url" | "event"), matchValue(512), isActive, createdAt
 ```
 
 ### Funnels / FunnelSteps
 
 ```kotlin
 Funnels: id, projectId, name, createdAt
-FunnelSteps: id, funnelId (FK), stepOrder, name, type (URL/EVENT), matchPattern
+FunnelSteps: id, funnelId (FK), stepNumber, name(100), stepType ("url" | "event"), matchValue(512)
 ```
 
 ### Segments
 
 ```kotlin
-id: UUID (PK), projectId: UUID (FK), name, description, filtersJson (JSON array), createdAt, updatedAt
+id: UUID (PK), projectId: UUID (FK), name(100), description?(255), filtersJson (JSON array of {field, operator, value, logic}), createdAt, updatedAt
 ```
 
 ### Webhooks / WebhookDeliveries
@@ -299,17 +305,13 @@ and a short wait replaces an immediate "database is locked" error. WAL keeps `st
 next to the file; back up with the service stopped or with `sqlite3 stats.db ".backup copy.db"`.
 `DELETE /admin/projects/{id}` removes the project's rows from every table, children first.
 
-> These are the actual variable names read by `ConfigLoader.loadDatabaseConfig()`.
-> Earlier docs referenced `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USER`/`DB_PASSWORD` (no `_PG_`
-> prefix) and a `mininumbers` default name — both were wrong and have been corrected here.
-
 ### Server / privacy / tracker
 
 | Variable                     | Default                                     | Description                                         |
 | ---------------------------- | ------------------------------------------- | --------------------------------------------------- |
-| `SETUP_TOKEN`                | *(generated at start, printed in the log)*  | Token the setup wizard must send (`X-Setup-Token`) to save the first configuration; only used while setup is needed (`setup/SetupToken.kt`) |
+| `SETUP_TOKEN`                | *(generated at start, printed in the log)*  | Token the first-run setup must send (`X-Setup-Token`) to save the first configuration; only used while setup is needed (`setup/SetupToken.kt`) |
 | `PORT`                       | —                                           | Listen port; wins over `SERVER_PORT` (PaaS-injected; the Docker image sets 8080). Resolved in `main()` via `ConfigLoader.bindPort()` and passed as `-P:ktor.deployment.port` |
-| `SERVER_PORT`                | `8080`                                      | Listen port when `PORT` is unset (written by the setup wizard; read from `.env` too) |
+| `SERVER_PORT`                | `8080`                                      | Listen port when `PORT` is unset (written by the first-run setup; read from `.env` too) |
 | `TRUST_PROXY`                | `false`                                     | `true` installs `XForwardedHeaders` (last X-Forwarded-For entry) so `request.origin.remoteHost` is the visitor IP behind a proxy (`core/HTTP.kt` `configureProxyHeaders`) |
 | `KTOR_DEVELOPMENT`           | `false`                                     | Session cookie not `Secure` (sign-in over plain HTTP) and no HSTS; nothing else |
 | `RATE_LIMIT_PER_IP`          | `1000`                                      | Max requests per IP per minute (`/collect`, `/widget/*`, `/admin/*`, `/api/*`) |
@@ -334,7 +336,7 @@ next to the file; back up with the service stopped or with `sqlite3 stats.db ".b
 | `SMTP_STARTTLS` | `true`  | Use STARTTLS, and require it (`mail.smtp.starttls.required`): a server that does not offer it fails the send, no login in clear text |
 
 `EmailConfig.isConfigured()` requires both `SMTP_HOST` and `SMTP_FROM` to be set — if either
-is missing, Email Reports endpoints return 400 ("SMTP is not configured").
+is missing, the scheduler does not send and the test-send endpoint returns 400 ("SMTP is not configured").
 
 ## API endpoints reference
 
@@ -345,19 +347,19 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 ### Public
 
 - `GET /` — Intelligent redirect based on application state
-- `GET /health` — 200 `healthy` with a database probe, 200 `ok` while the wizard is needed, 503 `unhealthy` when services failed or the database is unreachable (no auth). The reason for a failed start is in the server log only
+- `GET /health` — 200 `healthy` with a database probe, 200 `ok` while setup is needed, 503 `unhealthy` when services failed or the database is unreachable (no auth). The reason for a failed start is in the server log only
 - `GET /metrics` — Prometheus text: uptime, GeoIP cache hit rate and size. Needs a signed-in admin session or `Authorization: Bearer <METRICS_TOKEN>` (constant-time compare); otherwise 401
 - `GET /favicon.ico`
 - `GET /tracker/config` — heartbeat interval and SPA flag from `TRACKER_*` (not read by the tracker today)
 - `GET /tracker/tracker.min.js` — Minified tracker script
 - `POST /collect` — Data collection (rate limited, privacy-mode aware, 202). A request from a crawler that announces itself (uap-core device `Spider`) is answered 202 and not stored. The tracker posts to `<its script origin>/collect` unless `data-api-endpoint` is set
 
-### Setup wizard
+### First-run setup
 
 - `GET /setup`, `GET /setup/api/status`, `GET /setup/api/generate-salt`, `POST /setup/api/save`
 - `POST /setup/api/save` needs the setup token in `X-Setup-Token` and answers 403 as soon as a configuration exists
   (`ADMIN_PASSWORD` and `SERVER_SALT` set), also when services failed to start with it. A save whose configuration
-  does not start is taken back (`.env` restored or removed), so the wizard can be retried.
+  does not start is taken back (`.env` restored or removed), so the setup can be retried.
 
 ### Auth / users (session cookie or JWT)
 
@@ -447,7 +449,7 @@ All error responses use standardized `ApiError` format: `{ error, code, details[
 
 ### Styling
 
-The admin panel, login page and setup wizard share `static/css/`. **Every design value lives in two files**:
+The admin panel, login page and first-run setup page share `static/css/`. **Every design value lives in two files**:
 `variables.css` (light theme) and `themes.css` (the dark overrides). Changing the look means editing those two.
 
 - `base.css`, `components.css`, `login/login.css` and `setup/css/wizard.css` hold rules only. They write no colour,
@@ -480,8 +482,8 @@ gets a copy button from the same script.
 
 ### Labs
 
-`core/Labs.kt` lists the features that work but are not verified well enough to be on by default (see
-`_docs/LAUNCH-AUDIT.md`). `ConfigLoader` parses `LABS` into `AppConfig.labs`; `ServiceManager.initialize` hands it to
+`core/Labs.kt` lists the features that are complete but still new, so they are off by default (see
+`_docs/LAUNCH-AUDIT.md` for why each was held back). `ConfigLoader` parses `LABS` into `AppConfig.labs`; `ServiceManager.initialize` hands it to
 `Labs.init`, so the set is fixed for the life of the process. A lab that is off is switched off at three levels:
 
 - **Routes**: `adminFeatureRoutes()` mounts `webhookRoutes()`, `emailReportRoutes()` and `revenueRoutes()` only for labs
@@ -588,7 +590,7 @@ this in the admin UI, one line per currency with `Intl.NumberFormat` (a code it 
 assistant name from a fixed list. `generateReport` groups page-view referrers once, folds them per
 assistant into `ProjectReport.aiReferrals` / `aiReferralVisits`, and reports `referredVisits` (page
 views with any referrer) so the dashboard can show the share. Nothing is stored at collect time; the
-list lives in code and is extended by editing it. Rendered as the fifth Overview stat card.
+list lives in code and is extended by editing it. Rendered as the last Overview stat card (the seventh).
 
 ### Privacy posture chip
 
@@ -611,7 +613,7 @@ initial setup steps (e.g. create a project, install the tracker). Driven client-
   guessing wrong on purpose; the credential rate limit below bounds guessing from many addresses.
 - **Request size**: no body over 64 KB is read (`middleware/BodyLimit.kt`): a larger `Content-Length` gets 413 at
   once, a chunked body is cut off at the limit. Applies to every route, setup included.
-- **Setup**: the wizard's save needs the setup token from the server log (or `SETUP_TOKEN`) and closes for good once a
+- **Setup**: the first-run save needs the setup token from the server log (or `SETUP_TOKEN`) and closes for good once a
   configuration exists (`setup/SetupToken.kt`, `setupSaveRefusal`).
 - **Sessions**: cookie `mini_numbers_session`, HttpOnly, `SameSite=Strict`, `Secure` unless `KTOR_DEVELOPMENT`,
   signed with HMAC-SHA256 (`SessionSigner` in `core/Security.kt`, key `sha256("session-signing-key:" + SERVER_SALT)`) so a forged or edited cookie is rejected;
@@ -626,7 +628,7 @@ initial setup steps (e.g. create a project, install the tracker). Driven client-
   `base.css` hides `[data-admin-only]` and `.project-menu__delete` under it.
 - **Accounts**: Settings → Account (`static/js/users.js`, `UsersManager`, initialised from `applyRole()`) changes the
   signed-in user's password through `POST /admin/me/password`; admins' **Manage users** drives `/admin/users`. A new
-  user's password is generated in the browser (20 characters, the wizard's generator), sent once and shown once.
+  user's password is generated in the browser (20 characters, the same generator as the first-run setup page), sent once and shown once.
   `core/Security.kt` `setPassword()` hashes the new password, sets `sessions_valid_from` and deletes the user's refresh
   tokens; it backs both that endpoint and the `reset-password` command (`cli/ResetPasswordCommand.kt`, dispatched
   from `main()` before the server starts). The command reads `.env`/environment like the server, opens the same
@@ -638,7 +640,7 @@ initial setup steps (e.g. create a project, install the tracker). Driven client-
   development mode. CORS is `anyHost()` without credentials; `/admin` and `/api` additionally check
   `ALLOWED_ORIGINS` (`middleware/AdminCorsGuard.kt`).
   Third-party sources are limited to `cdn.jsdelivr.net` (Chart.js, chartjs-chart-matrix, Remixicon, globe.gl, all
-  pinned); Plus Jakarta Sans (the interface typeface) and Inter (its fallback) are self-hosted in `assets/fonts/` (both OFL) and declared in `static/css/fonts.css`, which the dashboard, login page and wizard all load.
+  pinned); Plus Jakarta Sans (the interface typeface) and Inter (its fallback) are self-hosted in `assets/fonts/` (both OFL) and declared in `static/css/fonts.css`, which the dashboard, login page and first-run setup page all load.
 - **Input**: every `/collect` field is validated and sanitised (`middleware/InputValidator.kt`); the referrer and the
   target URL must be `http(s)` URLs with no whitespace, quotes, angle brackets or backticks, and `properties` must be
   a JSON object. All SQL goes through Exposed.

@@ -65,7 +65,7 @@ Show live numbers on your own pages. Add a placeholder and the widget script:
 | `realtime` | Visitors in the last 5 minutes, refreshed every 12 s | `data-poll` (ms) |
 | `pageviews` | Page views for a period | `data-filter`, `data-scope` (`site` or `page`), `data-path` |
 | `toppages` | The most-viewed pages | `data-filter`, `data-limit` (1–10, default 5), `data-title` |
-| `sparkline` | A small chart of daily views over 7 days | `data-width`, `data-height` |
+| `sparkline` | A small chart of daily views over 7 days | `data-width`, `data-height`, `data-color` |
 
 `data-target` is the placeholder's id (a CSS selector also works); without it the widget appears right after the
 script. All widgets accept `data-theme` (`light` or `dark`). `data-filter` is one of `24h`, `3d`, `7d` (default),

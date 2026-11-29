@@ -244,7 +244,7 @@ fun recordFailedAttempt(identifier: String, attempt: LoginAttempt, logger: org.s
  * Used for programmatic API access (e.g. CI/CD integrations, mobile apps).
  * Tokens are signed with HMAC-SHA256 using the server salt as the secret.
  * The verifier is looked up per request, so tokens issued right after the
- * setup wizard validate without a restart (before `JwtService.init` every
+ * first-run setup validate without a restart (before `JwtService.init` every
  * token is rejected).
  *
  * @param config Application configuration (used for cookie `Secure` flag).
@@ -258,7 +258,7 @@ fun Application.configureSecurity(config: AppConfig) {
             cookie.secure = !config.server.isDevelopment // Secure in production (requires HTTPS)
             cookie.extensions["SameSite"] = "Strict"    // Prevent CSRF
             transform(SessionSigner)                    // Reject forged or edited cookies
-            SessionSigner.cookieConfig = cookie         // so the Secure flag can follow the wizard
+            SessionSigner.cookieConfig = cookie         // so the Secure flag can follow the setup
         }
     }
 
@@ -316,7 +316,7 @@ fun Application.configureSecurity(config: AppConfig) {
  *
  * The key is derived from `SERVER_SALT` (its own domain, separate from JWT and visitor
  * hashing). The Sessions plugin is installed once at boot, possibly before the setup
- * wizard has produced a salt, so the key and the cookie's `Secure` flag are bound from
+ * first-run setup has produced a salt, so the key and the cookie's `Secure` flag are bound from
  * `ServiceManager.initialize` rather than captured at install time. Until then every
  * cookie reads as "no session".
  */

@@ -1541,7 +1541,7 @@ const Dashboard = {
    * Used by both initial render and view toggle handlers.
    * @param {string} chartId - Canvas element ID (e.g. 'chart-browsers')
    * @param {Array} items - Array of {label, value} objects
-   * @param {string} type - 'doughnut', 'bar', or 'radar'
+   * @param {string} type - 'doughnut' (drawn as a gauge), 'bar', or 'radar'
    * @param {string} iconType - Icon category: 'browser', 'os', 'device'
    */
   renderChartByType(chartId, items, type, iconType) {
@@ -1573,9 +1573,9 @@ const Dashboard = {
   },
 
   /**
-   * Update chart type (doughnut, bar, or radar) — called by toggle click handler
+   * Update chart type (doughnut, drawn as a gauge, bar, or radar) — called by toggle click handler
    * @param {string} chartName - 'browsers', 'os', or 'devices'
-   * @param {string} type - 'doughnut', 'bar', or 'radar'
+   * @param {string} type - 'doughnut' (drawn as a gauge), 'bar', or 'radar'
    */
   updateChartType(chartName, type) {
     if (!this.state.currentProjectId) return;

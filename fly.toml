@@ -1,13 +1,13 @@
 # Fly.io Configuration - Mini Numbers Analytics
 #
 # Deploy:
-#   fly launch          # First time (creates app + volume)
-#   fly deploy          # Subsequent deploys
+#   fly launch --copy-config --no-deploy   # First time (creates the app; pick a unique name)
+#   fly deploy                             # Every deploy after the volume exists
 #
 # Set secrets:
 #   fly secrets set ADMIN_PASSWORD=your-password SERVER_SALT=$(openssl rand -hex 64)
 #
-# Create persistent volume (if not created during launch):
+# Create the persistent volume before the first deploy:
 #   fly volumes create analytics_data --size 1 --region iad
 
 app = "mini-numbers"

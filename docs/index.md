@@ -34,7 +34,7 @@ It's one program with its own database, so it runs on a small server next to not
 ## Start here
 
 1. **[Install](deployment)** — pick your kind of server; about five minutes.
-2. **[Getting started](getting-started)** — the setup wizard, your first project, the tracking snippet.
+2. **[Getting started](getting-started)** — creating your account, your first project, the tracking snippet.
 3. **[Using the dashboard](dashboard)** — what every section shows.
 
 ## Reference

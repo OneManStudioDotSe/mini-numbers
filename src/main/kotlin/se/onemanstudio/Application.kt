@@ -41,16 +41,16 @@ fun main(args: Array<String>) {
 /**
  * Main Ktor application module — the single entry point for all server behavior.
  *
- * Operates in **unified mode**: both the setup wizard and the normal analytics
+ * Operates in **unified mode**: both the first-run setup screen and the normal analytics
  * dashboard are served from the same running process. On first launch the
  * application detects that configuration is missing and redirects every request
- * to the setup wizard at `/setup`. Once the user completes set up the services
+ * to the setup screen at `/setup`. Once the user completes set up the services
  * are initialized without restarting (zero-restart architecture).
  *
  * ## Startup sequence
  * 1. Register a JVM shutdown hook so resources are cleaned up on SIGTERM.
  * 2. Check whether `.env` / environment variables contain a valid config.
- *    - **Missing** → enter setup mode (wizard served, normal routes disabled).
+ *    - **Missing** → enter setup mode (setup screen served, normal routes disabled).
  *    - **Present** → load config and initialize all services via [ServiceManager].
  * 3. Install Ktor plugins that are always needed (JSON content negotiation,
  *    global error handler via StatusPages).
@@ -58,7 +58,7 @@ fun main(args: Array<String>) {
  *    even before config exists — so that the security plugin is present
  *    when routes are registered. Dynamic credential validation inside
  *    `Security.kt` handles the case where config is loaded later.
- * 5. Install unified routing (setup wizard + analytics routes).
+ * 5. Install unified routing (setup screen + analytics routes).
  *
  * @see ServiceManager  for the service lifecycle state machine.
  * @see configureUnifiedRouting for how routes are conditionally installed.
@@ -83,7 +83,7 @@ fun Application.module() {
     val config: AppConfig? = if (setupNeeded) {
         logger.info("Setup required: Configuration is missing or incomplete")
         logger.info("Visit $baseUrl/setup to complete setup")
-        logger.info("Setup token (the wizard asks for it): ${SetupToken.value}")
+        logger.info("Setup token (the setup screen asks for it): ${SetupToken.value}")
         null
     } else {
         logger.info("Configuration found - attempting service initialization...")
@@ -195,7 +195,7 @@ fun Application.module() {
     if (!setupNeeded && ServiceManager.isReady()) {
         logger.info("Admin panel: $baseUrl/admin-panel")
     } else {
-        logger.info("Setup wizard: $baseUrl/setup")
+        logger.info("Setup: $baseUrl/setup")
     }
     logger.info("=" .repeat(70))
 }
@@ -205,11 +205,11 @@ fun Application.module() {
  *
  * If a valid [AppConfig] exists **and** [ServiceManager] is ready, the full
  * set of routes is installed: CORS, data-collection (`POST /collect`),
- * admin panel, widget endpoints, etc. The setup wizard routes are **always**
+ * admin panel, widget endpoints, etc. The setup routes are **always**
  * installed because they contain the redirect logic that sends users to
  * `/setup` when the application is not yet configured.
  *
- * This function is called once during startup. After a successful setup-wizard save, [ServiceManager.reload] re-initializes services and the
+ * This function is called once during startup. After a successful first-run save, [ServiceManager.reload] re-initializes services and the
  * user is redirected to the admin panel — no server restart required.
  */
 private fun Application.configureUnifiedRouting() {
