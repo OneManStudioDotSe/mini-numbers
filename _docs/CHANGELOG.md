@@ -13,9 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   1.8 MB), styles left over from the old setup wizard and an unused chart function are removed, and the Docker
   image no longer creates an unused `/app/backups` folder.
 - Seven dependency updates: Exposed, Logback, GeoIP2, the Gradle wrapper and three GitHub Actions.
+- Embeddable widgets and email reports (labs) use the dashboard's graphite and coral colours in place of the old
+  indigo. The email header is a flat dark band, not a gradient. In the top-pages widget only the leading page's bar
+  is coloured. A sparkline with its own `data-color` keeps it.
+- Revenue (lab) follows the dashboard's conventions: the change from the previous period reads "▲ 20.0% vs previous
+  period" on its own line, the revenue-by-event bars are the same thin bars as the other ranked lists with only the
+  leader coloured, and labels are in sentence case ("Avg. order value", "Revenue / visitor").
+- Landing page: all 30 dashboard screenshots retaken from the current dashboard with demo data, light and dark.
 
 ### Fixed
 
+- The webhook URL field was a third of the width of its column; it now fills it like the other fields.
 - Install guide: the smoke test signs in as `admin` unless `ADMIN_USER` is set; the guide now says so, since the
   first-run screen no longer presets that name.
 - API reference (`openapi.yaml`): the widget responses, the paged project list, the labs list, the email report

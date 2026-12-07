@@ -12,38 +12,43 @@
     if (!apiKey || !widget) return;
 
     // ── Inject scoped CSS once ──────────────────────────────────────────
+    // Colours are the dashboard's (static/css/variables.css and themes.css): a widget sits on someone
+    // else's page and cannot read those tokens, so the values are repeated here.
     if (!document.getElementById('mn-widget-styles')) {
         var style = document.createElement('style');
         style.id = 'mn-widget-styles';
         style.textContent =
             '.mn-widget{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
-            'display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;font-size:14px;line-height:1.4;}' +
-            '.mn-theme-light{background:#f8f9fa;color:#1a1a2e;border:1px solid #e2e8f0;}' +
-            '.mn-theme-dark{background:#1e1e2e;color:#e2e8f0;border:1px solid #333;}' +
+            'display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;font-size:14px;line-height:1.4;}' +
+            '.mn-theme-light{background:#ffffff;color:#151517;border:1px solid #e3e3e7;}' +
+            '.mn-theme-dark{background:#19191b;color:#f5f5f6;border:1px solid #29292d;}' +
 
             /* Realtime */
             '.mn-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}' +
-            '.mn-dot--live{background:#22c55e;animation:mn-pulse 2s infinite;}' +
-            '.mn-dot--offline{background:#94a3b8;}' +
-            '@keyframes mn-pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,197,94,.4);}' +
-            '50%{opacity:.8;box-shadow:0 0 0 6px rgba(34,197,94,0);}}' +
-            '.mn-count{font-weight:700;font-size:16px;}' +
+            '.mn-dot--live{background:#12a36d;animation:mn-pulse 2s infinite;}' +
+            '.mn-dot--offline{background:#9a9aa3;}' +
+            '@keyframes mn-pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(18,163,109,.4);}' +
+            '50%{opacity:.8;box-shadow:0 0 0 6px rgba(18,163,109,0);}}' +
+            '.mn-count{font-weight:600;font-size:16px;}' +
             '.mn-label{opacity:.7;font-size:13px;}' +
 
             /* Pageviews */
-            '.mn-views-count{font-weight:700;font-size:18px;}' +
+            '.mn-views-count{font-weight:600;font-size:18px;}' +
             '.mn-views-label{opacity:.7;font-size:12px;}' +
 
             /* Top pages */
             '.mn-toppages{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
-            'padding:12px 16px;border-radius:8px;font-size:14px;min-width:200px;max-width:320px;}' +
+            'padding:12px 16px;border-radius:16px;font-size:14px;min-width:200px;max-width:320px;}' +
             '.mn-toppages-title{font-weight:600;font-size:13px;margin-bottom:8px;opacity:.7;}' +
             '.mn-toppages ol{list-style:none;margin:0;padding:0;}' +
             '.mn-toppages li{display:flex;align-items:center;gap:8px;margin-bottom:6px;}' +
             '.mn-page-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;}' +
             '.mn-page-bar{height:4px;border-radius:2px;min-width:2px;transition:width .3s;}' +
-            '.mn-theme-light .mn-page-bar{background:#6366f1;}' +
-            '.mn-theme-dark .mn-page-bar{background:#818cf8;}' +
+            /* Quiet bars; only the leading page carries the accent, as in the dashboard */
+            '.mn-theme-light .mn-page-bar{background:#cfcfd6;}' +
+            '.mn-theme-dark .mn-page-bar{background:#4a4a52;}' +
+            '.mn-theme-light li:first-child .mn-page-bar{background:#c9340f;}' +
+            '.mn-theme-dark li:first-child .mn-page-bar{background:#ff6e52;}' +
             '.mn-page-views{font-size:12px;opacity:.6;flex-shrink:0;min-width:30px;text-align:right;}' +
 
             /* Sparkline */
@@ -128,7 +133,7 @@
     function renderSparkline(data) {
         var w = parseInt(s.getAttribute('data-width')) || 120;
         var h = parseInt(s.getAttribute('data-height')) || 32;
-        var color = s.getAttribute('data-color') || '#6366f1';
+        var color = s.getAttribute('data-color') || (theme === 'dark' ? '#ff6e52' : '#c9340f');
         var pts = data.points;
         var max = data.maxValue || 1;
         var pad = 2;
