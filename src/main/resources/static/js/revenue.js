@@ -79,9 +79,8 @@ const RevenueManager = {
 
   comparisonBadge(current, previous) {
     if (!(previous > 0)) return '';
-    const change = ((current - previous) / previous) * 100;
-    const dir = change >= 0 ? 'up' : 'down';
-    return `<span class="revenue-comparison revenue-comparison--${dir}"><i class="ri-arrow-${dir}-s-line"></i>${Math.abs(change).toFixed(1)}%</span>`;
+    const { text, className } = Utils.format.percentageChange(((current - previous) / previous) * 100);
+    return `<span class="revenue-comparison ${className}">${text} <span class="comparison-period-label">vs previous period</span></span>`;
   },
 
   // One line per currency: amounts of different currencies are never added together
@@ -110,7 +109,7 @@ const RevenueManager = {
     if (txnEl) {
       const current = stats.currencies.reduce((n, c) => n + c.transactions, 0);
       const previous = stats.currencies.reduce((n, c) => n + c.previousTransactions, 0);
-      txnEl.innerHTML = `${current.toLocaleString()}${this.comparisonBadge(current, previous)}`;
+      txnEl.innerHTML = `<div class="revenue-amount">${current.toLocaleString()}${this.comparisonBadge(current, previous)}</div>`;
     }
   },
 

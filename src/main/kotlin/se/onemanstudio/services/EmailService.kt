@@ -271,12 +271,12 @@ object EmailService {
         <!DOCTYPE html>
         <html lang="en">
         <head><meta charset="UTF-8"></head>
-        <body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+        <body style="margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
         <div style="max-width:600px;margin:0 auto;padding:20px;">
-            <div style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+            <div style="background:#ffffff;border:1px solid #e3e3e7;border-radius:16px;overflow:hidden;">
                 <!-- Header -->
-                <div style="background:linear-gradient(135deg,#6366f1,#8b5cf6);padding:32px 24px;color:#ffffff;">
-                    <div style="font-size:24px;font-weight:700;margin-bottom:4px;">${esc(projectName)}</div>
+                <div style="background:#151517;padding:32px 24px;color:#ffffff;">
+                    <div style="font-size:24px;font-weight:600;margin-bottom:4px;">${esc(projectName)}</div>
                     <div style="font-size:14px;opacity:0.85;">$periodLabel &middot; ${esc(projectDomain)}</div>
                     ${if (!headerText.isNullOrBlank()) "<div style=\"margin-top:12px;font-size:14px;opacity:0.9;\">${esc(headerText)}</div>" else ""}
                 </div>
@@ -287,16 +287,16 @@ object EmailService {
                     <table style="width:100%;border-collapse:collapse;">
                         <tr>
                             <td style="text-align:center;padding:16px 8px;">
-                                <div style="font-size:28px;font-weight:700;color:#1a1a2e;">${report.totalViews}</div>
-                                <div style="font-size:12px;color:#6b7280;margin-top:4px;">Page Views</div>
+                                <div style="font-size:28px;font-weight:600;color:#151517;">${report.totalViews}</div>
+                                <div style="font-size:12px;color:#6a6a73;margin-top:4px;">Page Views</div>
                             </td>
                             <td style="text-align:center;padding:16px 8px;">
-                                <div style="font-size:28px;font-weight:700;color:#1a1a2e;">${report.uniqueVisitors}</div>
-                                <div style="font-size:12px;color:#6b7280;margin-top:4px;">Unique Visitors</div>
+                                <div style="font-size:28px;font-weight:600;color:#151517;">${report.uniqueVisitors}</div>
+                                <div style="font-size:12px;color:#6a6a73;margin-top:4px;">Unique Visitors</div>
                             </td>
                             <td style="text-align:center;padding:16px 8px;">
-                                <div style="font-size:28px;font-weight:700;color:#1a1a2e;">${"%.1f".format(report.bounceRate)}%</div>
-                                <div style="font-size:12px;color:#6b7280;margin-top:4px;">Bounce Rate</div>
+                                <div style="font-size:28px;font-weight:600;color:#151517;">${"%.1f".format(report.bounceRate)}%</div>
+                                <div style="font-size:12px;color:#6a6a73;margin-top:4px;">Bounce Rate</div>
                             </td>
                         </tr>
                     </table>
@@ -308,9 +308,9 @@ object EmailService {
                 ${if ("events" in sections) topTable("Top Events", report.customEvents) else ""}
 
                 <!-- Footer -->
-                <div style="padding:16px 24px;background:#f9fafb;border-top:1px solid #f0f0f0;text-align:center;">
-                    ${if (!footerText.isNullOrBlank()) "<div style=\"font-size:13px;color:#6b7280;margin-bottom:8px;\">${esc(footerText)}</div>" else ""}
-                    <div style="font-size:12px;color:#9ca3af;">
+                <div style="padding:16px 24px;background:#f4f4f5;border-top:1px solid #e3e3e7;text-align:center;">
+                    ${if (!footerText.isNullOrBlank()) "<div style=\"font-size:13px;color:#6a6a73;margin-bottom:8px;\">${esc(footerText)}</div>" else ""}
+                    <div style="font-size:12px;color:#6a6a73;">
                         Sent by Mini Numbers &middot; Privacy-first web analytics
                     </div>
                 </div>
@@ -377,14 +377,14 @@ private fun esc(text: String): String = text
 private fun topTable(title: String, rows: List<se.onemanstudio.api.models.StatEntry>): String {
     if (rows.isEmpty()) return ""
     val body = rows.take(5).joinToString("") { row ->
-        """<tr style="border-bottom:1px solid #f0f0f0;">
-                            <td style="padding:8px 0;color:#374151;">${esc(row.label)}</td>
-                            <td style="padding:8px 0;text-align:right;color:#6366f1;font-weight:500;">${row.value}</td>
+        """<tr style="border-bottom:1px solid #eeeef0;">
+                            <td style="padding:8px 0;color:#4a4a52;">${esc(row.label)}</td>
+                            <td style="padding:8px 0;text-align:right;color:#c9340f;font-weight:500;">${row.value}</td>
                         </tr>"""
     }
     return """
             <div style="padding:0 24px 24px;">
-                <div style="font-size:16px;font-weight:600;color:#1a1a2e;margin-bottom:12px;">$title</div>
+                <div style="font-size:16px;font-weight:600;color:#151517;margin-bottom:12px;">$title</div>
                 <table style="width:100%;border-collapse:collapse;font-size:13px;">
                     $body
                 </table>

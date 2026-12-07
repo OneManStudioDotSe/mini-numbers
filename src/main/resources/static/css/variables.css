@@ -32,7 +32,6 @@
   --rgb-status-warning: 200, 122, 0;
   --color-warning-text: #8a5300;    /* warning colour dark enough to read as text */
     --gradient-accent-badge: linear-gradient(var(--color-bg-tertiary), var(--color-bg-tertiary));
-  --gradient-revenue-bar: linear-gradient(var(--color-primary), var(--color-primary));
 
   /* ============================================
      COLOR SYSTEM - LIGHT THEME (DEFAULT)
