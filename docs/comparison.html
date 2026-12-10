@@ -102,6 +102,14 @@
   .panel ul { margin: 0; padding-left: 18px; color: var(--fg-2); }
   .panel li { margin: 6px 0; }
   .panel li b { color: var(--fg); }
+  .pricing { margin-top: 32px; }
+  .pricing h2 { margin: 0 0 6px; font-size: 19px; }
+  .pricing > p { margin: 0 0 12px; color: var(--fg-2); max-width: 72ch; }
+  .pricing th, .pricing td { text-align: left; vertical-align: top; }
+  .pricing thead th { position: static; background: var(--surface-2); font-size: 12px; color: var(--fg-2); }
+  .pricing td:first-child { font-weight: 700; white-space: nowrap; }
+  .pricing td.price { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pricing tr.mn td { background: var(--accent-soft); }
   .trend { border-left: 3px solid var(--accent); padding-left: 12px; }
   .sources { margin-top: 26px; font-size: 13px; color: var(--fg-3); max-width: 80ch; }
   .sources a { color: var(--accent); }
@@ -195,6 +203,29 @@
     </div>
   </div>
 
+  <div class="pricing" id="pricing">
+    <h2>What it costs</h2>
+    <p>Entry prices as shown on each vendor's pricing page on 10 December 2026, monthly billing in US dollars unless noted. Mini Numbers has no hosted plan and no paid tier: its cost is the server it runs on.</p>
+    <div class="matrix-wrap">
+      <table>
+        <thead><tr><th scope="col">Tool</th><th scope="col">Hosted, from</th><th scope="col">What that covers</th><th scope="col">Free hosted tier</th><th scope="col">Self-hosting</th></tr></thead>
+        <tbody>
+          <tr class="mn"><td>Mini Numbers</td><td class="price">No hosted plan</td><td>–</td><td>–</td><td>Free, MIT. Every feature included; four labs are switched on by a setting.</td></tr>
+          <tr><td>Umami</td><td class="price">$20</td><td>Pro: 1M events, 20 sites, 10 team members, email reports, API and MCP. Business at $200 adds replay and heatmaps.</td><td>Hobby: 100K events, 1 site, 6 months of data</td><td>Free, MIT</td></tr>
+          <tr><td>Plausible</td><td class="price">$9</td><td>Starter: 10k page views, 1 site. Growth $14 (3 sites). Business $19 adds funnels, journeys and revenue. Prices at the lowest volume.</td><td>None; 30-day trial</td><td>Community Edition free, AGPL, without funnels, journeys, revenue goals or single sign-on</td></tr>
+          <tr><td>Matomo</td><td class="price">Paid</td><td>Cloud Business in 8 volume tiers from 50,000 hits a month. The entry price could not be confirmed from the pricing page.</td><td>None; free trial</td><td>Free, GPL. Paid plugin bundles add funnels, heatmaps and recordings (Team), cohorts (Business) and single sign-on (Enterprise).</td></tr>
+          <tr><td>PostHog</td><td class="price">Usage-based</td><td>$0.00005 per event after the free allowance; web analytics is included. Their example: 10M events for $324.</td><td>1M events and 5,000 recordings a month</td><td>Free "hobby" install, MIT, officially unsupported, 16 GB recommended</td></tr>
+          <tr><td>Fathom</td><td class="price">$15</td><td>100k page views, 50 sites, unlimited team members, every feature. $25 for 200k, $60 for 1M.</td><td>None; 7-day trial</td><td>Not offered</td></tr>
+          <tr><td>Rybbit</td><td class="price">$13</td><td>Standard, billed yearly: 5 sites, 3 members, funnels, journeys, web vitals. Pro $26 adds session replay.</td><td>None; 7-day trial</td><td>Free, AGPL</td></tr>
+          <tr><td>GoatCounter</td><td class="price">Free</td><td>"Reasonable public usage": personal sites and small to medium businesses. No paid plans listed.</td><td>That is the plan</td><td>Free</td></tr>
+          <tr><td>Liwan</td><td class="price">No hosted plan</td><td>–</td><td>–</td><td>Free, Apache-2.0, no paid edition</td></tr>
+          <tr><td>Medama</td><td class="price">No hosted plan</td><td>–</td><td>–</td><td>Free, Apache-2.0</td></tr>
+          <tr><td>Counterscale</td><td class="price">No hosted plan</td><td>–</td><td>–</td><td>Free, MIT. Runs on your own Cloudflare account, which bills for usage beyond its free plan.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
   </section>
 
   <p class="sources">Sources (releases checked 10 December 2026, other values 2 November 2026): GitHub releases and READMEs of
@@ -208,6 +239,14 @@
     <a href="https://liwan.dev/">Liwan</a>,
     <a href="https://github.com/medama-io/medama">Medama</a> and
     <a href="https://counterscale.dev/">Counterscale</a>.
+    Pricing (checked 10 December 2026):
+    <a href="https://umami.is/pricing">Umami</a>,
+    <a href="https://plausible.io/docs/subscription-plans">Plausible</a>,
+    <a href="https://matomo.org/pricing/">Matomo</a>,
+    <a href="https://posthog.com/pricing">PostHog</a>,
+    <a href="https://usefathom.com/pricing">Fathom</a>,
+    <a href="https://rybbit.com/pricing">Rybbit</a> and
+    <a href="https://www.goatcounter.com/">GoatCounter</a>.
     Tracker sizes for Plausible, Umami, Matomo, PostHog, Fathom and Rybbit are from October 2026 and were not re-measured; "~" and "?" mark anything that could not be confirmed. Corrections welcome as an issue.</p>
 </div>
 

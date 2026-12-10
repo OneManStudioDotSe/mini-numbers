@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Landing page: all 30 dashboard screenshots retaken from the current dashboard with demo data, light and dark.
 - Comparison page: the other tools' releases re-checked on 10 December 2026 (Umami 3.5, Matomo 6.0, Rybbit 2.10,
   Liwan 1.9, Plausible's official MCP server for its cloud), a new error-tracking row, and the mobile-apps row
-  filled in.
+  filled in. A new "What it costs" table lists each tool's hosted entry price, free tier and self-hosting terms.
 
 ### Fixed
 
