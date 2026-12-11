@@ -6,7 +6,7 @@ const SettingsManager = {
   defaults: {
     timeFormat: '24h',        // '24h' or '12h'
     dateFormat: 'MM/DD/YYYY', // 'MM/DD/YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD'
-    heatmapColors: 'blue',    // 'blue', 'green', 'purple', 'orange'
+    heatmapColors: 'ember',   // 'ember', 'green', 'purple', 'orange'
     sectionState: {           // Dashboard section expand/collapse state
       overview: true,
       content: false,
@@ -25,7 +25,9 @@ const SettingsManager = {
    */
   load() {
     const stored = localStorage.getItem('mini-numbers-settings');
-    return stored ? { ...this.defaults, ...JSON.parse(stored) } : this.defaults;
+    const settings = stored ? { ...this.defaults, ...JSON.parse(stored) } : this.defaults;
+    // The ember scheme was saved as 'blue' before it was renamed
+    return settings.heatmapColors === 'blue' ? { ...settings, heatmapColors: 'ember' } : settings;
   },
 
   /**

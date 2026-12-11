@@ -1,9 +1,11 @@
 # Mini Numbers — Roadmap
 
 The one place for what's next: owner actions, milestones, known gaps and feature ideas. What already shipped
-is in [CHANGELOG.md](CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-11-28.
+is in [CHANGELOG.md](CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-12-11.
 
-**Versions:** 1.0.0 (2026-11-22) is the first public release; 1.1.0 (2026-11-28) is the current one.
+**Versions:** 1.0.0 (2026-11-22) is the first public release; 1.1.0 (2026-11-28) is the current one. `main` holds
+unreleased work since then (dependency updates, housekeeping, the look of the labs, design-token tidying, the
+December comparison page; see the CHANGELOG's Unreleased section), not yet given a version.
 
 **Positioning:** the easiest and most private analytics you can self-host — one program, SQLite built in, every
 feature included. Not a race for feature parity with Plausible, Umami or PostHog.
@@ -29,8 +31,10 @@ feature included. Not a race for feature parity with Plausible, Umami or PostHog
 - [ ] **Enable GitHub Discussions** (the issue templates link to it).
 - [ ] **Enable private vulnerability reporting** (repository Settings → Security): `SECURITY.md` sends reporters to
       a form that is switched off today.
-- [ ] **Enable Dependabot alerts and security updates**, and merge or close the seven open Dependabot pull requests (geoip2,
-      logback, the Exposed group, the Gradle wrapper, three Actions).
+- [ ] **Enable Dependabot alerts and security updates** (both off as of 2026-12-11). The seven Dependabot pull
+      requests of November were merged on 2026-11-29 and scheduled version updates were removed on 2026-12-07
+      (`.github/dependabot.yml` is gone). Three pull requests opened on 2026-12-03 are still open: merge or close
+      #30 (the Ktor group), #31 (PostgreSQL driver) and #32 (Gradle wrapper).
 - [x] **Release the security fixes** of the 2026-11-14 audit: part of 1.0.0 (2026-11-22).
 - [x] **Refresh GeoLite2** (2026-11-12): the bundled copy is now the 2026-11-10 build, for the next release.
 - [x] **Release 1.0.0** (2026-11-22): the release JAR and the `1.0.0`, `1.0` and `latest` images are published.
@@ -84,7 +88,7 @@ and medium item in it is fixed. Still open from it:
   tracker never reads it. Either wire them up or remove them (the docs no longer mention them).
 - Table and bar-chart rendering is duplicated across `static/js/*.js` (how the escaping gap happened).
 - CSP still allows `'unsafe-inline'`; the remaining inline handlers (`admin.html` dialogs, UUID-only row buttons in
-  `webhooks.js`/`email-reports.js`, `login.html`) must go before it can be dropped. No OWASP/Trivy scan in CI (Dependabot only).
+  `webhooks.js`/`email-reports.js`, `login.html`) must go before it can be dropped. No OWASP/Trivy scan in CI, and no scheduled dependency updates since 2026-12-07.
 - Sessions last a flat 4 hours from login; no sliding window.
 - Hash rotation and the retention purge read the wall clock directly, so they have no tests.
 - Users get no email (no invitation, no reset link): an admin hands a new user their generated password, and a
@@ -96,13 +100,14 @@ and medium item in it is fixed. Still open from it:
 
 ## Feature ideas
 
-Ranked by value for the effort, based on the [competitor research](../docs/comparison.html) of 2026-11-02.
+Ranked by value for the effort, based on the [competitor research](../docs/comparison.html) of 2026-11-02
+(the other tools' releases and prices were re-checked on 2026-12-10; the ranking is unchanged).
 S/M/L is a rough size. "Who has it" shows it's expected, not that we should copy it.
 
 | # | Idea | Size | Who has it | Why it fits |
 |---|------|------|------------|-------------|
 | 1 | **Annotations** — mark releases or campaigns on the views chart | S | Umami, Plausible, Rybbit, Matomo | Cheapest visible gap; one small table |
-| 2 | **Read-only MCP server** — ask Claude/ChatGPT about your stats, using the existing API | S–M | Umami, Rybbit, OpenPanel, PostHog | Now expected; our REST API and OpenAPI file do most of the work |
+| 2 | **Read-only MCP server** — ask Claude/ChatGPT about your stats, using the existing API | S–M | Umami, Rybbit, OpenPanel, PostHog, Plausible cloud | Now expected; our REST API and OpenAPI file do most of the work |
 | 3 | **Bot and AI-crawler filter v2** — data-centre IP ranges, flood detection, AI crawlers counted apart from people, a visible "filtered" count | M | Rybbit, Matomo, Fathom, Plausible | Honest numbers are the product; we only check the user agent today |
 | 4 | **Share links** — a read-only dashboard link with an expiry date, for clients or the public | S | Fathom, Plausible | Builds on the widget/key infrastructure |
 | 5 | **Slack/Discord-ready webhooks** — send messages in their format | S | — | Users expect it; the old docs claimed it |

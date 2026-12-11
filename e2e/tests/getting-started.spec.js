@@ -76,6 +76,17 @@ test.describe('getting started', () => {
     expect((await visit(keys[2], '/still-here')).status()).toBe(202);
   });
 
+  test('a heatmap colour saved as "blue" before the rename is read as ember', async ({ page }) => {
+    await loginViaApi(page.request);
+    await page.goto('/admin-panel');
+    await page.evaluate(() => localStorage.setItem('mini-numbers-settings', JSON.stringify({ heatmapColors: 'blue' })));
+    await page.reload();
+    expect(await page.evaluate(() => SettingsManager.get('heatmapColors'))).toBe('ember');
+    await page.click('#open-settings-btn');
+    if (await page.locator('#settings-tab-project').isVisible()) await page.click('#settings-tab-preferences');
+    await expect(page.locator('#setting-heatmap-colors')).toHaveValue('ember');
+  });
+
   test('preferences are saved in this browser, change how times are shown, and Cancel discards', async ({ page }) => {
     await loginViaApi(page.request);
     await page.goto('/admin-panel');
