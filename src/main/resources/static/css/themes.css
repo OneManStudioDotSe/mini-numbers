@@ -13,6 +13,7 @@
   --color-bg-secondary: #19191b;
   --color-bg-tertiary: #232326;
   --color-bg-hover: #2d2d31;
+  --color-bg-input: #232326;
 
   /* Text */
   --color-text-primary: #f5f5f6;
@@ -34,24 +35,16 @@
 
   /* Status colours readable as text on the dark surfaces */
   --color-success: #3ecf8e;
+  --color-success-fill: #3ecf8e;
   --color-danger: #ff6b8a;
+  --color-danger-fill: #e5486a;
 
   /* Ember, lighter so it reads as text on the dark surfaces */
   --color-primary: #ff6e52;
   --color-primary-hover: #ff8a72;
   --color-primary-light: #3a1a13;
 
-  /* Gradient overrides */
-  --gradient-primary: linear-gradient(var(--color-primary), var(--color-primary));
-  --gradient-primary-subtle: linear-gradient(var(--color-primary-light), var(--color-primary-light));
-  --gradient-accent: linear-gradient(var(--color-primary-hover), var(--color-primary-hover));
 
-  /* Glassmorphism - dark */
-  --glass-bg: #19191b;
-  --glass-border: var(--color-border);
-  --glass-bg-strong: #19191b;
-  --glass-border-strong: var(--color-border);
-  --glass-bg-input: #232326;
   --canvas-dot: rgba(255, 255, 255, 0.07);
   --canvas-line: rgba(255, 255, 255, 0.025);
   --color-danger-bg: rgba(255, 107, 138, 0.12);
@@ -59,15 +52,12 @@
   /* Glow shadows - dark */
   --shadow-glow-primary: none;
   --shadow-glow-success: none;
-  --shadow-card-hover: none;
 
   /* Adjust shadows for dark mode (more subtle) */
   --shadow-xs: none;
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
-  --shadow-xl: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
-  --shadow-2xl: 0 24px 60px -16px rgba(0, 0, 0, 0.7);
 
   /* Chart colors - brighter versions for dark mode */
   --chart-color-1: #ff6e52;
@@ -89,7 +79,7 @@
   --chart-bg-5: rgba(245, 165, 36, 0.16);
 
   --heatmap-cell-border: rgba(255, 255, 255, 0.06);
-  --heatmap-blue-rgb: 255, 110, 82;
+  --heatmap-ember-rgb: 255, 110, 82;
   --heatmap-green-rgb: 74, 222, 128;
   --heatmap-purple-rgb: 167, 139, 250;
   --heatmap-orange-rgb: 251, 146, 60;
@@ -113,10 +103,7 @@
   --rgb-badge-4: 245, 165, 36;
   --icon-badge-tint: 0.16;
   --rgb-accent: 255, 110, 82;
-  --rgb-accent-strong: 255, 110, 82;
   --color-info: #5aa7ff;
-  --gradient-success: linear-gradient(#3ecf8e, #3ecf8e);
-  --gradient-danger: linear-gradient(#e5486a, #e5486a);
   --color-warning-bg: rgba(245, 158, 11, 0.14);
   --chart-tooltip-bg: rgba(45, 45, 49, 0.96);
 

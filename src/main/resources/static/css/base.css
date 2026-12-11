@@ -265,7 +265,7 @@ textarea {
 }
 
 .text-warning {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 /* ============================================

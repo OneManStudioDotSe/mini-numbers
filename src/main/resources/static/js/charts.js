@@ -240,11 +240,11 @@ const ChartManager = {
 
     // Get heatmap color from settings
     const heatmapColor = typeof SettingsManager !== 'undefined'
-      ? SettingsManager.get('heatmapColors') || 'blue'
-      : 'blue';
+      ? SettingsManager.get('heatmapColors') || 'ember'
+      : 'ember';
 
     // The scheme's colour for the current theme, from the --heatmap-<scheme>-rgb token
-    const scheme = ['blue', 'green', 'purple', 'orange'].includes(heatmapColor) ? heatmapColor : 'blue';
+    const scheme = ['ember', 'green', 'purple', 'orange'].includes(heatmapColor) ? heatmapColor : 'ember';
     const baseColor = Utils.token(`--heatmap-${scheme}-rgb`).split(',').map(Number);
 
     // Update legend gradient to match selected color

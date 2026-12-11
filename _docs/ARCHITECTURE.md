@@ -7,7 +7,7 @@ this file, not `CLAUDE.md`.
 
 ## Stack
 
-Kotlin 2.4.21 + Ktor 3.6.1 on JDK 21 (Gradle 9.8), Exposed ORM 1.6 (SQLite or PostgreSQL), Caffeine caching, Gradle Kotlin DSL. The frontend is vanilla JS/CSS — no bundler, no `package.json`, no build step.
+Kotlin 2.4.21 + Ktor 3.6.1 on JDK 21 (Gradle 9.9), Exposed ORM 1.6 (SQLite or PostgreSQL), Caffeine caching, Gradle Kotlin DSL. The frontend is vanilla JS/CSS — no bundler, no `package.json`, no build step.
 
 Credential endpoints (`/api/login`, `/api/token`, `/api/token/refresh`, `/api/password-reset`) are
 rate limited by a fixed bucket of 20 requests per IP per minute and 300 per minute in total
@@ -154,7 +154,8 @@ mini-numbers/
 │       ├── AiTrafficUtils.kt    # Referrer host → AI assistant classification
 │       ├── ConversionAnalysisUtils.kt    # Goal, funnel & segment calculations
 │       ├── DataAnalysisUtils.kt          # Core analytics calculations
-│       └── RevenueAnalysisUtils.kt       # Revenue totals, breakdown, attribution
+│       ├── RevenueAnalysisUtils.kt       # Revenue totals, breakdown, attribution
+│       └── Timestamps.kt                 # ISO-8601 date-times with the server's UTC offset
 ├── src/main/resources/
 │   ├── geo/geolite2-city.mmdb            # GeoIP database
 │   ├── assets/                           # Fonts (Plus Jakarta Sans, Inter), logo and illustrations shared by every page
@@ -452,10 +453,10 @@ All error responses use standardized `ApiError` format: `{ error, code, details[
 The admin panel, login page and first-run setup page share `static/css/`. **Every design value lives in two files**:
 `variables.css` (light theme) and `themes.css` (the dark overrides). Changing the look means editing those two.
 
-- `base.css`, `components.css`, `login/login.css` and `setup/css/wizard.css` hold rules only. They write no colour,
+- `base.css`, `components.css` and `login/login.css` hold rules only. They write no colour,
   font size, weight, radius, shadow, blur, z-index or transition duration of their own: a rule uses a semantic
   token (`--color-primary`, `--font-size-sm`, `--radius-md`) or a palette colour with its own opacity
-  (`rgba(var(--rgb-indigo), 0.1)`).
+  (`rgba(var(--rgb-accent), 0.1)`).
 - The pages carry no `style` attribute except `display: none` for something that starts hidden. Markup written
   by `static/js/*.js` is the same, except for values computed from data (a bar's width, a grid position).
   One-off looks are classes at the end of `components.css` ("Shared pieces", then utilities such as `.mb-md`
@@ -465,14 +466,22 @@ The admin panel, login page and first-run setup page share `static/css/`. **Ever
   `--font-family-base`. "Views over time" is `ChartManager.createDotMatrixChart`: a Chart.js bar chart with
   invisible bars and a plugin that draws the dots.
 
-Checks (expected: 0 each): `grep -cE '#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]'` on the four rule files, and
-`grep -o 'style="[^"]*"' admin.html | grep -vc 'display: none'`. Spacing (padding, margin, gap) inside component
-rules still uses literal values in places; that is the remaining gap.
+Checks (expected: 0 each): `grep -cE '#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]'` on the three rule files, and
+`grep -o 'style="[^"]*"' admin.html | grep -vc 'display: none'`. Spacing (padding, margin, gap) uses the
+`--spacing-*` tokens wherever a value is on the scale; the few values off the scale (1, 2, 6, 10, 14 px and the
+sign-in card's own padding) are still literals, and that is the remaining gap. The setup page's own
+`setup/css/wizard.css` passes the colour check too, but its spacing is still written as literal values.
+
+Status colours come in pairs, because a colour bright enough for a fill is too light to read as text on white:
+`--color-success`, `--color-danger`, `--color-warning-text` and `--color-info` are for text;
+`--color-success-fill`, `--color-danger-fill`, `--color-warning` and the badge and chart colours are for fills,
+borders and badges. There are no gradient or glass tokens: surfaces are flat.
 
 The landing site (`landing/`, a separate static site) follows the same rule with its own copy of the tokens:
 `landing/variables.css` holds every value for both themes, `landing/landing.css` holds rules only, the pages
 carry no `style` attribute except data values (`--bar-width`), and `landing.js` reads canvas colours with its
-`token()` helper. Its tokens use the same names and values as the admin's, so a change of look means editing
+`token()` helper. A token the two share has the same name and value in both (the landing set is smaller and adds a few of its own,
+such as `--hero-bg`), so a change of look means editing
 `static/css/variables.css` + `themes.css` and `landing/variables.css`. Plus Jakarta Sans (the interface typeface) and Inter (its fallback) are bundled in `landing/assets/fonts/`;
 the dashboard screenshots the home page shows are in `landing/assets/screens/` (one per theme). Its icons are a subset of
 Remix Icon in `landing/assets/icons/` (`remixicon.css` lists only the icons in use; add a rule there when a page

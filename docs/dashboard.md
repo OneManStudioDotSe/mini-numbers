@@ -22,7 +22,7 @@ The page is split into eight sections. Each can be collapsed.
 | **Overview** | Page views, unique visitors, sessions, bounce rate, average session length, conversion rate and visits from AI assistants, each with the change from the previous period; a dot-matrix chart of views over time |
 | **Content & Pages** | Top pages, entry pages, exit pages, how far people scroll (25/50/75/100%), outbound links and file downloads |
 | **Traffic Sources** | Referrers and UTM sources, mediums and campaigns |
-| **Audience & Technology** | Countries and cities on a map or globe, browsers, operating systems and devices as gauges (switch a card to bars or a radar if you prefer) |
+| **Audience & Technology** | Countries and cities as a chart or on a globe, browsers, operating systems and devices as gauges (switch a card to bars or a radar if you prefer) |
 | **Time Patterns** | Busiest day, peak hour, top month, an hour-by-day heatmap and a 365-day activity calendar |
 | **Events** | Your custom events; with the revenue [lab](configuration#labs) also net revenue and refunds per currency, revenue per event and revenue by source and campaign |
 | **Real-Time** | Visitors on the site in the last five minutes, as they arrive |

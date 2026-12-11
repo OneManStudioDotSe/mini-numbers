@@ -23,10 +23,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comparison page: the other tools' releases re-checked on 10 December 2026 (Umami 3.5, Matomo 6.0, Rybbit 2.10,
   Liwan 1.9, Plausible's official MCP server for its cloud), a new error-tracking row, and the mobile-apps row
   filled in. A new "What it costs" table lists each tool's hosted entry price, free tier and self-hosting terms.
+- Landing page: the top bar and the GitHub card are solid, like the dashboard's surfaces, in place of the frosted
+  blur; the smallest corner radius and two text spacings now match the dashboard.
+- Design tokens tidied, with no change to how the dashboard looks: the flat `--gradient-*` and `--glass-*` tokens
+  are gone (rules use the colour tokens), 28 tokens nothing used are removed, and spacing on the scale uses the
+  `--spacing-*` tokens. The default heatmap colour is now called `ember` in the saved preferences; a browser that
+  saved it as `blue` keeps its choice.
 
 ### Fixed
 
+- Warning text (the filter warning and `.text-warning`) was a light amber that was hard to read on white in the
+  light theme; it now uses the darker warning text colour.
+- In the dark theme the sidebar's "New project" button had near-white text on the coral button, too faint to
+  read comfortably; it now has the dark text of every other primary button.
 - The webhook URL field was a third of the width of its column; it now fills it like the other fields.
+- Docs: the dashboard guide said countries and cities are shown on a map; they are shown as a chart or on a
+  globe. The roadmap's Dependabot and comparison notes are brought up to date.
 - Install guide: the smoke test signs in as `admin` unless `ADMIN_USER` is set; the guide now says so, since the
   first-run screen no longer presets that name.
 - API reference (`openapi.yaml`): the widget responses, the paged project list, the labs list, the email report
