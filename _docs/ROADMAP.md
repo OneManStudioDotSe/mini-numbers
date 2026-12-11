@@ -28,13 +28,13 @@ feature included. Not a race for feature parity with Plausible, Umami or PostHog
       `src/main/resources/geo/geolite2-city.mmdb` with a fresh download before a release when it is older than a
       few months, and update the date in `docs/configuration.md` and `_docs/ARCHITECTURE.md`.
 - [x] **GitHub Pages** deploys from the `docs` workflow (also by hand from the Actions tab) since 2026-11-03.
-- [ ] **Enable GitHub Discussions** (the issue templates link to it).
-- [ ] **Enable private vulnerability reporting** (repository Settings → Security): `SECURITY.md` sends reporters to
-      a form that is switched off today.
-- [ ] **Enable Dependabot alerts and security updates** (both off as of 2026-12-11). The seven Dependabot pull
-      requests of November were merged on 2026-11-29 and scheduled version updates were removed on 2026-12-07
-      (`.github/dependabot.yml` is gone). Three pull requests opened on 2026-12-03 are still open: merge or close
-      #30 (the Ktor group), #31 (PostgreSQL driver) and #32 (Gradle wrapper).
+- [x] **GitHub Discussions** enabled (2026-12-11). Nothing links to it yet: the issue templates and the landing
+      contact page still point at issues.
+- [x] **Private vulnerability reporting** enabled (2026-12-11): the form `SECURITY.md` sends reporters to works.
+- [x] **Dependabot alerts and security updates** enabled (2026-12-11). Scheduled version updates stay removed
+      (since 2026-12-07, `.github/dependabot.yml` is gone), so only security fixes open pull requests. The last
+      version-update pull requests, #30 (Ktor 3.6.2), #31 (PostgreSQL driver 42.7.15) and #32 (Gradle wrapper
+      9.9.3), were merged on 2026-12-11.
 - [x] **Release the security fixes** of the 2026-11-14 audit: part of 1.0.0 (2026-11-22).
 - [x] **Refresh GeoLite2** (2026-11-12): the bundled copy is now the 2026-11-10 build, for the next release.
 - [x] **Release 1.0.0** (2026-11-22): the release JAR and the `1.0.0`, `1.0` and `latest` images are published.
@@ -88,13 +88,13 @@ and medium item in it is fixed. Still open from it:
   tracker never reads it. Either wire them up or remove them (the docs no longer mention them).
 - Table and bar-chart rendering is duplicated across `static/js/*.js` (how the escaping gap happened).
 - CSP still allows `'unsafe-inline'`; the remaining inline handlers (`admin.html` dialogs, UUID-only row buttons in
-  `webhooks.js`/`email-reports.js`, `login.html`) must go before it can be dropped. No OWASP/Trivy scan in CI, and no scheduled dependency updates since 2026-12-07.
+  `webhooks.js`/`email-reports.js`, `login.html`) must go before it can be dropped. No OWASP/Trivy scan in CI; Dependabot alerts and security updates only (no scheduled version updates since 2026-12-07).
 - Sessions last a flat 4 hours from login; no sliding window.
 - Hash rotation and the retention purge read the wall clock directly, so they have no tests.
 - Users get no email (no invitation, no reset link): an admin hands a new user their generated password, and a
   forgotten password is reset on the server with `reset-password`. Email needs SMTP, which is still a lab.
 - The landing page (`landing/`) shares the dashboard's look, bundles its fonts and icons and has its short text
-  since 2026-11-22. Its contact page sends questions to issues until GitHub Discussions is enabled.
+  since 2026-11-22. Its contact page still sends questions to issues, although GitHub Discussions is enabled since 2026-12-11.
 
 ---
 

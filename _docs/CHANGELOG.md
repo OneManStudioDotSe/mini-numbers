@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   1.8 MB), styles left over from the old setup wizard and an unused chart function are removed, and the Docker
   image no longer creates an unused `/app/backups` folder.
 - Seven dependency updates: Exposed, Logback, GeoIP2, the Gradle wrapper and three GitHub Actions.
+- Three more dependency updates: Ktor 3.6.2, the PostgreSQL driver 42.7.15 and the Gradle wrapper 9.9.3.
 - Embeddable widgets and email reports (labs) use the dashboard's graphite and coral colours in place of the old
   indigo. The email header is a flat dark band, not a gradient. In the top-pages widget only the leading page's bar
   is coloured. A sparkline with its own `data-color` keeps it.
