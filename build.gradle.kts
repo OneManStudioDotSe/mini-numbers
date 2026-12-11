@@ -39,7 +39,7 @@ dependencies {
     implementation("org.jetbrains.exposed:exposed-jdbc:1.6.1")
     implementation("org.jetbrains.exposed:exposed-java-time:1.6.1")
     implementation("com.zaxxer:HikariCP:7.1.0")
-    implementation("org.postgresql:postgresql:42.7.14")
+    implementation("org.postgresql:postgresql:42.7.15")
     implementation("org.xerial:sqlite-jdbc:3.54.1.0")
 
     // Security & Utilities
