@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Docker showed the container as `unhealthy` while it was working: the health check sent a `HEAD` request, which
+  `/health` refuses. It now fetches the page. Installs with Docker Compose get the fix by downloading
+  `docker-compose.yml` again.
 - Warning text (the filter warning and `.text-warning`) was a light amber that was hard to read on white in the
   light theme; it now uses the darker warning text colour.
 - In the dark theme the sidebar's "New project" button had near-white text on the coral button, too faint to

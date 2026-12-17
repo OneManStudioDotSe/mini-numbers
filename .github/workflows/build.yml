@@ -109,6 +109,8 @@ jobs:
             mini-numbers:ci-test
           sleep 20
           curl --fail --retry 3 --retry-delay 5 http://localhost:18080/health || exit 1
+          # The image's own HEALTHCHECK must pass too, not only a request from outside
+          timeout 60 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" mn-test)" = healthy ]; do sleep 2; done'
           docker stop mn-test
           docker rm mn-test
 
