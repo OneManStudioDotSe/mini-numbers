@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
+A friendlier first run without a setup token, a health check that tells the truth, and dependency updates.
+
+**Upgrading from 1.1.0**
+
+- No database changes. Pull the new image (`1.2.0` or `latest`) or replace the JAR, and restart.
+- With Docker Compose, download `docker-compose.yml` again to get the corrected health check.
+- `SETUP_TOKEN` no longer does anything; remove it if you set it. An install that already has an account never sees
+  the setup again.
+
 ### Added
 
 - The first visit to a new install opens with a welcome: what Mini Numbers is, the three things that are about to
