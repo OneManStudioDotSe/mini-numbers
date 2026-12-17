@@ -59,8 +59,8 @@ Placeholders: `stats.example.com` is your analytics domain, `$KEY` the key of th
   chmod 600 .env && grep ADMIN_PASSWORD .env   # store this password in your password manager
   ```
   Leave `LABS` out: every lab stays off. Leave `KTOR_DEVELOPMENT` out (it must be `false` in production).
-  To use the setup screen instead, keep only `DOMAIN` and `TZ`; in step 4 it asks for the setup token from
-  `docker compose logs mini-numbers | grep "Setup token"`.
+  To use the setup screen instead, keep only `DOMAIN` and `TZ`, and create the account right after the start: the setup
+  closes after 30 minutes (`docker compose restart mini-numbers` opens it again).
 - [ ] **Start:** `docker compose pull && docker compose up -d`
 - [ ] **Running:** `docker compose ps` shows both containers, `mini-numbers` as `healthy` after about 30 s;
       `docker compose logs caddy | grep -i certificate` shows the certificate was obtained.

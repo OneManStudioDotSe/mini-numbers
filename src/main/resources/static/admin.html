@@ -967,6 +967,7 @@ MiniNumbers.track("donation", {
                 <div class="step-indicator" id="create-step-indicator">
                     <div class="step-dot active" data-step="1"></div>
                     <div class="step-dot" data-step="2"></div>
+                    <span class="step-indicator__label" id="create-step-label">Step 1 of 2: your website</span>
                 </div>
 
                 <!-- Step 1: Project details -->
@@ -1019,7 +1020,7 @@ MiniNumbers.track("donation", {
             </div>
             <div class="modal-footer">
                 <button class="btn btn-ghost" id="cancel-create-project">Cancel</button>
-                <button class="btn btn-primary" id="confirm-create-project">Create project</button>
+                <button class="btn btn-primary" id="confirm-create-project">Next</button>
             </div>
         </div>
     </div>
@@ -1758,52 +1759,37 @@ SMTP_STARTTLS=true</pre>
         </div>
     </div>
 
-    <!-- Onboarding Checklist Modal -->
+    <!-- First steps modal (shown once, while there are no projects) -->
     <div id="onboarding-modal" class="modal" role="dialog" aria-labelledby="onboarding-title" aria-modal="true">
         <div class="modal-backdrop"></div>
         <div class="modal-content">
             <div class="modal-header">
-                <h2 id="onboarding-title">Welcome to Mini Numbers!</h2>
-                <button class="modal-close" id="close-onboarding">&times;</button>
+                <h2 id="onboarding-title">What happens next</h2>
+                <button class="modal-close" id="close-onboarding" aria-label="Close">&times;</button>
             </div>
             <div class="modal-body">
-                <p class="text-secondary mb-lg">
-                    Get started with privacy-first analytics in a few simple steps.
-                </p>
-                <div class="onboarding-checklist" id="onboarding-checklist">
-                    <div class="onboarding-step" data-step="create-project">
-                        <div class="onboarding-step__check"></div>
-                        <div class="onboarding-step__content">
-                            <div class="onboarding-step__title">Create your first project</div>
-                            <div class="onboarding-step__desc">Set up a project for each website you want to track</div>
-                        </div>
-                    </div>
-                    <div class="onboarding-step" data-step="install-tracker">
-                        <div class="onboarding-step__check"></div>
-                        <div class="onboarding-step__content">
-                            <div class="onboarding-step__title">Install the tracking script</div>
-                            <div class="onboarding-step__desc">Add the lightweight script tag to your website's HTML</div>
-                        </div>
-                    </div>
-                    <div class="onboarding-step" data-step="first-visit">
-                        <div class="onboarding-step__check"></div>
-                        <div class="onboarding-step__content">
-                            <div class="onboarding-step__title">Receive your first visit</div>
-                            <div class="onboarding-step__desc">Visit your website to verify tracking is working</div>
-                        </div>
-                    </div>
-                    <div class="onboarding-step" data-step="explore-dashboard">
-                        <div class="onboarding-step__check"></div>
-                        <div class="onboarding-step__content">
-                            <div class="onboarding-step__title">Explore the dashboard</div>
-                            <div class="onboarding-step__desc">View analytics, set up goals, and customize settings</div>
-                        </div>
-                    </div>
-                </div>
+                <p class="text-secondary mb-lg">Four steps to your first numbers. We'll start with the first one now.</p>
+                <ol class="step-list" role="list">
+                    <li class="step-list__item">
+                        <div class="step-list__title">Create your first project</div>
+                        <div class="step-list__desc">One project for each website you want to track</div>
+                    </li>
+                    <li class="step-list__item">
+                        <div class="step-list__title">Install the tracking script</div>
+                        <div class="step-list__desc">You get one line of code to paste into your website's HTML</div>
+                    </li>
+                    <li class="step-list__item">
+                        <div class="step-list__title">Receive your first visit</div>
+                        <div class="step-list__desc">Open your website, and your own visit shows up here</div>
+                    </li>
+                    <li class="step-list__item">
+                        <div class="step-list__title">Explore the dashboard</div>
+                        <div class="step-list__desc">View analytics, set up goals, and customize settings</div>
+                    </li>
+                </ol>
             </div>
-            <div class="modal-footer">
-                <button class="btn btn-ghost" id="dismiss-onboarding">Skip for now</button>
-                <button class="btn btn-primary" id="close-onboarding-done">Got it!</button>
+            <div class="modal-footer" data-admin-only>
+                <button class="btn btn-primary" id="start-onboarding">Create your first project</button>
             </div>
         </div>
     </div>

@@ -7,8 +7,8 @@
 #      DOMAIN=stats.example.com
 #      DB_PG_PASSWORD=A_LONG_RANDOM_PASSWORD
 # 3. docker compose -f docker-compose.postgres.yml up -d
-# 4. Open https://stats.example.com and create your account. The setup screen asks for the setup token:
-#      docker compose logs mini-numbers | grep "Setup token"
+# 4. Open https://stats.example.com and create your account within 30 minutes
+#    (after that the setup closes; "docker compose restart mini-numbers" opens it again).
 #
 # Caddy gets and renews the HTTPS certificate by itself; ports 80 and 443 must be free.
 # Upgrade: docker compose -f docker-compose.postgres.yml pull && docker compose -f docker-compose.postgres.yml up -d

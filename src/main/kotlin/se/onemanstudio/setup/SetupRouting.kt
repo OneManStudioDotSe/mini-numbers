@@ -70,6 +70,7 @@ fun Application.configureSetupRouting() {
                     SetupStatusResponse(
                         setupNeeded = setupNeeded,
                         servicesReady = servicesReady,
+                        setupOpen = setupNeeded && setupWindowOpen(),
                         message = when {
                             setupNeeded -> "Configuration is missing or incomplete"
                             !servicesReady -> "Configuration exists but services not ready"
@@ -126,10 +127,10 @@ fun Application.configureSetupRouting() {
 
         // API: Save configuration and initialize services (NO RESTART!)
         post("/setup/api/save") {
-            // Guard: the setup only creates the first configuration, and only for whoever holds the setup token
+            // Guard: the setup only creates the first configuration, and only for a while after the server starts
             val refusal = setupSaveRefusal(
                 configExists = ServiceManager.isReady() || !ConfigLoader.isSetupNeeded(),
-                tokenMatches = SetupToken.matches(call.request.headers["X-Setup-Token"])
+                windowOpen = setupWindowOpen()
             )
             if (refusal != null) {
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse(error = refusal))

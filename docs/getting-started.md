@@ -24,12 +24,12 @@ and open `http://localhost:8080`.
 
 ## 2. Create your account
 
-The first time you open Mini Numbers, one screen asks for three things:
+The first time you open Mini Numbers, it says hello and shows what comes next. Press **Get started**, and one
+screen asks for two things:
 
 1. **Username** — the name you sign in with. There is no preset one; letters, numbers, `-` and `_`.
 2. **Password** — at least 8 characters. **Generate** fills in a strong one and shows it, so you can save it in
    your password manager.
-3. **Setup token** — see below.
 
 Press **Create account**. Mini Numbers starts straight away and shows the login page.
 
@@ -38,9 +38,9 @@ right for most sites, or PostgreSQL), the privacy mode (Standard, Strict or Para
 port, allowed origins for the admin API, development mode and request limits. Open it only if you need to change
 one.
 
-The setup token proves the server is yours, so nobody else can finish the setup before you. It is printed when
-Mini Numbers starts: `docker compose logs mini-numbers | grep "Setup token"` with Docker, otherwise the terminal
-or log of the server. It changes at every start; set `SETUP_TOKEN` to choose your own.
+Do this soon after starting the server: whoever opens the page first creates the account. To keep strangers out, the
+setup closes 30 minutes after the server starts. Restart the server to open it again
+(`docker compose restart mini-numbers` with Docker Compose).
 
 Your choices are saved in a `.env` file. Hash rotation, data retention and email settings aren't on that
 screen; add them to `.env` later if you need them (see [Configuration](configuration)).
@@ -53,8 +53,8 @@ Put the server behind HTTPS before you use it for a real site.
 
 ## 3. Create a project
 
-Sign in, click **New project**, and enter your website's name and domain. Mini Numbers shows the tracking
-snippet for that project, for example:
+Sign in, click **New project**, enter your website's name and domain, and press **Next**. Mini Numbers shows the
+tracking snippet for that project, for example:
 
 ```html
 <script async src="https://stats.example.com/tracker/tracker.min.js"

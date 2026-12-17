@@ -40,7 +40,6 @@ The setup screen creates both of these for you. Set them yourself to skip the se
 |---------|---------|--------------|
 | `PORT` | — | Port to listen on. Hosting platforms set it; the Docker image sets `8080`. Wins over `SERVER_PORT` |
 | `SERVER_PORT` | `8080` | Port to listen on when `PORT` isn't set (the setup screen saves this one) |
-| `SETUP_TOKEN` | *(generated, printed in the log)* | The token the setup screen asks for before it saves. Only matters on a fresh install; set it to choose the token yourself instead of reading it from the log |
 | `TRUST_PROXY` | `false` | `true` when a reverse proxy or hosting platform sits in front, so the visitor's real IP is read from `X-Forwarded-For`. Leave it off when visitors connect directly, or they could fake their IP |
 | `RATE_LIMIT_PER_IP` | `1000` | Requests per minute from one IP address |
 | `RATE_LIMIT_PER_API_KEY` | `10000` | Requests per minute for one website (project key) |

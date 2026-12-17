@@ -59,7 +59,6 @@ module.exports = defineConfig({
     url: `http://localhost:${WIZARD_PORT}/health`,
     timeout: 90_000,
     reuseExistingServer: false,
-    // A fixed setup token, so the test does not have to read it from the server log
-    env: { PORT: WIZARD_PORT, SETUP_TOKEN: 'e2e-setup-token' },
+    env: { PORT: WIZARD_PORT },
   }],
 });

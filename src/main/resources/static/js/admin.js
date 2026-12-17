@@ -536,14 +536,17 @@ const Dashboard = {
     const step2 = document.getElementById('create-step-2');
     const titleEl = document.getElementById('create-project-title');
     const stepDots = document.querySelectorAll('#create-step-indicator .step-dot');
+    const stepLabel = document.getElementById('create-step-label');
 
     // Reset to step 1
     if (nameInput) nameInput.value = '';
     if (domainInput) domainInput.value = '';
     if (step1) step1.style.display = '';
     if (step2) step2.style.display = 'none';
-    if (confirmBtn) confirmBtn.textContent = 'Create project';
+    if (confirmBtn) confirmBtn.textContent = 'Next';
+    if (cancelBtn) cancelBtn.style.display = '';
     if (titleEl) titleEl.textContent = 'Create new project';
+    if (stepLabel) stepLabel.textContent = 'Step 1 of 2: your website';
     stepDots.forEach((dot, i) => dot.classList.toggle('active', i === 0));
 
     // Clear validation errors
@@ -685,6 +688,9 @@ const Dashboard = {
           confirmBtn.textContent = 'Go to dashboard';
           confirmBtn.disabled = false;
         }
+        // The project exists now, so there is nothing left to cancel
+        if (cancelBtn) cancelBtn.style.display = 'none';
+        if (stepLabel) stepLabel.textContent = 'Step 2 of 2: the tracking code';
         stepDots.forEach((dot, i) => dot.classList.toggle('active', i === 1));
 
         // Fill in tracking snippet
@@ -702,7 +708,7 @@ const Dashboard = {
         console.error('Failed to create project:', error);
         Utils.toast.error('Failed to create project');
         confirmBtn.disabled = false;
-        confirmBtn.textContent = 'Create project';
+        confirmBtn.textContent = 'Next';
       }
     };
 
@@ -2979,12 +2985,14 @@ const Dashboard = {
     const modal = document.getElementById('onboarding-modal');
     if (!modal) return;
 
-    // Close handlers
-    ['close-onboarding', 'dismiss-onboarding', 'close-onboarding-done'].forEach(id => {
-      document.getElementById(id)?.addEventListener('click', () => {
-        modal.classList.remove('show');
-        localStorage.setItem('mini-numbers-onboarding-dismissed', 'true');
-      });
+    const dismiss = () => {
+      modal.classList.remove('show');
+      localStorage.setItem('mini-numbers-onboarding-dismissed', 'true');
+    };
+    document.getElementById('close-onboarding')?.addEventListener('click', dismiss);
+    document.getElementById('start-onboarding')?.addEventListener('click', () => {
+      dismiss();
+      this.showCreateProjectDialog();
     });
 
     // Check project count to determine if we should show onboarding
@@ -2992,10 +3000,6 @@ const Dashboard = {
       try {
         const projects = await Utils.api.fetch('/admin/projects');
         const hasProjects = projects && projects.length > 0;
-
-        if (hasProjects) {
-          document.querySelector('[data-step="create-project"]')?.classList.add('completed');
-        }
 
         // Show onboarding if no projects exist
         if (!hasProjects) {

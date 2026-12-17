@@ -49,10 +49,10 @@ address is locked out of the account for 15 minutes; a new password doesn't lift
 the server) does. Signed in and just
 want a new password? Use **Settings → Account → Change password**.
 
-## The setup screen says "Wrong or missing setup token"
+## The setup screen says "Setup is closed"
 
-The token is printed each time Mini Numbers starts and changes with every start, so use the latest one:
-`docker compose logs mini-numbers | grep "Setup token" | tail -1`. To choose it yourself, set `SETUP_TOKEN`.
+No account was created in the first 30 minutes after Mini Numbers started, so the setup closed to keep strangers out.
+Restart it (`docker compose restart mini-numbers`, or restart the program or service) and reload the page.
 
 ## "Configuration loaded but services failed to initialize"
 
