@@ -310,7 +310,6 @@ next to the file; back up with the service stopped or with `sqlite3 stats.db ".b
 
 | Variable                     | Default                                     | Description                                         |
 | ---------------------------- | ------------------------------------------- | --------------------------------------------------- |
-| `SETUP_TOKEN`                | *(generated at start, printed in the log)*  | Token the first-run setup must send (`X-Setup-Token`) to save the first configuration; only used while setup is needed (`setup/SetupToken.kt`) |
 | `PORT`                       | —                                           | Listen port; wins over `SERVER_PORT` (PaaS-injected; the Docker image sets 8080). Resolved in `main()` via `ConfigLoader.bindPort()` and passed as `-P:ktor.deployment.port` |
 | `SERVER_PORT`                | `8080`                                      | Listen port when `PORT` is unset (written by the first-run setup; read from `.env` too) |
 | `TRUST_PROXY`                | `false`                                     | `true` installs `XForwardedHeaders` (last X-Forwarded-For entry) so `request.origin.remoteHost` is the visitor IP behind a proxy (`core/HTTP.kt` `configureProxyHeaders`) |
@@ -358,7 +357,8 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 ### First-run setup
 
 - `GET /setup`, `GET /setup/api/status`, `GET /setup/api/generate-salt`, `POST /setup/api/save`
-- `POST /setup/api/save` needs the setup token in `X-Setup-Token` and answers 403 as soon as a configuration exists
+- `POST /setup/api/save` answers 403 once 30 minutes have passed since the server started (`setup/SetupWindow.kt`;
+  `setupOpen` in `/setup/api/status` says which), and as soon as a configuration exists
   (`ADMIN_PASSWORD` and `SERVER_SALT` set), also when services failed to start with it. A save whose configuration
   does not start is taken back (`.env` restored or removed), so the setup can be retried.
 
@@ -524,12 +524,13 @@ The check is client-side only; `/collect` does not look at the headers.
 
 ### First-run account screen
 
-`/setup` is one screen (`setup/wizard.html`, `wizard.js`): username, password and the setup token, with
+`/setup` (`setup/wizard.html`, `wizard.js`, `showStep()`) is a welcome that says what comes next, then one screen:
+username and password, with
 storage, privacy mode, port, allowed origins, development mode, rate limits and the server salt (generated on
 load) behind a collapsed "Advanced settings" section. Nothing is prefilled for the username or password.
 `useGeneratedPassword()` offers a 20-character password from `crypto.getRandomValues` (no look-alike characters,
 no modulo bias) and shows it. Development mode starts switched on only when the page is served over plain HTTP,
-and the page says so. A refused token (403) is reported under the token field; other validation errors under
+and the page says so. When the setup window has passed, a "Setup is closed" screen shows the restart command; validation errors appear under
 their own fields, opening the Advanced section if needed. The save endpoint and its guards are unchanged.
 
 ### Webhooks
@@ -608,11 +609,11 @@ list lives in code and is extended by editing it. Rendered as the last Overview 
 mode in the dashboard, not from the server, so it must be kept in step with `CollectionRouting`'s
 privacy-mode handling when that changes.
 
-### Onboarding checklist
+### First steps dialog
 
-A first-run checklist modal (`#onboarding-modal` in `admin.html`) walks a new admin through
-initial setup steps (e.g. create a project, install the tracker). Driven client-side by
-`admin.js`.
+Shown once to a signed-in user while there are no projects (`#onboarding-modal` in `admin.html`,
+`admin.js` `setupOnboarding()`): four numbered steps (`.step-list`, shared with the setup welcome) and one button that
+opens the new-project dialog. Closing it either way sets `mini-numbers-onboarding-dismissed` in localStorage.
 
 ## Security model
 
@@ -622,8 +623,9 @@ initial setup steps (e.g. create a project, install the tracker). Driven client-
   guessing wrong on purpose; the credential rate limit below bounds guessing from many addresses.
 - **Request size**: no body over 64 KB is read (`middleware/BodyLimit.kt`): a larger `Content-Length` gets 413 at
   once, a chunked body is cut off at the limit. Applies to every route, setup included.
-- **Setup**: the first-run save needs the setup token from the server log (or `SETUP_TOKEN`) and closes for good once a
-  configuration exists (`setup/SetupToken.kt`, `setupSaveRefusal`).
+- **Setup**: the first-run save is open for 30 minutes after a start, so a forgotten fresh server cannot be claimed
+  later, and closes for good once a configuration exists (`setup/SetupWindow.kt`, `setupSaveRefusal`). Within that
+  window the first visitor can create the account; accepted on 2026-12-17 in exchange for dropping the setup token.
 - **Sessions**: cookie `mini_numbers_session`, HttpOnly, `SameSite=Strict`, `Secure` unless `KTOR_DEVELOPMENT`,
   signed with HMAC-SHA256 (`SessionSigner` in `core/Security.kt`, key `sha256("session-signing-key:" + SERVER_SALT)`) so a forged or edited cookie is rejected;
   valid 4 hours from login; role, active flag and the user's `sessions_valid_from` cut-off re-read on every request, so

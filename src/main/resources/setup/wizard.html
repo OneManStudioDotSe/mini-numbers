@@ -27,13 +27,32 @@
         </header>
 
         <form id="setup-form" class="wizard-form" novalidate>
-            <div class="wizard-step active relative">
+            <div class="wizard-step active" id="step-welcome">
+                <h2>Welcome to Mini Numbers</h2>
+                <p class="step-description">This is your own website statistics, running on your own server. It shows how many people visit your sites, what they read and where they come from, without cookies and without following anyone around.</p>
+                <ol class="step-list" role="list">
+                    <li class="step-list__item">
+                        <div class="step-list__title">Create your account</div>
+                        <div class="step-list__desc">A username and a password. That's the next screen.</div>
+                    </li>
+                    <li class="step-list__item">
+                        <div class="step-list__title">Add your website</div>
+                        <div class="step-list__desc">Sign in, then give it a name and its address.</div>
+                    </li>
+                    <li class="step-list__item">
+                        <div class="step-list__title">Paste one line of code into it</div>
+                        <div class="step-list__desc">Visits show up in your dashboard within seconds.</div>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="wizard-step relative" id="step-account">
                 <h2>Create your account</h2>
                 <p class="step-description">Choose the name and password you'll sign in with. That's all it needs to start.</p>
 
                 <div class="form-group">
                     <label for="admin-username">Username</label>
-                    <input type="text" id="admin-username" name="adminUsername" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Letters, numbers, - and _" autofocus>
+                    <input type="text" id="admin-username" name="adminUsername" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Letters, numbers, - and _">
                     <span class="error-message" id="error-adminUsername"></span>
                 </div>
 
@@ -49,21 +68,6 @@
                         <button type="button" class="link-button" id="btn-copy-password">Copy</button>
                     </div>
                     <span class="error-message" id="error-adminPassword"></span>
-                </div>
-
-                <div class="form-group">
-                    <label class="label-with-hint" for="setup-token">
-                        Setup token
-                        <span class="hint-icon" title="Proves you run this server, so nobody else can create the account before you.">?</span>
-                    </label>
-                    <input type="text" id="setup-token" name="setupToken" autocomplete="off" spellcheck="false" placeholder="From the server's start-up log">
-                    <span class="error-message" id="error-setupToken"></span>
-                    <div class="field-tip">The server printed it when it started. With Docker Compose, this shows it:</div>
-                    <div class="token-command">
-                        <code id="token-command">docker compose logs mini-numbers | grep "Setup token"</code>
-                        <button type="button" class="btn-generate-salt" id="btn-copy-command">Copy</button>
-                    </div>
-                    <div class="field-tip">Without Docker, look in the terminal or log of the server. If you set <code>SETUP_TOKEN</code> yourself, use that value.</div>
                 </div>
 
                 <div class="info-box" id="http-note" hidden>
@@ -153,11 +157,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="label-with-hint">
-                            Allowed origins
-                            <span class="hint-icon" title="Sites allowed to call the admin API from a browser (e.g., https://mysite.com). Leave empty unless another site needs it. Tracking works from any site either way.">?</span>
-                        </label>
+                        <label>Allowed origins</label>
                         <input type="text" name="allowedOrigins" placeholder="https://example.com, *">
+                        <div class="field-tip">Sites allowed to call the admin API from a browser. Leave empty unless another site needs it. Tracking works from any site either way.</div>
                         <span class="error-message" id="error-allowedOrigins"></span>
                     </div>
 
@@ -171,28 +173,35 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="label-with-hint">
-                            Rate limits (Requests/min)
-                            <span class="hint-icon" title="Protects your server from spam. Lower values are safer but may block legitimate users if your site is very busy.">?</span>
-                        </label>
+                        <label>Rate limits (Requests/min)</label>
                         <div class="password-input">
                             <input type="number" name="rateLimitPerIp" value="1000" placeholder="Per IP">
                             <input type="number" name="rateLimitPerApiKey" value="10000" placeholder="Per API Key">
                         </div>
+                        <div class="field-tip">Per visitor address, then per project. Protects your server from spam; lower values may block real visitors if your site is very busy.</div>
                     </div>
 
                     <div class="form-group">
-                        <label class="label-with-hint">
-                            Server salt
-                            <span class="hint-icon" title="A secret key used to anonymize visitor IDs. It ensures no IP addresses are ever stored.">?</span>
-                        </label>
+                        <label>Server salt</label>
                         <div class="salt-input">
                             <input type="text" id="server-salt" name="serverSalt" readonly required>
                             <button type="button" class="btn-generate-salt" id="btn-regenerate-salt">Regenerate</button>
                         </div>
+                        <div class="field-tip">A secret key used to anonymize visitor IDs, so no IP address is ever stored. It is filled in for you.</div>
                         <span class="error-message" id="error-serverSalt"></span>
                     </div>
                 </details>
+            </div>
+
+            <div class="wizard-step" id="step-closed">
+                <h2>Setup is closed</h2>
+                <p class="step-description">Nobody created an account in the first 30 minutes after this server started, so the setup closed to keep strangers out. Restart the server to open it again, then reload this page.</p>
+                <div class="field-tip">With Docker Compose, in the folder with your <code>docker-compose.yml</code>:</div>
+                <div class="command-line">
+                    <code id="restart-command">docker compose restart mini-numbers</code>
+                    <button type="button" class="btn-generate-salt" id="btn-copy-command">Copy</button>
+                </div>
+                <div class="field-tip">Without Docker, restart the Mini Numbers program or service.</div>
             </div>
 
             <!-- Loading State -->
@@ -202,7 +211,8 @@
             </div>
 
             <footer class="wizard-navigation">
-                <button type="submit" class="btn btn-primary" id="btn-submit">Create account</button>
+                <button type="button" class="btn btn-primary" id="btn-get-started">Get started</button>
+                <button type="submit" class="btn btn-primary" id="btn-submit" hidden>Create account</button>
             </footer>
         </form>
     </div>

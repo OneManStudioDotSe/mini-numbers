@@ -52,27 +52,13 @@
   </div>
 
   <h2>Create your account</h2>
-  <p>The first time you open Mini Numbers, one screen asks three things:</p>
+  <p>The first time you open Mini Numbers, one screen asks two things:</p>
   <ol>
     <li><strong>Username</strong>: yours to choose. There's no preset one.</li>
-    <li><strong>Password</strong>: type one, or press Generate for a strong one.</li>
-    <li><strong>Setup token</strong>: paste it and press Create account.</li>
+    <li><strong>Password</strong>: type one, or press Generate for a strong one. Then press Create account.</li>
   </ol>
   <p>Storage, privacy mode and the rest have sensible defaults behind "Advanced settings". Most people never open it.</p>
-  <p>The <strong>setup token</strong> proves the server is yours, so a stranger can't finish the setup before you do. Find it in the server's log:</p>
-  <div class="landing-code-block">
-    <div class="landing-code-bar">
-      <div class="landing-code-dots">
-        <span class="landing-code-dot"></span>
-        <span class="landing-code-dot"></span>
-        <span class="landing-code-dot"></span>
-      </div>
-      <span class="landing-code-title">Terminal</span>
-    </div>
-    <div class="landing-code-body">
-<pre>docker compose logs mini-numbers | grep "Setup token"</pre>
-    </div>
-  </div>
+  <p>Do it soon after starting the server. To keep strangers out, the setup closes after 30 minutes; restarting the server opens it again.</p>
 
   <h2>Add your site</h2>
   <p>Sign in, click <strong>New project</strong>, and paste the snippet it gives you into your site:</p>

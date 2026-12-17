@@ -1,5 +1,5 @@
 /**
- * Mini Numbers first-run setup: one screen that creates the owner's account.
+ * Mini Numbers first-run setup: a welcome, then one screen that creates the owner's account.
  * Storage, privacy and server options keep their defaults behind "Advanced settings".
  */
 
@@ -33,6 +33,8 @@ const SetupWizard = {
             this.submitConfiguration();
         });
 
+        document.getElementById('btn-get-started').addEventListener('click', () => this.showAccountStep());
+
         document.querySelectorAll('.toggle-password').forEach(btn => {
             btn.addEventListener('click', () => {
                 const input = document.getElementById(btn.dataset.target);
@@ -44,7 +46,7 @@ const SetupWizard = {
         document.getElementById('btn-copy-password').addEventListener('click', (e) =>
             this.copyText(document.getElementById('admin-password').value, e.currentTarget));
         document.getElementById('btn-copy-command').addEventListener('click', (e) =>
-            this.copyText(document.getElementById('token-command').textContent, e.currentTarget));
+            this.copyText(document.getElementById('restart-command').textContent, e.currentTarget));
         document.getElementById('btn-regenerate-salt').addEventListener('click', () => this.generateSalt());
 
         document.querySelectorAll('input[name="dbType"]').forEach(radio => {
@@ -64,6 +66,19 @@ const SetupWizard = {
         document.getElementById('admin-password').addEventListener('input', () => {
             document.getElementById('generated-password-note').hidden = true;
         });
+    },
+
+    /** Shows one of the screens: 'welcome', 'account' or 'closed'. */
+    showStep(name) {
+        document.querySelectorAll('.wizard-step').forEach(step => step.classList.toggle('active', step.id === `step-${name}`));
+        document.getElementById('btn-get-started').hidden = name !== 'welcome';
+        document.getElementById('btn-submit').hidden = name !== 'account';
+        window.scrollTo(0, 0);
+    },
+
+    showAccountStep() {
+        this.showStep('account');
+        document.getElementById('admin-username').focus();
     },
 
     /**
@@ -147,6 +162,7 @@ const SetupWizard = {
             const response = await fetch('/setup/api/status');
             const data = await response.json();
             if (!data.setupNeeded) window.location.href = '/login';
+            else if (!data.setupOpen) this.showStep('closed');
         } catch (e) {}
     },
 
@@ -184,13 +200,11 @@ const SetupWizard = {
         document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
         const username = document.getElementById('admin-username').value.trim();
         const password = document.getElementById('admin-password').value;
-        const token = document.getElementById('setup-token').value.trim();
         let valid = true;
         if (!username) { this.showFieldError('adminUsername', 'Choose a username'); valid = false; }
         else if (username.length < 3) { this.showFieldError('adminUsername', 'Use at least 3 characters'); valid = false; }
         else if (!/^[a-zA-Z0-9_-]+$/.test(username)) { this.showFieldError('adminUsername', 'Use only letters, numbers, - and _'); valid = false; }
         if (password.length < 8) { this.showFieldError('adminPassword', 'Use at least 8 characters'); valid = false; }
-        if (!token) { this.showFieldError('setupToken', 'Enter the setup token from the server log'); valid = false; }
         return valid;
     },
 
@@ -241,12 +255,11 @@ const SetupWizard = {
 
     async submitConfiguration() {
         if (!this.validate()) return;
-        const token = document.getElementById('setup-token').value.trim();
         document.getElementById('loading-overlay').style.display = 'flex';
         try {
             const response = await fetch('/setup/api/save', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Setup-Token': token },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(this.buildConfigFromForm())
             });
             const data = await response.json();
@@ -255,8 +268,8 @@ const SetupWizard = {
                 document.getElementById('success-modal').style.display = 'flex';
                 this.pollForServiceReady();
             } else if (response.status === 403) {
-                // Wrong or missing token: say so next to the field it belongs to
-                this.showFieldError('setupToken', data.error || 'That setup token is not the one this server printed');
+                // Setup closed while the page was open, or someone finished it: show which
+                this.checkSetupStatus();
             } else if (data.errors) {
                 Object.keys(data.errors).forEach(k => this.showFieldError(k, data.errors[k]));
             } else {

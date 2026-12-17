@@ -41,12 +41,13 @@ For Ubuntu and Debian servers. HTTPS is set up automatically.
    echo "DOMAIN=stats.example.com" > .env
    docker compose up -d
    ```
-4. **Open `https://stats.example.com`** and create your account. The setup screen asks for the setup token:
-   `docker compose logs mini-numbers | grep "Setup token"`.
+4. **Open `https://stats.example.com`** and create your account. Do it right away: whoever gets there first creates
+   it, and the setup closes 30 minutes after the start.
 
 {: .important }
-Only someone who can read the server's log can finish the setup, so a stranger who finds the address first
-cannot claim your install. To skip the setup screen altogether, add `ADMIN_PASSWORD=YOUR_LONG_PASSWORD` and `SERVER_SALT=YOUR_64_BYTE_HEX_SALT` (the output of
+Setup closed before you got to it? `docker compose restart mini-numbers` opens it for another 30 minutes. If the page
+shows a login instead of the setup and you never made an account, someone else did: remove the install with
+`docker compose down -v` (this deletes its data) and start again. To skip the setup screen altogether, add `ADMIN_PASSWORD=YOUR_LONG_PASSWORD` and `SERVER_SALT=YOUR_64_BYTE_HEX_SALT` (the output of
 `openssl rand -hex 64`) to `.env` before `docker compose up -d`, and Mini Numbers starts ready to sign in.
 
 If the page doesn't load, check that ports 80 and 443 are open in your provider's firewall
@@ -70,8 +71,8 @@ In Coolify, Dokploy, CapRover, Easypanel or a similar panel, create a new app fr
 | Persistent storage (volume) | mount at `/app/data` |
 | Environment variable | `TRUST_PROXY=true` |
 
-Add your domain in the panel (it takes care of HTTPS), deploy, then open the domain to create your account. The setup token
-the screen asks for is in the app's log view (search for "Setup token"), or set `SETUP_TOKEN` yourself as an environment variable.
+Add your domain in the panel (it takes care of HTTPS), deploy, then open the domain to create your account. The setup
+stays open for 30 minutes after the app starts; restart the app in the panel to open it again.
 
 ---
 
@@ -91,7 +92,7 @@ Deploying a fork of the repository instead also works: Railway reads `railway.js
 uses `/health` as its health check. The volume and `TRUST_PROXY=true` still have to be added by hand (steps 2–3),
 because a Railway config file can't declare them.
 
-First run: the setup screen appears. Its setup token is in the deployment's logs (search for "Setup token"). To skip
+First run: the setup screen appears, for 30 minutes after the start (redeploy or restart to open it again). To skip
 the setup screen, add `ADMIN_PASSWORD` and `SERVER_SALT` as variables before the first deploy.
 
 **Render** (needs a paid plan, because free services can't keep files)
@@ -112,10 +113,8 @@ fly deploy
 Fly stops the app when nobody visits; scheduled email reports and data clean-up only run while it's awake.
 Set `min_machines_running = 1` in `fly.toml` if you use them.
 
-First run: the setup screen appears. Its setup token is in `fly logs` (search for "Setup token"). To skip it,
+First run: the setup screen appears, for 30 minutes after the start (`fly apps restart` opens it again). To skip it,
 run `fly secrets set ADMIN_PASSWORD=YOUR_LONG_PASSWORD SERVER_SALT=$(openssl rand -hex 64)` before `fly deploy`.
-
-On Railway and Fly.io you can also set `SETUP_TOKEN` yourself (a variable or secret) instead of reading it from the log.
 
 ---
 

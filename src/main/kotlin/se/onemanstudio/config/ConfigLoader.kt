@@ -134,9 +134,6 @@ object ConfigLoader {
      */
     fun trustProxy(): Boolean = getEnvOrNull("TRUST_PROXY")?.trim()?.lowercase() == "true"
 
-    /** `SETUP_TOKEN`: a fixed token for the first-run setup instead of the one generated at start. */
-    fun setupToken(): String? = getEnvOrNull("SETUP_TOKEN")?.trim()?.takeIf { it.isNotEmpty() }
-
     /**
      * Load .env file and set system properties
      * Environment variables take precedence over .env file

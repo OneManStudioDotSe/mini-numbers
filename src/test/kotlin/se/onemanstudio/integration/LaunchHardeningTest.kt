@@ -15,9 +15,11 @@ import se.onemanstudio.core.verifyCredentials
 import se.onemanstudio.middleware.InputValidator
 import se.onemanstudio.middleware.MAX_REQUEST_BODY_BYTES
 import se.onemanstudio.module
-import se.onemanstudio.setup.SetupToken
+import se.onemanstudio.setup.SETUP_WINDOW
 import se.onemanstudio.setup.setupSaveRefusal
+import se.onemanstudio.setup.setupWindowOpen
 import kotlin.test.*
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The fixes from the launch audit of 2026-11-14: request body limit, the setup-save guard and
@@ -63,16 +65,13 @@ class LaunchHardeningTest {
     }
 
     @Test
-    fun `setup save is refused once a configuration exists, and without the token before that`() {
-        assertNotNull(setupSaveRefusal(configExists = true, tokenMatches = true), "config exists (also after a failed boot)")
-        assertNotNull(setupSaveRefusal(configExists = false, tokenMatches = false), "fresh install, wrong token")
-        assertNull(setupSaveRefusal(configExists = false, tokenMatches = true))
+    fun `setup save is refused once a configuration exists, and once the window after a start has passed`() {
+        assertNotNull(setupSaveRefusal(configExists = true, windowOpen = true), "config exists (also after a failed boot)")
+        assertNotNull(setupSaveRefusal(configExists = false, windowOpen = false), "fresh install, left alone too long")
+        assertNull(setupSaveRefusal(configExists = false, windowOpen = true))
 
-        assertTrue(SetupToken.matches(SetupToken.value))
-        assertTrue(SetupToken.matches(" ${SetupToken.value}\n"), "pasted with whitespace")
-        assertFalse(SetupToken.matches(null))
-        assertFalse(SetupToken.matches(""))
-        assertFalse(SetupToken.matches(SetupToken.value.dropLast(1)))
+        assertTrue(setupWindowOpen(sinceStart = SETUP_WINDOW - 1.seconds))
+        assertFalse(setupWindowOpen(sinceStart = SETUP_WINDOW))
     }
 
     @Test

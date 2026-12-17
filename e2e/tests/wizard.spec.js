@@ -9,13 +9,29 @@ test.describe('setup wizard', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: WIZARD });
     await page.goto(`${WIZARD}/`);
     await expect(page).toHaveURL(/\/setup/);
+    const shoot = async (name) => {
+      for (const theme of ['light', 'dark']) {
+        if ((await page.evaluate(() => document.documentElement.getAttribute('data-theme') || 'light')) !== theme) await page.click('#theme-toggle');
+        // Cards inside the closed Advanced section keep finished transitions around: only running ones count
+        await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running'));
+        await page.screenshot({ path: testInfo.outputPath(`${name}-${theme}.png`), fullPage: true });
+      }
+    };
+
+    // A welcome first: what this is, what is about to happen, and one button
+    await expect(page.getByRole('heading', { name: 'Welcome to Mini Numbers' })).toBeVisible();
+    await expect(page.locator('#step-welcome .step-list__item')).toHaveCount(3);
+    await expect(page.locator('#admin-username')).toBeHidden();
+    await expect(page.locator('#btn-submit')).toBeHidden();
+    await shoot('welcome');
+    await page.click('#btn-get-started');
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await expect(page.locator('#admin-username')).toBeFocused();
     const setupNeeded = async () => (await (await page.request.get(`${WIZARD}/setup/api/status`)).json()).setupNeeded;
 
-    // One screen: the three fields and the button are there; everything else is tucked away
+    // One screen: the two fields and the button are there; everything else is tucked away
     await expect(page.locator('#admin-username')).toHaveValue(''); // no preset name
     await expect(page.locator('#admin-password')).toHaveValue(''); // and no preset password
-    await expect(page.locator('#setup-token')).toBeVisible();
     await expect(page.locator('#btn-submit')).toHaveText('Create account');
     await expect(page.locator('#advanced-settings')).not.toHaveAttribute('open', '');
     await expect(page.locator('input[name="serverPort"]')).toBeHidden();
@@ -24,7 +40,6 @@ test.describe('setup wizard', () => {
     await page.click('#btn-submit');
     await expect(page.locator('#error-adminUsername')).toHaveText('Choose a username');
     await expect(page.locator('#error-adminPassword')).toHaveText('Use at least 8 characters');
-    await expect(page.locator('#error-setupToken')).toHaveText(/setup token/i);
     await page.fill('#admin-username', 'two words');
     await page.click('#btn-submit');
     await expect(page.locator('#error-adminUsername')).toHaveText(/letters, numbers/);
@@ -45,25 +60,12 @@ test.describe('setup wizard', () => {
     await page.fill('#admin-password', password);
     await expect(page.locator('#generated-password-note')).toBeHidden();
 
-    // The page says how to find the token, and that plain HTTP sign-in is on (this server has no HTTPS)
-    await expect(page.locator('#token-command')).toContainText('Setup token');
+    // The page says that plain HTTP sign-in is on (this server has no HTTPS)
     await expect(page.locator('#http-note')).toBeVisible();
     await expect(page.locator('input[name="isDevelopment"]')).toBeChecked();
 
-    for (const theme of ['light', 'dark']) {
-      if ((await page.evaluate(() => document.documentElement.getAttribute('data-theme') || 'light')) !== theme) await page.click('#theme-toggle');
-      // Cards inside the closed Advanced section keep finished transitions around: only running ones count
-      await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running'));
-      await page.screenshot({ path: testInfo.outputPath(`setup-${theme}.png`), fullPage: true });
-    }
+    await shoot('account');
 
-    // The account needs the setup token from the server log (fixed to a known value in playwright.config.js)
-    await page.fill('#setup-token', 'not-the-token');
-    await page.click('#btn-submit');
-    await expect(page.locator('#error-setupToken')).toHaveText(/setup token/i);
-    expect(await setupNeeded()).toBe(true);
-
-    await page.fill('#setup-token', 'e2e-setup-token');
     await page.click('#btn-submit');
     await expect(page.locator('#success-modal')).toBeVisible({ timeout: 15_000 });
 
@@ -79,17 +81,34 @@ test.describe('setup wizard', () => {
     // Setup is over: the wizard is closed for good
     expect((await (await page.request.get(`${WIZARD}/setup/api/status`)).json()).setupNeeded).toBe(false);
 
+    const shootDialog = async (name) => {
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate(t => ThemeManager.isDark() === (t === 'dark') || ThemeManager.toggle(), theme);
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: testInfo.outputPath(`${name}-${theme}.png`) });
+      }
+    };
+
     // A brand-new install greets its owner, who then creates the first project
     await expect(page.locator('#onboarding-modal')).toHaveClass(/show/);
-    await expect(page.locator('#onboarding-checklist')).toContainText('Create your first project');
+    await expect(page.locator('#onboarding-modal .step-list__item')).toHaveCount(4);
     await expect(page.locator('.project-menu__item')).toHaveCount(0);
-    await page.click('#dismiss-onboarding');
+    await shootDialog('first-steps');
+    // Its one button starts the first step
+    await page.click('#start-onboarding');
     await expect(page.locator('#onboarding-modal')).not.toHaveClass(/show/);
-    await page.click('#new-project-btn');
+    await expect(page.locator('#create-project-modal')).toHaveClass(/show/);
+    await expect(page.locator('#create-step-label')).toHaveText(/Step 1 of 2/);
+    await expect(page.locator('#confirm-create-project')).toHaveText('Next');
     await page.fill('#project-name', 'My first site');
     await page.fill('#project-domain', 'first.example.com');
+    await shootDialog('project-step-1');
     await page.click('#confirm-create-project');
     await expect(page.locator('#create-step-2')).toBeVisible();
+    await expect(page.locator('#create-step-label')).toHaveText(/Step 2 of 2/);
+    await expect(page.locator('#confirm-create-project')).toHaveText('Go to dashboard');
+    await expect(page.locator('#cancel-create-project')).toBeHidden(); // the project exists, nothing to cancel
+    await shootDialog('project-step-2');
     const key = (await page.locator('#generated-api-key-final').innerText()).trim();
     expect(key).toMatch(/^[0-9a-f]{32}$/);
     await page.click('#close-create-project');
@@ -104,5 +123,16 @@ test.describe('setup wizard', () => {
     await page.reload();
     await expect(page.locator('.project-menu__item', { hasText: 'My first site' })).toBeVisible();
     await expect(page.locator('#onboarding-modal')).not.toHaveClass(/show/);
+  });
+
+  test('once the time after a start has passed, the screen says setup is closed and how to open it again', async ({ page }, testInfo) => {
+    // The limit itself is unit-tested (LaunchHardeningTest); here the server's answer is faked
+    await page.route('**/setup/api/status', route => route.fulfill({ json: { setupNeeded: true, servicesReady: false, setupOpen: false, message: '' } }));
+    await page.goto(`${WIZARD}/setup/wizard.html`);
+    await expect(page.getByRole('heading', { name: 'Setup is closed' })).toBeVisible();
+    await expect(page.locator('#restart-command')).toHaveText('docker compose restart mini-numbers');
+    await expect(page.locator('#btn-get-started')).toBeHidden();
+    await expect(page.locator('#btn-submit')).toBeHidden();
+    await page.screenshot({ path: testInfo.outputPath('closed.png'), fullPage: true });
   });
 });

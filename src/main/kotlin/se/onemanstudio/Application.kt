@@ -22,7 +22,7 @@ import se.onemanstudio.core.configureSecurity
 import se.onemanstudio.middleware.PayloadTooLargeException
 import se.onemanstudio.middleware.configureBodyLimit
 import se.onemanstudio.middleware.payloadTooLarge
-import se.onemanstudio.setup.SetupToken
+import se.onemanstudio.setup.SETUP_WINDOW
 import se.onemanstudio.setup.configureSetupRouting
 import kotlin.system.exitProcess
 
@@ -82,8 +82,8 @@ fun Application.module() {
     val baseUrl = "http://localhost:" + (environment.config.propertyOrNull("ktor.deployment.port")?.getString() ?: "8080")
     val config: AppConfig? = if (setupNeeded) {
         logger.info("Setup required: Configuration is missing or incomplete")
-        logger.info("Visit $baseUrl/setup to complete setup")
-        logger.info("Setup token (the setup screen asks for it): ${SetupToken.value}")
+        logger.info("Visit $baseUrl/setup to create your account")
+        logger.info("Setup closes ${SETUP_WINDOW.inWholeMinutes} minutes after this start; a restart opens it again")
         null
     } else {
         logger.info("Configuration found - attempting service initialization...")

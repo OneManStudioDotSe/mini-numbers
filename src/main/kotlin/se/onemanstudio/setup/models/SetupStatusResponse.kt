@@ -10,5 +10,6 @@ import kotlinx.serialization.Serializable
 data class SetupStatusResponse(
     val setupNeeded: Boolean,
     val servicesReady: Boolean,
+    val setupOpen: Boolean,
     val message: String
 )

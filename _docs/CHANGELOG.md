@@ -7,8 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The first visit to a new install opens with a welcome: what Mini Numbers is, the three things that are about to
+  happen, and a **Get started** button.
+
 ### Changed
 
+- **The setup token is gone.** Creating the first account takes only a username and a password. In its place the
+  setup closes 30 minutes after the server starts, so a forgotten server can't be claimed later; a restart opens it
+  again, and the page shows the command. `SETUP_TOKEN` no longer does anything. Installs that are already set up are
+  not affected.
+- The dialog for a new install without projects lists its steps with numbers, where the empty circles looked like
+  boxes to tick, and has one button that starts the first step. It had two, "Skip for now" and "Got it!", that did the
+  same thing.
+- New project dialog: the first button reads **Next**, the steps are labelled "Step 1 of 2" and "Step 2 of 2", and
+  the second step no longer offers a Cancel that cancelled nothing.
 - Housekeeping: 24 unused illustration images and their source files are no longer shipped in the app (about
   1.8 MB), styles left over from the old setup wizard and an unused chart function are removed, and the Docker
   image no longer creates an unused `/app/backups` folder.
@@ -33,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Setup screen: the "?" icons only worked as a slow hover tip and not at all on a phone. Their texts are now shown
+  under the fields.
 - Docker showed the container as `unhealthy` while it was working: the health check sent a `HEAD` request, which
   `/health` refuses. It now fetches the page. Installs with Docker Compose get the fix by downloading
   `docker-compose.yml` again.
