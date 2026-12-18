@@ -201,7 +201,7 @@ const MapManager = {
       // Use icon bar chart with country flags
       const container = canvas.parentElement;
       container.style.height = `${Math.max(300, topCountries.length * 36 + 16)}px`;
-      ChartManager.createIconBarChart(canvasId, topCountries, 'country');
+      ChartManager.createIconBarChart(canvasId, topCountries, 'country', countryData.reduce((sum, c) => sum + c.value, 0));
 
       return null;
     } catch (error) {
@@ -234,7 +234,7 @@ const MapManager = {
     if (canvas) {
       const container = canvas.parentElement;
       container.style.height = `${Math.max(300, topCountries.length * 36 + 16)}px`;
-      ChartManager.createIconBarChart('chart-countries', topCountries, 'country');
+      ChartManager.createIconBarChart('chart-countries', topCountries, 'country', countryData.reduce((sum, c) => sum + c.value, 0));
     }
   },
 

@@ -317,6 +317,8 @@ const ChartManager = {
             type: 'linear',
             min: -0.5,
             max: 23.5,
+            // Chart.js starts the steps at min (-0.5), so no tick would land on an hour: one per cell centre
+            afterBuildTicks: (axis) => { axis.ticks = Array.from({ length: 24 }, (_, value) => ({ value })); },
             ticks: {
               stepSize: 1,
               autoSkip: false,
@@ -334,7 +336,8 @@ const ChartManager = {
               color: colors.border,
               drawBorder: true,
               drawOnChartArea: true,
-              tickLength: 4
+              tickLength: 4,
+              offset: true // lines on the cell borders, between the labels
             }
           },
           y: {
@@ -342,6 +345,7 @@ const ChartManager = {
             min: -0.5,
             max: 6.5,
             reverse: true,
+            afterBuildTicks: (axis) => { axis.ticks = Array.from({ length: 7 }, (_, value) => ({ value })); },
             ticks: {
               stepSize: 1,
               autoSkip: false,
@@ -358,7 +362,8 @@ const ChartManager = {
               color: colors.border,
               drawBorder: true,
               drawOnChartArea: true,
-              tickLength: 4
+              tickLength: 4,
+              offset: true // lines on the cell borders, between the labels
             }
           }
         }
@@ -539,8 +544,9 @@ const ChartManager = {
    * @param {string} id - Canvas element ID (canvas will be hidden, HTML placed alongside)
    * @param {Array} items - Array of {label, value} objects
    * @param {string} iconType - Icon category: 'browser', 'os', 'device', 'referrer', 'country'
+   * @param {number} [total] - What the percentages are shares of; pass the whole list's total when only part is shown
    */
-  createIconBarChart(id, items, iconType) {
+  createIconBarChart(id, items, iconType, total = items.reduce((sum, d) => sum + d.value, 0)) {
     const canvas = document.getElementById(id);
     if (!canvas) return;
 
@@ -562,7 +568,6 @@ const ChartManager = {
     if (!items || items.length === 0) return;
 
     const maxValue = Math.max(...items.map(d => d.value));
-    const total = items.reduce((sum, d) => sum + d.value, 0);
 
     const chartEl = document.createElement('div');
     chartEl.className = 'icon-bar-chart';

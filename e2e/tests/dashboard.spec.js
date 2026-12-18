@@ -113,6 +113,36 @@ test.describe('dashboard', () => {
     }
   });
 
+  test('showing more rows keeps each bar\'s percentage; the hourly heatmap labels its hours and days', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `shares ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 1500, timeScope: 30 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await expect(page.locator('#chart-referrers ~ .icon-bar-chart, #chart-referrers + .icon-bar-chart').first()).toBeAttached({ timeout: 15_000 });
+
+    const shares = (chart) => page.locator(`#${chart}`).locator('xpath=..').locator('.icon-bar-chart__pct').allInnerTexts();
+    for (const [chart, section] of [['chart-referrers', 'traffic'], ['chart-custom-events', 'events']]) {
+      await page.locator(`[data-section="${section}"] .dashboard-section__header`).click();
+      const card = page.locator(`#${chart}`).locator('xpath=../..');
+      const before = await shares(chart);
+      expect(before.length, `${chart} shows 5 rows first`).toBe(5);
+      await card.locator('.show-more-btn').click();
+      const after = await shares(chart);
+      expect(after.length, `${chart} shows more rows`).toBeGreaterThan(5);
+      expect(after.slice(0, 5), `${chart} keeps its percentages`).toEqual(before);
+      const sum = after.reduce((total, p) => total + parseFloat(p), 0);
+      expect(Math.abs(sum - 100), `${chart} adds up to 100% when all rows show`).toBeLessThan(0.5);
+    }
+
+    await page.locator('[data-section="time-patterns"] .dashboard-section__header').click();
+    const labels = (axis) => page.evaluate(a => Chart.getChart('chart-heatmap').scales[a].ticks.map(t => t.label).filter(Boolean), axis);
+    await expect.poll(() => labels('x')).toEqual(Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`));
+    const days = await labels('y');
+    expect(days.map(d => d.slice(0, 3))).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+  });
+
   test('renders demo data, opens Raw events as an accessible dialog, and works in both themes', async ({ page, request }, testInfo) => {
     await loginViaApi(page.request);
     const project = await createProject(page.request);
