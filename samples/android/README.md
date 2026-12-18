@@ -25,7 +25,7 @@ adb shell am start -n se.onemanstudio.mininumbers.sample.android/se.onemanstudio
 ```
 
 `10.0.2.2` is the emulator's name for your computer. The two extras are optional and are saved as the settings;
-without them, open the Settings tab, paste the key (Dashboard, Settings, Project, Tracking ID) and tap Save.
+without them, open the Settings tab, paste the key (Dashboard, Settings, Connect, Tracking ID) and tap Save.
 Debug builds allow plain HTTP to `localhost`, `127.0.0.1` and `10.0.2.2` only; use HTTPS for a real server.
 
 ## Licences

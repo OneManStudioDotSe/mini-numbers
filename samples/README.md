@@ -26,7 +26,7 @@ about a hundred lines with no third-party library.
 
 ## Try one
 
-1. Start Mini Numbers and create a project. Copy its key from Settings → Project → Tracking ID.
+1. Start Mini Numbers and create a project. Copy its key from Settings → Connect → Tracking ID.
 2. Build and start one of the apps (each folder's README has the commands).
 3. In the app, open Settings, enter your server's address and the key, and tap Save.
 4. Tap around, then look at the dashboard: Real-Time shows the visit, Content & Pages shows the screens.

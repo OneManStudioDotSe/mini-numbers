@@ -50,7 +50,8 @@ fun Route.adminProjectRoutes() {
                 mutableMapOf(
                     "id" to it[Projects.id].toString(),
                     "name" to it[Projects.name],
-                    "domain" to it[Projects.domain]
+                    "domain" to it[Projects.domain],
+                    "kind" to it[Projects.kind]
                 ).apply {
                     // SECURITY FIX: Hide API key from viewers
                     if (userRole == UserRole.ADMIN) {
@@ -89,6 +90,10 @@ fun Route.adminProjectRoutes() {
             ApiError.badRequest("Project name is required"))
         val newDomain = params["domain"] ?: return@post call.respond(HttpStatusCode.BadRequest,
             ApiError.badRequest("Project domain is required"))
+        val newKind = params["kind"] ?: PROJECT_KINDS.first()
+        if (newKind !in PROJECT_KINDS) {
+            return@post call.respond(HttpStatusCode.BadRequest, ApiError.badRequest("Project kind must be website or app"))
+        }
 
         // Always generate API key server-side for security
         val resolvedApiKey = UUID.randomUUID().toString().replace("-", "")
@@ -105,6 +110,7 @@ fun Route.adminProjectRoutes() {
                 it[id] = projectId
                 it[name] = newName
                 it[domain] = normalizedDomain
+                it[kind] = newKind
                 it[apiKey] = resolvedApiKey
             }
         }
@@ -129,10 +135,15 @@ fun Route.adminProjectRoutes() {
             return@post call.respond(HttpStatusCode.BadRequest,
                 ApiError.badRequest("Project name is required"))
         }
+        val newKind = updates["kind"]
+        if (newKind != null && newKind !in PROJECT_KINDS) {
+            return@post call.respond(HttpStatusCode.BadRequest, ApiError.badRequest("Project kind must be website or app"))
+        }
 
         transaction {
             Projects.update({ Projects.id eq uuid }) {
                 it[name] = newName
+                if (newKind != null) it[kind] = newKind
             }
         }
         call.respond(HttpStatusCode.OK, buildJsonObject { put("success", true) })

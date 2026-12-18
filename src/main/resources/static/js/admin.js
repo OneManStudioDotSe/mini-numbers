@@ -431,6 +431,7 @@ const Dashboard = {
           role="listitem"
           data-id="${project.id}"
           data-name="${Utils.escapeHtml(project.name)}"
+          data-kind="${Utils.escapeHtml(project.kind || 'website')}"
         >
           <div class="project-menu__info">
             <div class="project-menu__name">${Utils.escapeHtml(project.name)}</div>
@@ -578,11 +579,7 @@ const Dashboard = {
     const setKind = (kind) => {
       this._createKind = kind;
       const text = this.CREATE_KIND_TEXT[kind];
-      kindButtons.forEach(btn => {
-        const on = btn.dataset.kind === kind;
-        btn.classList.toggle('active', on);
-        btn.setAttribute('aria-pressed', String(on));
-      });
+      this.pressKind(kindButtons, kind);
       if (stepLabel) stepLabel.textContent = text.step;
       if (nameInput) nameInput.placeholder = text.name;
       document.getElementById('project-domain-label').textContent = text.label;
@@ -730,6 +727,7 @@ const Dashboard = {
         const created = await Utils.api.post('/admin/projects', {
           name,
           domain: domainResult.domain,
+          kind: this._createKind,
         });
         this._createProjectKey = created.apiKey;
         this._createProjectId = created.id;
@@ -787,10 +785,39 @@ const Dashboard = {
     return this.state.currentProjectName === 'Demo project';
   },
 
+  /** Mark one button of a Website / App switch (New project, Settings → Project) as chosen */
+  pressKind(buttons, kind) {
+    buttons.forEach(btn => {
+      const on = btn.dataset.kind === kind;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  },
+
+  /**
+   * Fit the page to a website or an app project. CSS hides [data-web-only] for an app; every [data-app-text] and
+   * [data-app-label] gets the app wording as its text or aria-label, and the website wording back from
+   * data-web-text / data-web-label.
+   */
+  applyProjectKind(kind) {
+    const app = kind === 'app';
+    this.state.currentProjectKind = app ? 'app' : 'website';
+    document.documentElement.dataset.projectKind = this.state.currentProjectKind;
+    document.querySelectorAll('[data-app-text]').forEach(el => {
+      el.dataset.webText ??= el.textContent;
+      el.textContent = app ? el.dataset.appText : el.dataset.webText;
+    });
+    document.querySelectorAll('[data-app-label]').forEach(el => {
+      el.dataset.webLabel ??= el.getAttribute('aria-label');
+      el.setAttribute('aria-label', app ? el.dataset.appLabel : el.dataset.webLabel);
+    });
+  },
+
   async selectProject(id, name) {
     this.state.currentProjectId = id;
     this.state.currentProjectName = name;
     try { localStorage.setItem('mini-numbers-last-project', id); } catch (e) { /* private mode: not remembered */ }
+    this.applyProjectKind([...document.querySelectorAll('.project-menu__item')].find(el => el.dataset.id === id)?.dataset.kind);
 
     // Sample data only goes into the demo project, never into a real site's numbers
     const generateDemoBtn = document.getElementById('generate-demo-btn');
@@ -2319,6 +2346,9 @@ const Dashboard = {
     const saveBtn = document.getElementById('save-settings');
     const cancelBtn = document.getElementById('cancel-settings');
     const copyProjectKeyBtn = document.getElementById('copy-project-api-key');
+    const kindButtons = modal.querySelectorAll('#setting-project-kind [data-kind]');
+    kindButtons.forEach(btn => btn.addEventListener('click', () => this.pressKind(kindButtons, btn.dataset.kind)));
+    const connectTab = () => (this.state.currentProjectKind === 'app' ? 'android' : 'website');
     const rotateProjectKeyBtn = document.getElementById('rotate-project-api-key');
 
     if (!modal || !openBtn) return;
@@ -2387,8 +2417,9 @@ const Dashboard = {
             document.getElementById('setting-project-name').value = currentProject.name;
             document.getElementById('setting-project-domain').value = currentProject.domain;
             document.getElementById('setting-project-api-key').textContent = currentProject.apiKey;
+            this.pressKind(kindButtons, currentProject.kind || 'website');
             ConnectGuide.render(document.getElementById('settings-connect'), {
-              key: currentProject.apiKey, idPrefix: 'settings-connect',
+              key: currentProject.apiKey, tab: connectTab(), idPrefix: 'settings-connect',
             });
           } else {
             setProjectTab(false);
@@ -2412,15 +2443,18 @@ const Dashboard = {
       };
       SettingsManager.save(settings);
 
-      // Save project name if changed
+      // Save the project's name and what it tracks, if either changed
       if (this.state.currentProjectId) {
         const newName = document.getElementById('setting-project-name')?.value.trim();
-        if (newName && newName !== this.state.currentProjectName) {
+        const newKind = modal.querySelector('#setting-project-kind [aria-pressed="true"]')?.dataset.kind;
+        const kindChanged = newKind !== undefined && newKind !== this.state.currentProjectKind;
+        if (newName && (newName !== this.state.currentProjectName || kindChanged)) {
           try {
-            // Update project name via API
             await Utils.api.post(`/admin/projects/${this.state.currentProjectId}`, {
-              name: newName
+              name: newName,
+              kind: newKind,
             });
+            if (kindChanged) this.applyProjectKind(newKind);
 
             // Update the title display
             this.state.currentProjectName = newName;
@@ -2431,8 +2465,8 @@ const Dashboard = {
             Utils.cache.clear('/admin/projects');
             await this.loadProjects();
           } catch (error) {
-            console.error('Failed to update project name:', error);
-            Utils.toast.error('Failed to update project name');
+            console.error('Failed to update project:', error);
+            Utils.toast.error('Failed to update project');
             return;
           }
         }
@@ -2530,7 +2564,7 @@ const Dashboard = {
           if (!result?.apiKey) throw new Error('No API key in response');
           document.getElementById('setting-project-api-key').textContent = result.apiKey;
           ConnectGuide.render(document.getElementById('settings-connect'), {
-            key: result.apiKey, idPrefix: 'settings-connect',
+            key: result.apiKey, tab: connectTab(), idPrefix: 'settings-connect',
           });
           Utils.cache.clear('/admin/projects');
           await this.loadProjects();

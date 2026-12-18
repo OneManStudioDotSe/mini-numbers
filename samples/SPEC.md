@@ -100,7 +100,7 @@ Prices are shown as `€12.00`, `€8.50`, `$24.00`. Two currencies on purpose: 
 - Title "Settings", subtitle "Where the events go."
 - Card "Server": field "Server address" and field "Project key" (monospace), then a primary button "Save". Saving
   stores both exactly as typed on the device, calls `configure` (which trims them) and closes the keyboard. Under the button, muted text: "Find the key in the dashboard
-  under Settings → Project → Tracking ID."
+  under Settings → Connect → Tracking ID."
 - Card "Privacy": toggle row "Don't track me" with the text "While this is on, the app sends nothing." The choice
   is stored on the device, like the two settings, so it survives a restart.
 - Card "Session": the full session id (monospace, muted) and a ghost button "Start a new session"

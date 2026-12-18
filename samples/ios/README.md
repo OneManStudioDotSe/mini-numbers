@@ -8,7 +8,7 @@ The screens, texts and tracking contract are described in [`../SPEC.md`](../SPEC
 ## Run it
 
 1. Open `CornerShop.xcodeproj` in Xcode and run the `CornerShop` scheme on a simulator.
-2. Open the Settings tab, paste your project key (dashboard: Settings, Project, Tracking ID), and press Save.
+2. Open the Settings tab, paste your project key (dashboard: Settings, Connect, Tracking ID), and press Save.
    The server address defaults to `http://localhost:8092`.
 
 From the command line:

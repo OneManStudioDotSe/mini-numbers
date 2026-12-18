@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Upgrading**
+
+- The projects table gains a `kind` column the first time the new version starts. It is added on its own, and every
+  existing project becomes a website. Nothing to do.
+
 ### Added
 
 - The dashboard opens on the project you looked at last in this browser, in place of an empty page. A project that
@@ -16,9 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Flutter: the file to copy from the sample apps and three lines with your server's address and key filled in.
 - **Settings → Connect** shows the tracking code again, for a website and for each app platform. Before, it was shown
   only once, when the project was created.
+- **App projects.** A project created as an app, or switched to one in Settings → Project, gets a dashboard that says
+  screens (Total screen views, Top screens, First and Last screens), titles the Browsers card **App versions**, and
+  leaves out what an app never sends: Traffic Sources, AI assistant referrals, scroll depth, file downloads and
+  embeddable widgets.
 
 ### Changed
 
+- **Tracking ID** and **Rotate key** moved from Settings → Project to Settings → Connect, next to the tracking code.
 - "What happens next" and the New project dialog say "website or app" in place of "website".
 - Long lines in the tracking code wrap at spaces, and break inside a key or address only when they must.
 - Traffic from an app shows the app's name and version in the Browsers card ("CornerShop 2.3"), taken from the start

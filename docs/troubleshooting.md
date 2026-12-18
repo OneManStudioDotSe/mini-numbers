@@ -13,8 +13,8 @@ nav_order: 8
 1. Open your website, then the browser's developer tools → **Network**, and look for a request to
    `…/collect`. It should return **202**.
 2. No request at all? Check that the snippet is on the page you opened and that `data-project-key` matches the
-   tracking ID in **Settings → Project**. Ad blockers can block analytics scripts — try with extensions turned off.
-3. Request fails with **404 "Invalid API key"**: the key is wrong or was rotated. Copy it again from **Settings → Project**.
+   tracking ID in **Settings → Connect**. Ad blockers can block analytics scripts — try with extensions turned off.
+3. Request fails with **404 "Invalid API key"**: the key is wrong or was rotated. Copy it again from **Settings → Connect**.
 4. Request fails with **429**: you hit a rate limit, see below.
 
 ## Every visitor counts as one, or countries are missing

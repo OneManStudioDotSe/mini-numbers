@@ -8,9 +8,9 @@
 const ConnectGuide = {
   SAMPLES_URL: 'https://github.com/OneManStudioDotSe/mini-numbers/blob/main/samples/',
 
+  // The copied file's comments explain the rest (purchases, refunds, outbound links, the heartbeat), so the guide
+  // stays short enough for Settings → Connect to fit without scrolling.
   platforms(origin, key) {
-    const appAfter = 'Call <code>screen</code> when a screen appears and <code>event</code> when something happens. '
-      + "The file's comments cover purchases, refunds, outbound links and the heartbeat that keeps a visit live.";
     return [
       {
         id: 'website', label: 'Website', icon: 'ri-global-line',
@@ -20,26 +20,23 @@ const ConnectGuide = {
       {
         id: 'android', label: 'Android', icon: 'ri-android-line',
         file: 'android/app/src/main/java/se/onemanstudio/mininumbers/sample/MiniNumbers.kt',
-        intro: "Copy {file} from the sample app into your app and change its first line to your package. Then:",
+        intro: 'Copy {file} from the sample app and change its package line. Then:',
         code: `MiniNumbers.configure("${origin}", "${key}")\nMiniNumbers.screen("/home")\n`
           + 'MiniNumbers.event("signup", mapOf("plan" to "free"))',
-        after: appAfter,
       },
       {
         id: 'ios', label: 'iOS', icon: 'ri-apple-line',
         file: 'ios/CornerShop/MiniNumbers.swift',
-        intro: 'Copy {file} from the sample app into your app. Then:',
+        intro: 'Copy {file} from the sample app into your project. Then:',
         code: `MiniNumbers.shared.configure(baseUrl: "${origin}", projectKey: "${key}")\n`
           + 'MiniNumbers.shared.screen("/home")\nMiniNumbers.shared.event("signup", properties: ["plan": "free"])',
-        after: appAfter,
       },
       {
         id: 'flutter', label: 'Flutter', icon: 'ri-flutter-line',
         file: 'flutter/lib/mini_numbers.dart',
-        intro: 'Copy {file} from the sample app into your <code>lib</code> folder. Then:',
+        intro: 'Copy {file} from the sample app into <code>lib/</code>. Then:',
         code: `tracker.configure('${origin}', '${key}');\ntracker.screen('/home');\n`
           + "tracker.event('signup', {'plan': 'free'});",
-        after: appAfter,
       },
     ];
   },
@@ -73,7 +70,6 @@ const ConnectGuide = {
               <button type="button" class="btn btn-ghost btn-icon snippet-copy" data-connect-copy="${p.id}"
                       title="Copy" aria-label="Copy the ${p.label} code"><i class="ri-file-copy-line"></i></button>
             </div>
-            ${p.after ? `<p class="text-muted text-sm mt-sm">${p.after}</p>` : ''}
           </div>`).join('')}
       </div>`;
 

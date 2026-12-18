@@ -21,7 +21,7 @@ struct SettingsView: View {
                         tracker.configure(baseUrl: serverUrl, projectKey: projectKey)
                         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                     }
-                    Text("Find the key in the dashboard under Settings → Project → Tracking ID.")
+                    Text("Find the key in the dashboard under Settings → Connect → Tracking ID.")
                         .font(Theme.Typography.small).foregroundStyle(Theme.textMuted)
                 }
             }

@@ -53,6 +53,7 @@ test.describe('dashboard', () => {
     await expect(page.locator('.project-menu__item', { hasText: project.name })).toHaveCount(0);
 
     await page.click('#open-settings-btn');
+    await page.click('#settings-tab-code'); // the key lives on the Connect tab
     page.once('dialog', dialog => dialog.accept());
     await page.click('#rotate-project-api-key');
     await expect(page.locator('.toast').last()).toContainText('API key rotated');
@@ -103,19 +104,75 @@ test.describe('dashboard', () => {
 
     const projects = await (await page.request.get('/admin/projects')).json();
     expect(projects.find(p => p.name === name).domain, 'no bundle ID given, none stored').toBe('');
+    expect(projects.find(p => p.name === name).kind, 'the choice in step 1 is stored').toBe('app');
     await page.click('#confirm-create-project');
+    await expect(page.locator('.stat-card small').first()).toHaveText('Total screen views');
 
-    // Settings shows the same code again on its own tab, starting with the website line
+    // Settings shows the key and the same code again on its own tab, opened on Android for an app
     await page.click('#open-settings-btn');
     await page.click('#settings-tab-code');
     await expect(page.locator('#save-settings')).toBeHidden(); // nothing to save there
-    await expect(page.locator('#settings-connect-code-website')).toBeVisible();
-    await expect(page.locator('#settings-connect-code-website')).toContainText(key);
+    await expect(page.locator('#setting-project-api-key')).toHaveText(key);
+    await expect(page.locator('#settings-connect-code-android')).toBeVisible();
+    await expect(page.locator('#settings-connect-code-android')).toContainText(key);
     await page.click('#settings-connect-tab-flutter');
     await expect(page.locator('#settings-connect-code-flutter')).toContainText(`tracker.configure('${origin}', '${key}');`);
     // The open inner tab hides with its outer one
     await page.click('#settings-tab-preferences');
     await expect(page.locator('#settings-connect-code-flutter')).toBeHidden();
+  });
+
+  test('an app project\'s dashboard says screens and hides what only a website sends; Settings switches it back', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const stamp = Date.now();
+    const site = await createProject(page.request, `Site ${stamp}`);
+    expect((await page.request.post('/admin/projects', { data: { name: `App ${stamp}`, domain: 'com.example.shop', kind: 'app' } })).status()).toBe(201);
+    const app = (await (await page.request.get('/admin/projects')).json()).find(p => p.name === `App ${stamp}`);
+    await page.goto('/admin-panel');
+
+    const firstStat = page.locator('.stat-card small').first();
+    const traffic = page.locator('[data-section="traffic"]');
+    const aiCard = page.locator('.stat-card[aria-label="AI assistant referrals"]');
+    const browsersTitle = page.locator('.chart-card__title', { has: page.locator('i.ri-global-line') }).first();
+    const expectApp = async () => {
+      await expect(firstStat).toHaveText('Total screen views');
+      await expect(page.locator('.stat-card').first()).toHaveAttribute('aria-label', 'Total screen views');
+      await expect(traffic).toBeHidden();
+      await expect(aiCard).toBeHidden();
+      await expect(page.locator('[data-section="content"] h2')).toHaveText('Screens');
+      await expect(browsersTitle).toHaveText('App versions');
+    };
+    const expectWebsite = async () => {
+      await expect(firstStat).toHaveText('Total page views');
+      await expect(traffic).toBeVisible();
+      await expect(aiCard).toBeVisible();
+      await expect(page.locator('[data-section="content"] h2')).toHaveText('Content & Pages');
+      await expect(browsersTitle).toHaveText('Browsers');
+    };
+
+    await page.locator('.project-menu__item', { hasText: app.name }).click();
+    await expectApp();
+    await page.locator('.project-menu__item', { hasText: site.name }).click();
+    await expectWebsite();
+    await page.locator('.project-menu__item', { hasText: app.name }).click();
+    await expectApp();
+
+    // Settings knows it is an app: the switch, the field's name, no widgets, and Connect opens on Android
+    await page.click('#open-settings-btn');
+    await expect(page.locator('#setting-project-kind [data-kind="app"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('label', { has: page.locator('~ #setting-project-domain') })).toHaveText('Bundle ID (read-only)');
+    await expect(page.locator('#setting-project-widgets')).toBeHidden();
+    await page.click('#settings-tab-code');
+    await expect(page.locator('#settings-connect-tab-android')).toHaveAttribute('aria-selected', 'true');
+
+    // Switching it to a website changes the dashboard at once, and is stored
+    await page.click('#settings-tab-project');
+    await page.click('#setting-project-kind [data-kind="website"]');
+    await page.click('#save-settings');
+    await expectWebsite();
+    const stored = (await (await page.request.get('/admin/projects')).json()).find(p => p.id === app.id);
+    expect(stored.kind).toBe('website');
   });
 
   test('settings are tabs, and no tab needs scrolling', async ({ page }) => {

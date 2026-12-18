@@ -325,6 +325,11 @@
   visibility: visible;
 }
 
+/* An app project (admin.js applyProjectKind): what only a website sends is not shown */
+[data-project-kind="app"] [data-web-only] {
+  display: none !important;
+}
+
 /* Tabs inside a tab (Settings → Connect): the open inner panel hides with its outer one */
 .tab-panel .tab-panel.active {
   visibility: inherit;

@@ -194,6 +194,7 @@ mini-numbers/
 ```kotlin
 id: UUID (PK), name: String(100), domain: String(255) - a website's domain, or an app's bundle ID (may be empty),
 apiKey: String(64, unique),
+kind: String(10) (default "website") - "website" or "app" (PROJECT_KINDS); changes only what the dashboard shows,
 widgetsEnabled: Boolean (default false) - whether /widget/* answers for this project's key
 ```
 
@@ -380,7 +381,8 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 
 ### Projects
 
-- `GET /admin/projects` (paginated), `POST /admin/projects` (201 with `{id, apiKey}`), `POST /admin/projects/{id}` (update),
+- `GET /admin/projects` (paginated; each with `kind`), `POST /admin/projects` (201 with `{id, apiKey}`; optional `kind`,
+  `website` by default), `POST /admin/projects/{id}` (update: `name`, optional `kind`; another kind is a 400),
   `DELETE /admin/projects/{id}` (cascades events/goals/funnels/segments/webhooks/email-reports)
 - `POST /admin/projects/{id}/rotate-api-key`
 - `GET|PUT /admin/projects/{id}/widgets` — `{enabled}`; whether the project's public key may read `/widget/*` (widgets lab; PUT is admin-only). Off by default, and `/widget/*` answers 404 while it is off
@@ -621,10 +623,21 @@ opens the new-project dialog. Closing it either way sets `mini-numbers-onboardin
 `static/js/connect.js` `ConnectGuide.render(container, {key, tab, idPrefix})` draws four tabs: Website (the script
 line) and Android, iOS and Flutter (the file to copy from `samples/`, linked on GitHub, and three calls filled in with
 `location.origin` and the key). Step 2 of the New project dialog (`#create-connect`, opened on Website or Android
-after the **Website / App** choice in step 1) and Settings → Connect (`#settings-connect`, admins only, drawn again
-after a key rotation) both use it. The choice in step 1 is not stored: it changes the wording and the check on the
-domain field (`validateDomain` or `validateAppId`, which accepts an empty value). Tabs inside a tab panel rely on
-`.tab-panel .tab-panel.active { visibility: inherit }` to hide with their outer panel.
+after the **Website / App** choice in step 1) and Settings → Connect (`#settings-connect`, under the Tracking ID and
+Rotate key, admins only, drawn again after a key rotation, opened on Android for an app) both use it. The choice in
+step 1 is stored as the project's `kind`, and changes the wording and the check on the domain field (`validateDomain`
+or `validateAppId`, which accepts an empty value). Tabs inside a tab panel rely on
+`.tab-panel .tab-panel.active { visibility: inherit }` to hide with their outer panel. Every Settings tab must fit
+1280×720 without scrolling (`dashboard.spec.js`), which is why the guide has no notes under the code.
+
+### App projects
+
+A project's `kind` (`website` or `app`) changes only the dashboard, never collection. `selectProject()` reads it from
+the project menu item (`data-kind`) and calls `applyProjectKind()`, which sets `data-project-kind` on `<html>` and swaps
+the wording of every `[data-app-text]` (text) and `[data-app-label]` (aria-label); the website wording is kept in
+`data-web-text` / `data-web-label`. CSS hides `[data-web-only]` for an app: the Traffic Sources section, the AI
+assistant referrals card, Scroll depth, File downloads and Settings → Embeddable widgets. The grids use `auto-fit`, so
+the cards left in a row widen. Settings → Project has the Website / App switch, saved with the name.
 
 ### Last project
 

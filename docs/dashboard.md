@@ -28,6 +28,11 @@ The page is split into eight sections. Each can be collapsed.
 | **Real-Time** | Visitors on the site in the last five minutes, as they arrive |
 | **Conversions** | Conversion goals, funnels and visitor segments |
 
+For an **app** project the same dashboard speaks of screens: Total screen views, Top screens, First and Last screens,
+and **App versions** where a website has Browsers (the name and version at the start of the app's User-Agent). Traffic
+Sources, AI assistant referrals, scroll depth and file downloads are left out, because an app never sends them.
+Choose Website or App when you create the project, or change it later in Settings → Project.
+
 ## Goals, funnels and segments
 
 In **Conversions**, each card has a **Manage** button:
@@ -48,13 +53,14 @@ In **Conversions**, each card has a **Manage** button:
 
 **Settings** (the round gear button in the header) has five tabs:
 
-- **Project** — name, domain, the **Tracking ID** (the project key in your snippet) and **Rotate key** to issue a
-  new one; the old key stops working. With the widgets [lab](configuration#labs) on, **Embeddable widgets** lets
+- **Project** — name, domain (or an app's bundle ID), and whether the project tracks a **Website** or an **App** (see
+  above). With the widgets [lab](configuration#labs) on, a website also has **Embeddable widgets**, which lets
   your pages show this project's numbers (see [Widgets](developers#widgets)); it is off until you switch it on.
   With the webhooks or email reports [labs](configuration#labs) on, **Manage webhooks** (Mini Numbers calls your URL
   when a goal converts or traffic spikes; each call is signed so you can verify it) and **Manage email reports**
   (daily, weekly or monthly summaries; needs the [SMTP settings](configuration#email-reports)) are here too.
-- **Connect** — the tracking code again: the line for a website, and for Android, iOS and Flutter the file to copy
+- **Connect** — the **Tracking ID** (the project key) with **Rotate key** to issue a new one (the old key stops
+  working), and the tracking code again: the line for a website, and for Android, iOS and Flutter the file to copy
   from the sample apps and three lines with this server's address and the project's key filled in.
 - **Preferences** — 12/24-hour time, date format and heatmap colours.
 - **Export** — tick what to include (views, pages, referrers, campaigns, technology, locations, events,

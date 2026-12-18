@@ -19,7 +19,7 @@ Placeholders: `stats.example.com` is your analytics domain, `$KEY` the key of th
       three project keys that were in the old `stats.db`; update the snippet on the sites that use them). A fresh
       server with a new `.env` is not affected. The admin password: Settings → Account → Change password, or on the
       server `docker compose exec mini-numbers java -jar /app/app.jar reset-password admin` (editing `ADMIN_PASSWORD`
-      in `.env` does nothing once the admin exists). Rotate a project key with Settings → Project → Rotate key.
+      in `.env` does nothing once the admin exists). Rotate a project key with Settings → Connect → Rotate key.
 - [ ] **GeoLite2 refreshed** if `src/main/resources/geo/geolite2-city.mmdb` is more than a few months old (it is from
       2026-11-10): download GeoLite2-City from your MaxMind account, replace the file, and update the date in
       `docs/configuration.md` and `_docs/ARCHITECTURE.md`.
@@ -69,7 +69,7 @@ Placeholders: `stats.example.com` is your analytics domain, `$KEY` the key of th
 
 - [ ] `https://stats.example.com` opens the login page with a valid certificate (on the setup-screen route: the setup
       screen, then the login page). Sign in.
-- [ ] Create a project **Smoke test** (domain `smoke.invalid`), copy its key from Settings → Project → Tracking ID. It only
+- [ ] Create a project **Smoke test** (domain `smoke.invalid`), copy its key from Settings → Connect → Tracking ID. It only
       ever receives the smoke test's page views, so your real numbers stay clean.
 - [ ] Create the project for your real site.
 

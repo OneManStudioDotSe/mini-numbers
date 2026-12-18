@@ -139,7 +139,7 @@
                         <i class="ri-dashboard-line"></i>
                         <div>
                             <h2>Overview</h2>
-                            <p>High-level performance snapshot — page views, visitors, sessions, bounce rate, and trends for the selected time range compared to the previous period.</p>
+                            <p data-app-text="High-level performance snapshot — screen views, visitors, sessions, bounce rate, and trends for the selected time range compared to the previous period.">High-level performance snapshot — page views, visitors, sessions, bounce rate, and trends for the selected time range compared to the previous period.</p>
                         </div>
                     </div>
                     <i class="ri-arrow-down-s-line dashboard-section__chevron"></i>
@@ -147,10 +147,10 @@
                 <div class="dashboard-section__content" id="section-overview-content">
                     <!-- Primary Stat Cards -->
                     <div class="grid grid-cols-4" role="region" aria-label="Key metrics">
-                        <div class="card stat-card" role="status" aria-label="Total page views">
+                        <div class="card stat-card" role="status" aria-label="Total page views" data-app-label="Total screen views">
                             <div class="stat-card__header">
                                 <div class="stat-card__icon" aria-hidden="true"><i class="ri-eye-line"></i></div>
-                                <small>Total page views</small>
+                                <small data-app-text="Total screen views">Total page views</small>
                             </div>
                             <div class="stat-card__value" id="total-views"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
                             <canvas id="sparkline-views" class="stat-card__sparkline"></canvas>
@@ -206,7 +206,7 @@
                             <div class="stat-card__comparison" id="conversion-rate-comparison">Loading...</div>
                         </div>
 
-                        <div class="card stat-card" role="status" aria-label="AI assistant referrals">
+                        <div class="card stat-card" role="status" aria-label="AI assistant referrals" data-web-only>
                             <div class="stat-card__header">
                                 <div class="stat-card__icon" aria-hidden="true"><i class="ri-robot-2-line"></i></div>
                                 <small>AI assistant referrals</small>
@@ -239,8 +239,8 @@
                     <div class="dashboard-section__title">
                         <i class="ri-file-text-line"></i>
                         <div>
-                            <h2>Content & Pages</h2>
-                            <p>Which pages attract the most traffic, where visitors enter and leave your site, how far they scroll, and which outbound links and downloads they click.</p>
+                            <h2 data-app-text="Screens">Content & Pages</h2>
+                            <p data-app-text="Which screens people open most, where their visits start and end, and which outbound links they open.">Which pages attract the most traffic, where visitors enter and leave your site, how far they scroll, and which outbound links and downloads they click.</p>
                         </div>
                     </div>
                     <i class="ri-arrow-down-s-line dashboard-section__chevron"></i>
@@ -250,7 +250,7 @@
                     <div class="card chart-card">
                         <div class="chart-card__header">
                             <h3 class="chart-card__title">
-                                <i class="ri-file-text-line"></i> Top pages
+                                <i class="ri-file-text-line"></i> <span data-app-text="Top screens">Top pages</span>
                             </h3>
                         </div>
                         <div class="chart-card__container chart-card__container--short">
@@ -263,7 +263,7 @@
                         <div class="card chart-card">
                             <div class="chart-card__header">
                                 <h3 class="chart-card__title">
-                                    <i class="ri-login-box-line"></i> Entry pages
+                                    <i class="ri-login-box-line"></i> <span data-app-text="First screens">Entry pages</span>
                                 </h3>
                             </div>
                             <div class="chart-card__container chart-card__container--short">
@@ -273,7 +273,7 @@
                         <div class="card chart-card">
                             <div class="chart-card__header">
                                 <h3 class="chart-card__title">
-                                    <i class="ri-logout-box-line"></i> Exit pages
+                                    <i class="ri-logout-box-line"></i> <span data-app-text="Last screens">Exit pages</span>
                                 </h3>
                             </div>
                             <div class="chart-card__container chart-card__container--short">
@@ -283,7 +283,7 @@
                     </div>
 
                     <!-- Scroll Depth -->
-                    <div class="card chart-card mt-lg" id="scroll-depth-section" style="display: none;">
+                    <div class="card chart-card mt-lg" id="scroll-depth-section" style="display: none;" data-web-only>
                         <div class="chart-card__header">
                             <h3 class="chart-card__title">
                                 <i class="ri-arrow-down-double-line"></i> Scroll depth
@@ -306,7 +306,7 @@
                                 <canvas id="chart-outbound-links"></canvas>
                             </div>
                         </div>
-                        <div class="card chart-card">
+                        <div class="card chart-card" data-web-only>
                             <div class="chart-card__header">
                                 <h3 class="chart-card__title">
                                     <i class="ri-download-2-line"></i> File downloads
@@ -323,7 +323,7 @@
             <!-- ============================================
                  SECTION 3: TRAFFIC SOURCES
                  ============================================ -->
-            <section class="dashboard-section" data-section="traffic" data-expanded="false">
+            <section class="dashboard-section" data-section="traffic" data-expanded="false" data-web-only>
                 <button class="dashboard-section__header" aria-expanded="false" aria-controls="section-traffic-content">
                     <div class="dashboard-section__title">
                         <i class="ri-route-line"></i>
@@ -399,7 +399,7 @@
                         <i class="ri-group-line"></i>
                         <div>
                             <h2>Audience & Technology</h2>
-                            <p>Geographic distribution of your visitors with country and city drill-down, plus browser, operating system, and device type breakdowns.</p>
+                            <p data-app-text="Geographic distribution of your visitors with country and city drill-down, plus app version, operating system, and device type breakdowns.">Geographic distribution of your visitors with country and city drill-down, plus browser, operating system, and device type breakdowns.</p>
                         </div>
                     </div>
                     <i class="ri-arrow-down-s-line dashboard-section__chevron"></i>
@@ -451,7 +451,7 @@
                         <div class="card chart-card">
                             <div class="chart-card__header">
                                 <h3 class="chart-card__title">
-                                    <i class="ri-global-line"></i> Browsers
+                                    <i class="ri-global-line"></i> <span data-app-text="App versions">Browsers</span>
                                 </h3>
                                 <div class="chart-card__actions">
                                     <div class="view-toggle" data-chart="browsers">
@@ -624,7 +624,7 @@
                         <i class="ri-flashlight-line"></i>
                         <div>
                             <h2>Events<span data-lab="revenue"> &amp; Revenue</span></h2>
-                            <p>Custom events tracked via MiniNumbers.track()<span data-lab="revenue">, revenue totals, average order value, and which referrers and campaigns generate actual income</span>.</p>
+                            <p><span data-app-text="Custom events sent with MiniNumbers.event()">Custom events tracked via MiniNumbers.track()</span><span data-lab="revenue">, revenue totals, average order value, and which referrers and campaigns generate actual income</span>.</p>
                         </div>
                     </div>
                     <i class="ri-arrow-down-s-line dashboard-section__chevron"></i>
@@ -1056,7 +1056,7 @@ MiniNumbers.track("donation", {
                 </div>
 
                 <div class="tab-panels">
-                <!-- Project: name, tracking ID, widgets, automations -->
+                <!-- Project: name, domain, website or app, widgets, automations -->
                 <div class="tab-panel active" role="tabpanel" id="settings-panel-project" data-settings-panel="project" aria-labelledby="settings-tab-project">
                     <div class="grid-2-cols">
                         <div class="form-group">
@@ -1065,25 +1065,24 @@ MiniNumbers.track("donation", {
                         </div>
 
                         <div class="form-group">
-                            <label>Domain or bundle ID (read-only)</label>
+                            <label data-app-text="Bundle ID (read-only)">Domain (read-only)</label>
                             <input type="text" id="setting-project-domain" class="input input--readonly" readonly />
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label>Tracking ID</label>
-                        <div class="api-key-display">
-                            <code id="setting-project-api-key">...</code>
-                            <button class="btn btn-ghost btn-icon" id="copy-project-api-key" title="Copy to clipboard">
-                                <i class="ri-file-copy-line"></i>
+                    <div class="form-group" data-admin-only>
+                        <label>Tracks</label>
+                        <div class="tabs" role="group" aria-label="What this project tracks" id="setting-project-kind">
+                            <button type="button" class="tabs__btn" data-kind="website" aria-pressed="true">
+                                <i class="ri-global-line"></i> Website
                             </button>
-                            <button class="btn btn-ghost btn-sm" id="rotate-project-api-key" data-admin-only title="Generate a new API key (old key stops working immediately)">
-                                <i class="ri-refresh-line"></i> Rotate key
+                            <button type="button" class="tabs__btn" data-kind="app" aria-pressed="false">
+                                <i class="ri-smartphone-line"></i> App
                             </button>
                         </div>
                     </div>
 
-                    <div class="form-group" data-lab="widgets" data-admin-only>
+                    <div class="form-group" data-lab="widgets" data-admin-only data-web-only>
                         <label for="setting-project-widgets">Embeddable widgets</label>
                         <div class="flex items-center gap-sm">
                             <label class="toggle-switch shrink-0">
@@ -1109,9 +1108,21 @@ MiniNumbers.track("donation", {
                     </div>
                 </div>
 
-                <!-- Connect: the tracking code for a website or an app (connect.js) -->
+                <!-- Connect: the project's key, and the tracking code for a website or an app (connect.js) -->
                 <div class="tab-panel" role="tabpanel" id="settings-panel-code" data-settings-panel="code" aria-labelledby="settings-tab-code" data-admin-only>
-                    <p class="text-secondary text-sm mb-md">How to send this project data from a website or an app.</p>
+                    <div class="form-group">
+                        <label>Tracking ID</label>
+                        <div class="api-key-display">
+                            <code id="setting-project-api-key">...</code>
+                            <button class="btn btn-ghost btn-icon" id="copy-project-api-key" title="Copy to clipboard">
+                                <i class="ri-file-copy-line"></i>
+                            </button>
+                            <button class="btn btn-ghost btn-sm" id="rotate-project-api-key" data-admin-only title="Generate a new API key (old key stops working immediately)">
+                                <i class="ri-refresh-line"></i> Rotate key
+                            </button>
+                        </div>
+                    </div>
+
                     <div id="settings-connect"></div>
                 </div>
 

@@ -469,7 +469,8 @@ paths:
               required: [name, domain]
               properties:
                 name: { type: string }
-                domain: { type: string }
+                domain: { type: string, description: "A website's domain, or an app's bundle ID; may be empty" }
+                kind: { type: string, enum: [website, app], default: website }
       responses:
         '201':
           description: Created; the body carries the new project's id and API key
@@ -485,7 +486,7 @@ paths:
 
   /admin/projects/{id}:
     post:
-      summary: Rename project
+      summary: Rename project, or change what it tracks
       tags: [Projects]
       parameters:
         - name: id
@@ -500,9 +501,10 @@ paths:
               required: [name]
               properties:
                 name: { type: string }
+                kind: { type: string, enum: [website, app], description: Left out to keep the current one }
       responses:
         '200': { description: Updated }
-        '400': { description: Name is missing or blank }
+        '400': { description: Name is missing or blank, or kind is not website or app }
     delete:
       summary: Delete project and all data
       tags: [Projects]
@@ -1582,6 +1584,7 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         domain: { type: string }
+        kind: { type: string, enum: [website, app] }
         apiKey: { type: string }
 
     ProjectStats:
