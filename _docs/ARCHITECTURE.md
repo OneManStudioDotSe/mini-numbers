@@ -143,7 +143,7 @@ mini-numbers/
 │   ├── services/
 │   │   ├── EmailService.kt               # SMTP sending (Jakarta Mail)
 │   │   ├── GeoLocationService.kt         # GeoIP lookup (with Caffeine cache)
-│   │   ├── UserAgentParser.kt            # Browser/OS/device detection; an app's "Name/1.2" token becomes its browser
+│   │   ├── UserAgentParser.kt            # Browser/OS/device detection; an app's "Name/1.2" token becomes its browser, with the platform
 │   │   ├── TrafficSpikeDetector.kt       # Rolling traffic-spike rule (injectable clock)
 │   │   ├── WebhookAddress.kt             # Refuses link-local webhook addresses
 │   │   ├── WebhookService.kt             # HMAC signing + delivery
@@ -205,7 +205,7 @@ id: Long (auto-increment), projectId: UUID (FK), visitorHash: String(64), sessio
 eventType: String(20) - "pageview" | "heartbeat" | "custom" | "scroll" | "outbound" | "download"
 eventName: String?(100), path: String(512), referrer: String?(512)
 country: String?(100), region: String?(100), city: String?(100), latitude/longitude: Double? (STANDARD only)
-browser: String?(50) - "Chrome 120", or an app's "CornerShop 2.3" (UserAgentParser), os: String?(50), device: String?(50)
+browser: String?(50) - "Chrome 120", or an app's "CornerShop 2.3 · iOS" (UserAgentParser), os: String?(50), device: String?(50)
 utmSource/utmMedium/utmCampaign/utmTerm/utmContent: String?
 scrollDepth: Int?, targetUrl: String?(1024), properties: String?(2048) (JSON, custom event payload)
 duration: Int (seconds), timestamp: DateTime
@@ -636,8 +636,16 @@ A project's `kind` (`website` or `app`) changes only the dashboard, never collec
 the project menu item (`data-kind`) and calls `applyProjectKind()`, which sets `data-project-kind` on `<html>` and swaps
 the wording of every `[data-app-text]` (text) and `[data-app-label]` (aria-label); the website wording is kept in
 `data-web-text` / `data-web-label`. CSS hides `[data-web-only]` for an app: the Traffic Sources section, the AI
-assistant referrals card, Scroll depth, File downloads and Settings → Embeddable widgets. The grids use `auto-fit`, so
-the cards left in a row widen. Settings → Project has the Website / App switch, saved with the name.
+assistant referrals card, Scroll depth, File downloads, Revenue attribution, the Referrer / UTM / revenue export
+sections and Settings → Embeddable widgets. The grids use `auto-fit`, so the cards left in a row widen. Options can't be
+hidden by CSS in every browser, so `applyKindToOptions(root)` also disables `option[data-web-only]` (Filter by and the
+segment builder's Referrer) and swaps `option[data-app-text]`; the segment builder calls it on each row it adds, and
+Export skips a website-only section an app still has ticked. Settings → Project has the Website / App switch, saved
+with the name.
+
+One app on Android and iOS uses one project and one tracking ID: collection never looks at the origin, the OS card
+splits the platforms, and the browser label carries the platform (`"CornerShop 2.3 · Android"`), since each store
+ships a version on its own schedule. The label is shortened in the name so that it fits the 50-character column.
 
 ### Last project
 

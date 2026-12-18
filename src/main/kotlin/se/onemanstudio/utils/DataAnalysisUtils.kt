@@ -182,10 +182,12 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
             .withDistinct()
             .count()
 
+        // COUNT(col) skips empty values, so the empty group would always read 0 ("Unknown · 0"): it is left out
         fun getBreakdown(col: Column<*>): List<StatEntry> {
             val countCol = col.count()
             return pageViews.copy()
                 .adjustSelect { this.select(col, countCol) }
+                .andWhere { col.isNotNull() }
                 .groupBy(col)
                 .orderBy(countCol, SortOrder.DESC)
                 .limit(10)

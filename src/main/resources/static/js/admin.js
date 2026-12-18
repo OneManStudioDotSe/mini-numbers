@@ -811,6 +811,29 @@ const Dashboard = {
       el.dataset.webLabel ??= el.getAttribute('aria-label');
       el.setAttribute('aria-label', app ? el.dataset.appLabel : el.dataset.webLabel);
     });
+    this.applyKindToOptions(document);
+    // A filter by something an app never sends (the referrer) no longer applies
+    const filter = document.getElementById('filter-dimension');
+    if (filter?.selectedOptions[0]?.disabled) {
+      filter.value = '';
+      filter.dispatchEvent(new Event('change'));
+    }
+  },
+
+  /**
+   * Swap the text of options built after the project was chosen (the segment builder's fields), and take the
+   * website-only ones out of an app's lists: CSS alone cannot hide an option in every browser, so they are disabled.
+   */
+  applyKindToOptions(root) {
+    const app = this.state.currentProjectKind === 'app';
+    root.querySelectorAll('option[data-app-text]').forEach(el => {
+      el.dataset.webText ??= el.textContent;
+      el.textContent = app ? el.dataset.appText : el.dataset.webText;
+    });
+    root.querySelectorAll('option[data-web-only]').forEach(el => {
+      el.disabled = app;
+      el.hidden = app;
+    });
   },
 
   async selectProject(id, name) {
@@ -1826,7 +1849,9 @@ const Dashboard = {
 
     // Check which sections are selected (checkboxes use class + value)
     const checkedValues = new Set(
-      Array.from(document.querySelectorAll('.export-section-cb:checked')).map(cb => cb.value)
+      Array.from(document.querySelectorAll('.export-section-cb:checked'))
+        .filter(cb => !(this.state.currentProjectKind === 'app' && cb.closest('[data-web-only]')))
+        .map(cb => cb.value)
     );
     const isChecked = (val) => checkedValues.has(val);
 

@@ -31,11 +31,13 @@ Rules the tracker file must follow and explain in comments:
   bytes: `{"currency":"EUR","revenue":12}`, `{"currency":"EUR","revenue":-12}`, `{"currency":"EUR","revenue":8.5}`.
 - Never send `referrer`. Never send `eventName` on `pageview` or `heartbeat` (the server rejects it).
 - `path` starts with `/` and has no spaces.
-- **User-Agent.** Android: `MiniNumbersSample/1.0 (Linux; Android {release}; {model}) Mobile`. iOS:
-  `MiniNumbersSample/1.0 (iPhone; CPU iPhone OS {major}_{minor} like Mac OS X) Mobile`. Flutter uses the one for
-  the platform it runs on. The server shows `MiniNumbersSample 1.0` in the Browsers card. Without it the device shows
-  as "Unknown"; a name containing "bot", "crawl" or "spider"
-  is answered with `202` and silently dropped.
+- **User-Agent.** `{app}/{version}`, then the device: Android `(Linux; Android {release}; {model}) Mobile`, iOS
+  `(iPhone; CPU iPhone OS {major}_{minor} like Mac OS X) Mobile`. `{app}` is `CornerShop` on every platform, so one
+  project counts one app; `{version}` is the app's own (Android `versionName`, iOS Marketing Version, Flutter a
+  constant kept in step with `pubspec.yaml`). On a tablet the native apps leave out `Mobile`, and iOS says
+  `(iPad; CPU OS {major}_{minor} like Mac OS X)`, so the dashboard counts a tablet. The server shows
+  `CornerShop 1.0 · Android` or `CornerShop 1.0 · iOS` in the App versions card. Without a User-Agent the device
+  shows as "Unknown"; a name containing "bot", "crawl" or "spider" is answered with `202` and silently dropped.
 - **Opt-out.** While "Don't track me" is on, nothing is sent at all and the log shows the event as "not sent".
 - A failed send is shown in the log and not retried. The status is the HTTP code when the server answered (a non-202
   counts as failed), `timeout` after 10 seconds without an answer, and `error` for anything else (no network, bad

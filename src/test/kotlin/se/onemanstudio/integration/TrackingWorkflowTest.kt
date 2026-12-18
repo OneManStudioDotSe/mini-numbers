@@ -240,30 +240,46 @@ class TrackingWorkflowTest {
     }
 
     @Test
-    fun `an app's name and version from its User-Agent are stored where a browser goes`() = testApplication {
+    fun `one app on Android and iOS sends with one tracking ID, and each event keeps its platform`() = testApplication {
         application { module() }
         val authClient = createAuthClient()
         assertEquals(HttpStatusCode.OK, authClient.login().status, "login")
-        authClient.post("/admin/projects") {
+        val created = authClient.post("/admin/projects") {
             contentType(ContentType.Application.Json)
-            setBody("""{"name":"App Version Test","domain":""}""")
-        }
-        val apiKey = assertNotNull(extractApiKey(authClient.get("/admin/projects").bodyAsText()), "apiKey")
+            setBody("""{"name":"App Version Test","domain":"","kind":"app"}""")
+        }.bodyAsText()
+        val apiKey = assertNotNull(extractApiKey(created), "apiKey")
+        val projectId = assertNotNull(extractProjectId(created), "projectId")
 
-        val response = client.post("/collect") {
-            header("X-Project-Key", apiKey)
-            header(HttpHeaders.UserAgent, "CornerShop/2.3 (Linux; Android 14; Pixel 8) Mobile")
-            contentType(ContentType.Application.Json)
-            setBody("""{"path":"/shop","sessionId":"app-version-session","type":"pageview"}""")
+        // The same build on a phone and on a tablet, sent with the same key
+        for ((session, ua) in listOf(
+            "android-session" to "CornerShop/2.3 (Linux; Android 14; Pixel 8) Mobile",
+            "ipad-session" to "CornerShop/2.3 (iPad; CPU OS 18_1 like Mac OS X)",
+        )) {
+            val response = client.post("/collect") {
+                header("X-Project-Key", apiKey)
+                header(HttpHeaders.UserAgent, ua)
+                contentType(ContentType.Application.Json)
+                setBody("""{"path":"/shop","sessionId":"$session","type":"pageview"}""")
+            }
+            assertEquals(HttpStatusCode.Accepted, response.status, ua)
         }
-        assertEquals(HttpStatusCode.Accepted, response.status)
 
         val stored = transaction {
-            Events.selectAll().where { Events.sessionId eq "app-version-session" }
+            Events.selectAll().where { Events.projectId eq UUID.fromString(projectId) }
+                .orderBy(Events.sessionId)
                 .map { Triple(it[Events.browser], it[Events.os], it[Events.device]) }
-                .single()
         }
-        assertEquals(Triple("CornerShop 2.3", "Android", "Mobile"), stored)
+        assertEquals(
+            listOf(Triple("CornerShop 2.3 · Android", "Android", "Mobile"), Triple("CornerShop 2.3 · iOS", "iOS", "Tablet")),
+            stored
+        )
+        val report = authClient.get("/admin/projects/$projectId/report?filter=24h").bodyAsText()
+        for (label in listOf("CornerShop 2.3 · Android", "CornerShop 2.3 · iOS", "\"Android\"", "\"iOS\"", "Tablet")) {
+            assertTrue(report.contains(label), "report shows $label")
+        }
+        // These events have no country and no referrer: no "Unknown" row counting 0 in either list
+        assertFalse(report.contains("\"label\":\"Unknown\""), report)
     }
 
     @Test
