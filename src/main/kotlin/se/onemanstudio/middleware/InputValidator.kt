@@ -10,8 +10,9 @@ import se.onemanstudio.api.models.collection.PageViewPayload
  *
  * Every field in a [PageViewPayload] is checked against:
  * - **Length limits** that match the database column sizes (e.g. path ≤ 512 chars).
- * - **Regex allow-lists** that reject characters outside the expected alphabet
- *   (prevents SQL injection, XSS, and log-forging).
+ * - **Regex rules**: addresses accept only what a browser sends unencoded; free text (event names,
+ *   campaign tags) refuses control characters and `< > " backtick` (a second line of defence against
+ *   XSS and log-forging; SQL is parameterised and output is escaped).
  * - **Semantic rules** (e.g. `scrollDepth` must be 0-100, `eventName` is
  *   required for custom events but forbidden for pageviews).
  *
@@ -41,8 +42,14 @@ object InputValidator {
     private val EVENT_TYPES_WITH_NAME = setOf("custom", "outbound", "download")
 
     // Regex patterns for validation
-    // Path: alphanumeric + common URL characters
-    private val PATH_REGEX = Regex("^[a-zA-Z0-9/_\\-?=&.#%+]*$")
+    // Path: every character a browser leaves unencoded in an address (RFC 3986 plus [ ] | ^). Browsers
+    // percent-encode everything else (space, quotes, < > ` { } \, letters outside ASCII), so a real page never has it.
+    private val PATH_REGEX = Regex("^[a-zA-Z0-9\\-._~!$&'()*+,;=:@/?#%\\[\\]|^]*$")
+
+    // Free text people type (event names, campaign tags): anything except control and invisible characters
+    // (\p{C}: line breaks, tabs, zero-width and text-reversing marks) and the markup characters < > " `.
+    // Output is escaped everywhere; refusing these is a second line of defence.
+    private val TEXT_REGEX = Regex("^[^\\p{C}<>\"`]+$")
 
     // Referrer: valid HTTP/HTTPS URL. Browsers percent-encode whitespace, quotes, angle brackets
     // and backticks when serialising document.referrer, so a value carrying them is not a real referrer.
@@ -53,12 +60,6 @@ object InputValidator {
 
     // Session ID: alphanumeric + hyphens
     private val SESSION_ID_REGEX = Regex("^[a-zA-Z0-9-]+$")
-
-    // Event name: alphanumeric + underscores, hyphens, dots, spaces
-    private val EVENT_NAME_REGEX = Regex("^[a-zA-Z0-9_\\-. ]+$")
-
-    // UTM fields: alphanumeric + common campaign characters
-    private val UTM_REGEX = Regex("^[a-zA-Z0-9_\\-. +%()]+$")
 
     /**
      * Validation result with error details
@@ -88,7 +89,7 @@ object InputValidator {
                 errors.add("Path exceeds maximum length of $MAX_PATH_LENGTH characters")
             }
             if (!PATH_REGEX.matches(payload.path)) {
-                errors.add("Path contains invalid characters. Allowed: alphanumeric, /, _, -, ?, =, &, ., #, %, +")
+                errors.add("Path contains characters a browser would percent-encode (space, quotes, < > ` { } \\ or non-ASCII letters)")
             }
         }
 
@@ -136,8 +137,8 @@ object InputValidator {
                 if (payload.eventName.length > MAX_EVENT_NAME_LENGTH) {
                     errors.add("Event name exceeds maximum length of $MAX_EVENT_NAME_LENGTH characters")
                 }
-                if (!EVENT_NAME_REGEX.matches(payload.eventName)) {
-                    errors.add("Event name contains invalid characters. Allowed: alphanumeric, _, -, ., space")
+                if (!TEXT_REGEX.matches(payload.eventName)) {
+                    errors.add("Event name contains invalid characters: control characters, < > \" or `")
                 }
             }
         } else if (!payload.eventName.isNullOrBlank()) {
@@ -204,7 +205,7 @@ object InputValidator {
             if (it.length > MAX_UTM_LENGTH) {
                 errors.add("$fieldName exceeds maximum length of $MAX_UTM_LENGTH characters")
             }
-            if (it.isNotEmpty() && !UTM_REGEX.matches(it)) {
+            if (it.isNotEmpty() && !TEXT_REGEX.matches(it)) {
                 errors.add("$fieldName contains invalid characters")
             }
         }

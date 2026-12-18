@@ -458,4 +458,57 @@ class InputValidatorTest {
         assertFalse(result.isValid)
         assertTrue(result.errors.any { it.contains("event name", ignoreCase = true) })
     }
+
+    // ==================== What real browsers and people send ====================
+
+    private fun pageview(path: String) = PageViewPayload(path = path, referrer = null, sessionId = "abc123", type = "pageview")
+    private fun custom(name: String) =
+        PageViewPayload(path = "/home", referrer = null, sessionId = "abc123", type = "custom", eventName = name)
+    private fun campaign(value: String) =
+        PageViewPayload(path = "/home", referrer = null, sessionId = "abc123", type = "pageview", utmCampaign = value)
+
+    @Test
+    fun `accepts every character a browser leaves unencoded in a path`() {
+        listOf("/@alice", "/~me", "/wiki/Foo_(bar)", "/a,b", "/a;b=c", "/x:y", "/it's", "/a!b*c\$d", "/a[0]", "/a|b^c")
+            .forEach { assertTrue(InputValidator.validatePageViewPayload(pageview(it)).isValid, "Path $it should be valid") }
+    }
+
+    @Test
+    fun `refuses path characters a browser always percent-encodes`() {
+        listOf("/a b", "/a\"b", "/a<b", "/a>b", "/a{b}", "/a`b", "/a\\b", "/café").forEach {
+            val result = InputValidator.validatePageViewPayload(pageview(it))
+            assertFalse(result.isValid, "Path $it should be refused")
+            assertTrue(result.errors.any { e -> e.contains("path", ignoreCase = true) })
+        }
+    }
+
+    @Test
+    fun `accepts event names in any language and with punctuation`() {
+        listOf("checkout:done", "report%202026.pdf", "Sign up (free)", "köp", "🎉 launch", "a/b", "it's done")
+            .forEach { assertTrue(InputValidator.validatePageViewPayload(custom(it)).isValid, "Event name '$it' should be valid") }
+    }
+
+    @Test
+    fun `refuses event names with quotes, backticks, control or invisible characters`() {
+        listOf("a\"b", "a`b", "a<b", "a\tb", "a\nb", "a‮b", "a​b").forEach {
+            val result = InputValidator.validatePageViewPayload(custom(it))
+            assertFalse(result.isValid, "Event name '$it' should be refused")
+            assertTrue(result.errors.any { e -> e.contains("event name", ignoreCase = true) })
+        }
+    }
+
+    @Test
+    fun `accepts campaign tags in any language and with slashes or currency signs`() {
+        listOf("spring/sale", "vår", "€10 off", "50% off", "launch:q1")
+            .forEach { assertTrue(InputValidator.validatePageViewPayload(campaign(it)).isValid, "Campaign '$it' should be valid") }
+    }
+
+    @Test
+    fun `refuses campaign tags that carry markup`() {
+        listOf("<b>sale</b>", "a\"b").forEach {
+            val result = InputValidator.validatePageViewPayload(campaign(it))
+            assertFalse(result.isValid, "Campaign '$it' should be refused")
+            assertTrue(result.errors.any { e -> e.contains("UTM campaign") })
+        }
+    }
 }
