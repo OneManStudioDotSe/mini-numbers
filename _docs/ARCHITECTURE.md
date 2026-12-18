@@ -659,7 +659,9 @@ opens the new-project dialog. Closing it either way sets `mini-numbers-onboardin
   pinned); Plus Jakarta Sans (the interface typeface) and Inter (its fallback) are self-hosted in `assets/fonts/` (both OFL) and declared in `static/css/fonts.css`, which the dashboard, login page and first-run setup page all load.
 - **Input**: every `/collect` field is validated and sanitised (`middleware/InputValidator.kt`); the referrer and the
   target URL must be `http(s)` URLs with no whitespace, quotes, angle brackets or backticks, and `properties` must be
-  a JSON object. All SQL goes through Exposed.
+  a JSON object. The path accepts exactly what a browser leaves unencoded (ASCII letters, digits and
+  `` - . _ ~ ! $ & ' ( ) * + , ; = : @ / ? # % [ ] | ^ ``). Event names and UTM values are free text: anything but
+  control or invisible characters (`\p{C}`) and `` < > " ` ``. All SQL goes through Exposed.
 - **Output**: anything from the database that lands in dashboard HTML goes through `Utils.escapeHtml`
   (`static/js/utils.js`; escapes `& < > " '`), toasts are set with `textContent`, and row buttons carry `data-*`
   attributes with delegated listeners instead of inline `onclick` built from names.

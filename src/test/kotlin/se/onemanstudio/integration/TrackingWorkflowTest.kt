@@ -199,6 +199,47 @@ class TrackingWorkflowTest {
     }
 
     @Test
+    fun `paths, event names and campaign tags real sites send are stored exactly as sent`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        assertEquals(HttpStatusCode.OK, authClient.login().status, "login")
+        authClient.post("/admin/projects") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Characters Test","domain":"characters-test.com"}""")
+        }
+        val projectsBody = authClient.get("/admin/projects").bodyAsText()
+        val apiKey = assertNotNull(extractApiKey(projectsBody), "apiKey")
+
+        val sent = listOf(
+            """{"path":"/@alice","sessionId":"characters-session","type":"pageview","utmCampaign":"spring/sale"}""",
+            """{"path":"/wiki/Foo_(bar)","sessionId":"characters-session","type":"pageview","utmCampaign":"vår"}""",
+            """{"path":"/wiki/Foo_(bar)","sessionId":"characters-session","type":"custom","eventName":"checkout:done"}"""
+        )
+        for (body in sent) {
+            val response = client.post("/collect") {
+                header("X-Project-Key", apiKey)
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+            assertEquals(HttpStatusCode.Accepted, response.status, body)
+        }
+
+        val stored = transaction {
+            Events.selectAll().where { Events.sessionId eq "characters-session" }
+                .map { Triple(it[Events.path], it[Events.eventName], it[Events.utmCampaign]) }
+                .toSet()
+        }
+        assertEquals(
+            setOf(
+                Triple("/@alice", null, "spring/sale"),
+                Triple("/wiki/Foo_(bar)", null, "vår"),
+                Triple("/wiki/Foo_(bar)", "checkout:done", null)
+            ),
+            stored
+        )
+    }
+
+    @Test
     fun `events from different API keys are isolated`() = testApplication {
         application { module() }
 

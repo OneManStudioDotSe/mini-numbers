@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it was counted against the rows on screen. It is now the row's share of the whole list, and the bars keep their
   length.
 - Time patterns: the hourly heatmap showed no hours under it and no days beside it.
+- Page views on addresses containing `@ ~ ( ) , : ;` or `'` (such as `/@alice` or `/wiki/Foo_(bar)`) were refused
+  and lost, and so were events and campaign tags with letters outside English, `:`, `/` or `€` (`checkout:done`,
+  `spring/sale`, `vår`). Paths now accept every character a browser sends unencoded; event names and campaign tags
+  accept any text except control characters and `` < > " ` ``.
 
 ## [1.2.0] - 2026-12-17
 
