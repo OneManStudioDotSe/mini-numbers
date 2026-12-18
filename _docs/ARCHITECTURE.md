@@ -691,7 +691,8 @@ the cards left in a row widen. Settings → Project has the Website / App switch
   attributes with delegated listeners instead of inline `onclick` built from names.
 - **Visitor IP**: used in memory for the hash, GeoIP, rate limiting and the login lockout only; never written
   anywhere, log lines included (a rate-limit warning names the limit, not the address).
-- **Tracker**: sends the referrer and the clicked outbound/download address without query string and fragment.
+- **Tracker**: sends the referrer and the clicked outbound/download address without query string and fragment. The
+  referrer goes with the first page view of a page load only, and not when its host is the page's own.
 - **CSV export**: text cells starting with `=`, `+`, `-` or `@` get a leading apostrophe (`Utils.export.safe`).
 
 How to report a vulnerability: [SECURITY.md](../SECURITY.md).
