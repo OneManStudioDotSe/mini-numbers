@@ -83,7 +83,8 @@ In **Conversions**, each card has a **Manage** button:
 **Generate demo data** fills the demo project with up to 3,000 sample visits over a period you choose, so you can
 explore every chart before real traffic arrives. It is only offered on the demo project, so sample visits never
 mix with a real site's numbers. **Demo project** in the sidebar creates a separate project
-with demo data, goals, a funnel and segments ready-made.
+with demo data, goals, a funnel and segments ready-made. **Demo app** does the same for an app, with screens, app
+versions on iOS and Android, phones and tablets, and no referrers.
 
 ## Light and dark
 

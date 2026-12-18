@@ -386,7 +386,7 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
   `DELETE /admin/projects/{id}` (cascades events/goals/funnels/segments/webhooks/email-reports)
 - `POST /admin/projects/{id}/rotate-api-key`
 - `GET|PUT /admin/projects/{id}/widgets` — `{enabled}`; whether the project's public key may read `/widget/*` (widgets lab; PUT is admin-only). Off by default, and `/widget/*` answers 404 while it is off
-- `POST /admin/projects/{id}/demo-data` — `count` 1–3000, `timeScope` 1–365 days (400 otherwise)
+- `POST /admin/projects/{id}/demo-data` — `count` 1–3000, `timeScope` 1–365 days (400 otherwise); an app project gets app traffic (`generateDemoData(…, app)` and `seedDemoGoalsFunnelsSegments(…, app)` in `RoutingUtils.kt`)
 - `GET /admin/projects/{id}/retention-preview?days=N`
 
 ### Analytics & reports
@@ -646,6 +646,13 @@ with the name.
 One app on Android and iOS uses one project and one tracking ID: collection never looks at the origin, the OS card
 splits the platforms, and the browser label carries the platform (`"CornerShop 2.3 · Android"`), since each store
 ships a version on its own schedule. The label is shortened in the name so that it fits the 50-character column.
+
+Each sidebar item starts with `.project-menu__kind`, a globe or a phone icon. The sidebar's **Demo app** button
+(`createOrBrowseDemoProject('app')`) opens or creates the project named "Demo app" (kind `app`) next to the website
+"Demo project"; `isDemoProject()` accepts both names. For an app, demo data has screens, `"CornerShop 2.x · iOS|Android"`
+versions with the matching OS, phones and tablets, outbound links, and no referrer, UTM tags, scroll depth or
+downloads. Its goals, funnel and segments use screens, platforms and versions. For both kinds, a quarter of the
+non-bounce demo sessions walk the seeded funnel's steps in order (`funnelWalk`), stopping at a random step.
 
 ### Last project
 

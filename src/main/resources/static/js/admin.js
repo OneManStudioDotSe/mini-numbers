@@ -397,9 +397,11 @@ const Dashboard = {
 
       // Handle empty state (no projects)
       if (!projects || projects.length === 0) {
-        // Show demo button when no projects exist
-        const demoBtn = document.getElementById('demo-project-btn');
-        if (demoBtn) demoBtn.style.display = '';
+        // Show the demo buttons when no projects exist
+        for (const id of ['demo-project-btn', 'demo-app-btn']) {
+          const demoBtn = document.getElementById(id);
+          if (demoBtn) demoBtn.style.display = '';
+        }
 
         // Hide the entire projects section when empty
         if (section) section.style.display = 'none';
@@ -416,10 +418,10 @@ const Dashboard = {
       // Show the projects section
       if (section) section.style.display = '';
 
-      // Hide the demo project button if a demo project already exists
-      const demoBtn = document.getElementById('demo-project-btn');
-      if (demoBtn) {
-        demoBtn.style.display = projects.some(p => p.name === 'Demo project') ? 'none' : '';
+      // Hide each demo button once its demo project exists
+      for (const [id, demoName] of [['demo-project-btn', 'Demo project'], ['demo-app-btn', 'Demo app']]) {
+        const demoBtn = document.getElementById(id);
+        if (demoBtn) demoBtn.style.display = projects.some(p => p.name === demoName) ? 'none' : '';
       }
 
       // Show projects list with domain info
@@ -433,6 +435,7 @@ const Dashboard = {
           data-name="${Utils.escapeHtml(project.name)}"
           data-kind="${Utils.escapeHtml(project.kind || 'website')}"
         >
+          <i class="project-menu__kind ${project.kind === 'app' ? 'ri-smartphone-line' : 'ri-global-line'}" aria-hidden="true" title="${project.kind === 'app' ? 'App' : 'Website'}"></i>
           <div class="project-menu__info">
             <div class="project-menu__name">${Utils.escapeHtml(project.name)}</div>
             <div class="project-menu__domain">${Utils.escapeHtml(project.domain)}</div>
@@ -782,7 +785,7 @@ const Dashboard = {
    * @param {string} name - Project name
    */
   isDemoProject() {
-    return this.state.currentProjectName === 'Demo project';
+    return ['Demo project', 'Demo app'].includes(this.state.currentProjectName);
   },
 
   /** Mark one button of a Website / App switch (New project, Settings → Project) as chosen */
@@ -1523,7 +1526,9 @@ const Dashboard = {
     const feedEl = document.getElementById('live-feed');
     if (!feedEl) return;
 
-    const paths = ['/', '/blog', '/pricing', '/docs', '/about', '/features', '/blog/new-release'];
+    const paths = this.state.currentProjectKind === 'app'
+      ? ['/home', '/shop', '/shop/mug', '/cart', '/checkout', '/events', '/settings']
+      : ['/', '/blog', '/pricing', '/docs', '/about', '/features', '/blog/new-release'];
     const locations = [
       { country: 'United States', city: 'New York', code: 'US' },
       { country: 'United Kingdom', city: 'London', code: 'GB' },
@@ -2291,13 +2296,14 @@ const Dashboard = {
   },
 
   /**
-   * Create or browse an existing demo project
+   * Create or browse an existing demo project: "Demo project" is a website, "Demo app" an app
    */
-  async createOrBrowseDemoProject() {
+  async createOrBrowseDemoProject(kind = 'website') {
+    const demoName = kind === 'app' ? 'Demo app' : 'Demo project';
     try {
-      // Check if a demo project already exists
+      // Check if this demo project already exists
       const projects = await Utils.api.fetch('/admin/projects');
-      const demoProject = projects?.find(p => p.name === 'Demo project');
+      const demoProject = projects?.find(p => p.name === demoName);
 
       if (demoProject) {
         // Navigate to existing demo project
@@ -2306,16 +2312,17 @@ const Dashboard = {
       }
 
       // Create a new demo project
-      Utils.toast.info('Creating demo project...');
+      Utils.toast.info(`Creating ${demoName}...`);
       await Utils.api.post('/admin/projects', {
-        name: 'Demo project',
-        domain: 'demo.example.com',
+        name: demoName,
+        domain: kind === 'app' ? 'com.example.cornershop' : 'demo.example.com',
+        kind,
       });
 
       // Reload and find the new demo project
       Utils.cache.clear('/admin/projects');
       const updatedProjects = await Utils.api.fetch('/admin/projects');
-      const newDemo = updatedProjects?.find(p => p.name === 'Demo project');
+      const newDemo = updatedProjects?.find(p => p.name === demoName);
 
       if (newDemo) {
         // Generate demo data
@@ -2327,7 +2334,7 @@ const Dashboard = {
 
         await this.loadProjects();
         this.selectProject(newDemo.id, newDemo.name);
-        Utils.toast.success('Demo project created with sample data!');
+        Utils.toast.success(`${demoName} created with sample data!`);
       }
     } catch (error) {
       console.error('Failed to create demo project:', error);

@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   versions too, and an app's revenue leaves out attribution by referrer and campaign, and filtering by referrer.
 - **One app on Android and iOS** is one project with one tracking ID: the OS card shows the two platforms side by side,
   and the App versions card each platform's versions.
+- **Demo app.** Next to Demo project, a Demo app button creates a sample app with app data: screens, versions such as
+  "CornerShop 2.4 · iOS", iOS and Android on phones and tablets, and goals, a funnel and segments of its own. Generate
+  demo data on an app project now makes app data.
+- The sidebar marks each project with a globe (website) or a phone (app).
 
 ### Changed
 
@@ -57,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   they opened in it, so one visit from a search engine counted as one referral per page; a site with ordinary links
   listed its own pages as referrers. The tracker now sends the referrer once per page load, with the first page view,
   and leaves it out when it is the site itself. Visits already recorded keep their counts.
+- The demo funnel showed sessions at its first step only, because no demo visit followed its steps in order. Some
+  demo visits now walk it, dropping off along the way, down to a purchase.
 - Geographic, Referrers, Browsers and the other lists showed an "Unknown" row counting 0 for visits without a
   location or referrer. It is left out; with no location at all, Geographic says so.
 
