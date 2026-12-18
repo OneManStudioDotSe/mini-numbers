@@ -34,8 +34,12 @@ final class PayloadTests: XCTestCase {
         XCTAssertNotNil(id.range(of: "^[0-9a-f]{32}$", options: .regularExpression))
     }
 
-    func testUserAgentLooksLikeAnIPhone() {
-        XCTAssertTrue(MiniNumbers.userAgent.hasPrefix("MiniNumbersSample/1.0 (iPhone; CPU iPhone OS "))
-        XCTAssertTrue(MiniNumbers.userAgent.hasSuffix("Mobile"))
+    func testUserAgentNamesTheAppItsVersionAndTheDevice() {
+        let os = OperatingSystemVersion(majorVersion: 26, minorVersion: 1, patchVersion: 0)
+        XCTAssertEqual(MiniNumbers.userAgent(name: "CornerShop", version: "1.4", os: os, pad: false),
+                       "CornerShop/1.4 (iPhone; CPU iPhone OS 26_1 like Mac OS X) Mobile")
+        // An iPad leaves out "Mobile", so the dashboard counts it as a tablet; a space in the name is dropped
+        XCTAssertEqual(MiniNumbers.userAgent(name: "Corner Shop", version: "1.4", os: os, pad: true),
+                       "CornerShop/1.4 (iPad; CPU OS 26_1 like Mac OS X)")
     }
 }

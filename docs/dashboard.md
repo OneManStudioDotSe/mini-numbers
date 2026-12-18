@@ -29,9 +29,12 @@ The page is split into eight sections. Each can be collapsed.
 | **Conversions** | Conversion goals, funnels and visitor segments |
 
 For an **app** project the same dashboard speaks of screens: Total screen views, Top screens, First and Last screens,
-and **App versions** where a website has Browsers (the name and version at the start of the app's User-Agent). Traffic
-Sources, AI assistant referrals, scroll depth and file downloads are left out, because an app never sends them.
-Choose Website or App when you create the project, or change it later in Settings → Project.
+and **App versions** where a website has Browsers: the name and version at the start of the app's User-Agent, with its
+platform ("CornerShop 2.3 · iOS"). Real-Time, Filter by, goals, segments, the raw events and the export use the same
+words. Traffic Sources, AI assistant referrals, scroll depth, file downloads, revenue attribution and filtering by
+referrer are left out, because an app never sends a referrer. An app on Android and iOS is one project with one
+tracking ID; the OS card shows the two side by side. Choose Website or App when you create the project, or change it
+later in Settings → Project.
 
 ## Goals, funnels and segments
 

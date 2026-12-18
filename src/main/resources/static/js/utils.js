@@ -664,6 +664,9 @@ const Utils = {
     browser(name) {
       if (!name) return 'ri-global-line';
       const n = name.toLowerCase();
+      // An app's version carries its platform ("CornerShop 2.3 · iOS")
+      if (n.endsWith('· android')) return 'ri-android-line';
+      if (n.endsWith('· ios')) return 'ri-apple-line';
       if (n.includes('chrome')) return 'ri-chrome-line';
       if (n.includes('firefox')) return 'ri-firefox-line';
       if (n.includes('safari')) return 'ri-safari-line';

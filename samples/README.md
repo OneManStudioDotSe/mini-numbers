@@ -29,7 +29,7 @@ about a hundred lines with no third-party library.
 1. Start Mini Numbers and create a project. Copy its key from Settings → Connect → Tracking ID.
 2. Build and start one of the apps (each folder's README has the commands).
 3. In the app, open Settings, enter your server's address and the key, and tap Save.
-4. Tap around, then look at the dashboard: Real-Time shows the visit, Content & Pages shows the screens.
+4. Tap around, then look at the dashboard: Real-Time shows the visit, Screens shows the screens.
 
 For a server on your own computer, the Android emulator reaches it at `http://10.0.2.2:8080` and the iOS simulator
 at `http://localhost:8080` (use your server's port). The debug builds allow plain HTTP for those addresses only.
@@ -38,9 +38,11 @@ Use HTTPS for a real server.
 ## Three things that differ from a website
 
 1. **You make the session id.** 32 random hex characters when the app starts, sent with every event.
-2. **Your User-Agent is how the server knows the device and the app version.** The apps send one like
-   `MiniNumbersSample/1.0 (Linux; Android 14; Pixel 8) Mobile`, and the dashboard's Browsers card shows
-   "MiniNumbersSample 1.0". With an HTTP library's default the dashboard says "Unknown" device. Don't put "bot", "crawl" or "spider" in your app's name: the server answers such a
+2. **Your User-Agent is how the server knows the app version, the platform and the device.** The apps send one like
+   `CornerShop/1.0 (Linux; Android 14; Pixel 8) Mobile`, built from the app's own name and version, and the
+   dashboard's App versions card shows "CornerShop 1.0 · Android". Send the same name from your Android and iOS
+   builds and use one tracking ID for both: the dashboard then shows one app, with its versions per platform and
+   Android and iOS side by side in the OS card. With an HTTP library's default the dashboard says "Unknown" device. Don't put "bot", "crawl" or "spider" in your app's name: the server answers such a
    request with `202` and throws it away.
 3. **Opting out is your job.** The server reads no privacy header, so a "don't track me" switch means not
    sending.

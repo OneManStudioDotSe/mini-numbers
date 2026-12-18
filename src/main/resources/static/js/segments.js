@@ -198,13 +198,13 @@ const SegmentsManager = {
         </select>
       ` : ''}
       <select class="select" data-filter="field" aria-label="Filter field">
-        <option value="browser">Browser</option>
+        <option value="browser" data-app-text="App version">Browser</option>
         <option value="os">OS</option>
         <option value="device">Device</option>
         <option value="country">Country</option>
         <option value="city">City</option>
-        <option value="path">Path</option>
-        <option value="referrer">Referrer</option>
+        <option value="path" data-app-text="Screen">Path</option>
+        <option value="referrer" data-web-only>Referrer</option>
         <option value="eventType">Event type</option>
       </select>
       <select class="select" data-filter="operator" aria-label="Filter operator">
@@ -224,6 +224,7 @@ const SegmentsManager = {
       row.querySelector('[data-filter="value"]').value = filter.value;
     }
     if (!isFirst && logicBefore) row.querySelector('.segment-logic-select').value = logicBefore.toUpperCase();
+    Dashboard.applyKindToOptions(row);
     container.appendChild(row);
   },
 

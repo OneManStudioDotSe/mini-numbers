@@ -277,20 +277,39 @@ class UserAgentParserTest {
     }
 
     // An app's User-Agent starts with its own name and version, where a browser's starts with Mozilla/.
-    // That name and version is what an app owner wants to see where a website owner sees the browser.
+    // That name and version is what an app owner wants to see where a website owner sees the browser. The platform
+    // goes with it: one app on Android and iOS ships each version on its own schedule.
     @Test
-    fun `an app's own name and version take the browser's place`() {
-        assertEquals("MiniNumbersSample 1.0", UserAgentParser.parseBrowser("MiniNumbersSample/1.0 (Linux; Android 14; Pixel 8) Mobile"))
+    fun `an app's own name and version take the browser's place, with the platform`() {
         assertEquals(
-            "MiniNumbersSample 1.0",
+            "MiniNumbersSample 1.0 · Android",
+            UserAgentParser.parseBrowser("MiniNumbersSample/1.0 (Linux; Android 14; Pixel 8) Mobile")
+        )
+        assertEquals(
+            "MiniNumbersSample 1.0 · iOS",
             UserAgentParser.parseBrowser("MiniNumbersSample/1.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile")
         )
-        assertEquals("CornerShop 2.3.1", UserAgentParser.parseBrowser("CornerShop/2.3.1 (Linux; Android 15; Pixel 9) Mobile"))
+        assertEquals("CornerShop 2.3.1 · Android", UserAgentParser.parseBrowser("CornerShop/2.3.1 (Linux; Android 15; Pixel 9) Mobile"))
         // iOS URLSession's own User-Agent: the app's name and build number come first
-        assertEquals("CornerShop 42", UserAgentParser.parseBrowser("CornerShop/42 CFNetwork/1494.0.7 Darwin/23.4.0"))
+        assertTrue(UserAgentParser.parseBrowser("CornerShop/42 CFNetwork/1494.0.7 Darwin/23.4.0").startsWith("CornerShop 42"))
         // An app that leaves its HTTP library's User-Agent shows up as that library, which says what to fix
         assertEquals("okhttp 4.12.0", UserAgentParser.parseBrowser("okhttp/4.12.0"))
         assertEquals("Dart 3.14", UserAgentParser.parseBrowser("Dart/3.14 (dart:io)"))
+    }
+
+    @Test
+    fun `the longest app name and version still fit the browser column with their platform`() {
+        val label = UserAgentParser.parseBrowser("${"A".repeat(30)}/1.${"0".repeat(13)} (Linux; Android 14; Pixel 8) Mobile")
+        assertTrue(label.length <= 50, label)
+        assertTrue(label.endsWith(" · Android"), label)
+    }
+
+    @Test
+    fun `an app on a tablet counts as a tablet`() {
+        assertEquals("Tablet", UserAgentParser.parseDevice("CornerShop/2.3 (iPad; CPU OS 18_1 like Mac OS X)"))
+        assertEquals("iOS", UserAgentParser.parseOS("CornerShop/2.3 (iPad; CPU OS 18_1 like Mac OS X)"))
+        assertEquals("Tablet", UserAgentParser.parseDevice("CornerShop/2.3 (Linux; Android 14; Pixel Tablet)"))
+        assertEquals("Mobile", UserAgentParser.parseDevice("CornerShop/2.3 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile"))
     }
 
     @Test

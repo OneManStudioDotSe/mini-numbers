@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 // The whole Mini Numbers tracker in one file: URLSession + JSONSerialization, nothing else.
 // Copy this file into your own app, call `configure`, then `screen` / `event` / `purchase` ...
@@ -112,12 +113,26 @@ final class MiniNumbers: ObservableObject {
         (0..<16).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max)) }.joined()
     }
 
-    /// The server tells devices apart by User-Agent. Without one the device shows as "Unknown", and a name
-    /// containing "bot", "crawl" or "spider" is answered with 202 and silently dropped. So: a plain
-    /// mobile-looking string, and no such words in the app name.
-    nonisolated static var userAgent: String {
-        let v = ProcessInfo.processInfo.operatingSystemVersion
-        return "MiniNumbersSample/1.0 (iPhone; CPU iPhone OS \(v.majorVersion)_\(v.minorVersion) like Mac OS X) Mobile"
+    /// The server reads the app's name and version, the platform and the device from the User-Agent:
+    /// `CornerShop/1.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Mobile` shows as "CornerShop 1.0 · iOS". Name and
+    /// version come from the app (Product Name and Marketing Version); use the same name as on Android, so the
+    /// dashboard counts one app. Without a User-Agent the device shows as "Unknown", and a name containing "bot",
+    /// "crawl" or "spider" is answered with 202 and silently dropped.
+    private var userAgent: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return Self.userAgent(name: info["CFBundleName"] as? String ?? "App",
+                              version: info["CFBundleShortVersionString"] as? String ?? "1.0",
+                              os: ProcessInfo.processInfo.operatingSystemVersion,
+                              pad: UIDevice.current.userInterfaceIdiom == .pad)
+    }
+
+    /// An iPad says so, as Safari does on one, and leaves out "Mobile": the dashboard then counts it as a tablet.
+    /// The name keeps only letters, digits and `. _ -`, since a space would end it.
+    nonisolated static func userAgent(name: String, version: String, os: OperatingSystemVersion, pad: Bool) -> String {
+        let product = name.filter { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }
+        let v = "\(os.majorVersion)_\(os.minorVersion)"
+        let device = pad ? "iPad; CPU OS \(v)" : "iPhone; CPU iPhone OS \(v)"
+        return "\(product)/\(version) (\(device) like Mac OS X)" + (pad ? "" : " Mobile")
     }
 
     // MARK: - Sending
@@ -135,7 +150,7 @@ final class MiniNumbers: ObservableObject {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(projectKey, forHTTPHeaderField: "X-Project-Key")
-        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
 
         // Fire and forget: a failure is logged, never retried.

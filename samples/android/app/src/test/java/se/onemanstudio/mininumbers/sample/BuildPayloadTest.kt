@@ -75,4 +75,16 @@ class BuildPayloadTest {
     }
 
     @Test fun builtWhenAllowed() = assertNotNull(build("pageview"))
+
+    @Test fun userAgentNamesTheAppItsVersionAndTheDevice() {
+        assertEquals(
+            "CornerShop/1.4 (Linux; Android 15; Pixel 8a) Mobile",
+            buildUserAgent("CornerShop", "1.4", "15", "Pixel 8a", tablet = false),
+        )
+        // A tablet leaves out "Mobile", so the dashboard counts it as a tablet
+        assertEquals(
+            "CornerShop/1.4 (Linux; Android 15; Pixel Tablet)",
+            buildUserAgent("CornerShop", "1.4", "15", "Pixel Tablet", tablet = true),
+        )
+    }
 }

@@ -9,7 +9,7 @@ import ua_parser.Parser
  * Output vocabulary matches the demo data generator and the dashboard icon mapping:
  * browser `"Chrome 120"`, OS `"Windows"` / `"macOS"` / `"iOS"` / `"Android"` / `"Linux"`,
  * device `"Desktop"` / `"Mobile"` / `"Tablet"` / `"Bot"`, and `"Unknown"` when unparseable.
- * For a native app the browser is the app's own name and version, such as `"CornerShop 2.3"`.
+ * For a native app the browser is the app's own name, version and platform, such as `"CornerShop 2.3 · iOS"`.
  */
 object UserAgentParser {
     private val parser = Parser()
@@ -19,10 +19,11 @@ object UserAgentParser {
     private val MOBILE_OS = setOf("iOS", "Android")
 
     // A browser's User-Agent starts with Mozilla/ (Opera/ for Opera before 2013). A native app's starts with its own
-    // product token, such as `CornerShop/2.3 (Linux; Android 14; Pixel 8) Mobile`. Name and version are capped so
-    // that "name version" always fits the 50-character browser column.
+    // product token, such as `CornerShop/2.3 (Linux; Android 14; Pixel 8) Mobile`. Name and version are capped, and
+    // the name shortened when needed, so that "name version · platform" always fits the 50-character browser column.
     private val BROWSER_PREFIXES = listOf("Mozilla/", "Opera/")
     private val APP_PRODUCT = Regex("^([A-Za-z][A-Za-z0-9._-]{0,29})/(\\d[A-Za-z0-9._-]{0,14})(?=[ ;(]|$)")
+    private const val BROWSER_COLUMN = 50
 
     /**
      * Parse browser name and major version from User-Agent string
@@ -63,11 +64,18 @@ object UserAgentParser {
         }
     }
 
-    /** `"CornerShop 2.3"` for an app's User-Agent; null for a browser's, or when the first token is no name/version. */
+    /**
+     * `"CornerShop 2.3 · Android"` for an app's User-Agent (`"CornerShop 2.3"` when the platform is neither Android
+     * nor iOS); null for a browser's, or when the first token is no name/version. The platform is part of the label
+     * because one app on both platforms ships each version on its own schedule.
+     */
     private fun appNameAndVersion(userAgentString: String): String? {
         if (BROWSER_PREFIXES.any { userAgentString.startsWith(it, ignoreCase = true) }) return null
         val match = APP_PRODUCT.find(userAgentString) ?: return null
-        return "${match.groupValues[1]} ${match.groupValues[2]}"
+        val (name, version) = match.destructured
+        val platform = parseOS(userAgentString).takeIf { it in MOBILE_OS } ?: return "$name $version"
+        val suffix = " $version · $platform"
+        return name.take(BROWSER_COLUMN - suffix.length) + suffix
     }
 
     private fun parse(userAgentString: String): Client? {

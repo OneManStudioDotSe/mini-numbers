@@ -111,11 +111,11 @@
                     <label for="filter-dimension">Filter by:</label>
                     <select id="filter-dimension" class="select">
                         <option value="">All traffic</option>
-                        <option value="browser">Browser</option>
+                        <option value="browser" data-app-text="App version">Browser</option>
                         <option value="os">Operating system</option>
                         <option value="device">Device</option>
                         <option value="country">Country</option>
-                        <option value="referrer">Referrer</option>
+                        <option value="referrer" data-web-only>Referrer</option>
                     </select>
                 </div>
 
@@ -624,7 +624,7 @@
                         <i class="ri-flashlight-line"></i>
                         <div>
                             <h2>Events<span data-lab="revenue"> &amp; Revenue</span></h2>
-                            <p><span data-app-text="Custom events sent with MiniNumbers.event()">Custom events tracked via MiniNumbers.track()</span><span data-lab="revenue">, revenue totals, average order value, and which referrers and campaigns generate actual income</span>.</p>
+                            <p><span data-app-text="Custom events sent with MiniNumbers.event()">Custom events tracked via MiniNumbers.track()</span><span data-lab="revenue"><span data-app-text=", revenue totals and average order value">, revenue totals, average order value, and which referrers and campaigns generate actual income</span></span>.</p>
                         </div>
                     </div>
                     <i class="ri-arrow-down-s-line dashboard-section__chevron"></i>
@@ -693,7 +693,7 @@ MiniNumbers.track("donation", {
                                     <li><strong>Net revenue</strong> &mdash; income in the selected period minus refunds (events with a negative <code class="code-chip">revenue</code>), one line per currency, with comparison to the previous period</li>
                                     <li><strong>Average Order Value (AOV)</strong> &mdash; mean revenue per transaction; use it to spot pricing opportunities</li>
                                     <li><strong>Revenue per Visitor</strong> &mdash; key metric for traffic quality; higher = better-converting traffic</li>
-                                    <li><strong>Revenue Attribution</strong> &mdash; which referrers and UTM campaigns generate actual revenue, not just clicks</li>
+                                    <li data-web-only><strong>Revenue Attribution</strong> &mdash; which referrers and UTM campaigns generate actual revenue, not just clicks</li>
                                     <li><strong>Revenue by Event</strong> &mdash; which actions (purchases, subscriptions, upgrades) drive the most income</li>
                                 </ul>
 
@@ -750,7 +750,8 @@ MiniNumbers.track("donation", {
                             <div class="text-muted text-center p-md">Loading...</div>
                         </div>
 
-                        <!-- Revenue Attribution Table -->
+                        <!-- Revenue Attribution Table: website only (an app sends no referrer, so every row would read "Direct") -->
+                        <div data-web-only>
                         <div class="chart-card__header mb-sm">
                             <h3 class="chart-card__title text-lg">
                                 <i class="ri-links-line"></i> Revenue attribution
@@ -772,6 +773,7 @@ MiniNumbers.track("donation", {
                                 </tbody>
                             </table>
                         </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -785,7 +787,7 @@ MiniNumbers.track("donation", {
                         <i class="ri-radar-line"></i>
                         <div>
                             <h2>Real-Time</h2>
-                            <p>Visitors currently active on your site in the last 5 minutes — live page views, locations, and a real-time counter.</p>
+                            <p data-app-text="People in your app in the last 5 minutes — live screen views, locations, and a real-time counter.">Visitors currently active on your site in the last 5 minutes — live page views, locations, and a real-time counter.</p>
                         </div>
                     </div>
                     <i class="ri-arrow-down-s-line dashboard-section__chevron"></i>
@@ -1162,19 +1164,19 @@ MiniNumbers.track("donation", {
                 <p class="text-secondary text-sm mb-md">Select which data to include in the downloadable CSV report.</p>
                 <div class="grid-2-cols settings-section-content mb-md">
                     <label class="check-label">
-                        <input type="checkbox" class="export-section-cb" value="views-visitors" checked> Page views & visitors
+                        <input type="checkbox" class="export-section-cb" value="views-visitors" checked> <span data-app-text="Screen views & visitors">Page views & visitors</span>
                     </label>
                     <label class="check-label">
-                        <input type="checkbox" class="export-section-cb" value="top-pages" checked> Top pages
+                        <input type="checkbox" class="export-section-cb" value="top-pages" checked> <span data-app-text="Top screens">Top pages</span>
                     </label>
-                    <label class="check-label">
+                    <label class="check-label" data-web-only>
                         <input type="checkbox" class="export-section-cb" value="referrers" checked> Referrers
                     </label>
-                    <label class="check-label">
+                    <label class="check-label" data-web-only>
                         <input type="checkbox" class="export-section-cb" value="utm-campaigns"> UTM campaigns
                     </label>
                     <label class="check-label">
-                        <input type="checkbox" class="export-section-cb" value="tech" checked> Browsers / OS / Devices
+                        <input type="checkbox" class="export-section-cb" value="tech" checked> <span data-app-text="App versions / OS / Devices">Browsers / OS / Devices</span>
                     </label>
                     <label class="check-label">
                         <input type="checkbox" class="export-section-cb" value="countries" checked> Countries & regions
@@ -1182,7 +1184,7 @@ MiniNumbers.track("donation", {
                     <label class="check-label">
                         <input type="checkbox" class="export-section-cb" value="custom-events"> Custom events
                     </label>
-                    <label class="check-label" data-lab="revenue">
+                    <label class="check-label" data-lab="revenue" data-web-only>
                         <input type="checkbox" class="export-section-cb" value="revenue"> Revenue attribution
                     </label>
                     <label class="check-label">
@@ -1241,7 +1243,7 @@ MiniNumbers.track("donation", {
                     <select id="raw-events-sort" class="select">
                         <option value="timestamp-desc">Newest first</option>
                         <option value="timestamp-asc">Oldest first</option>
-                        <option value="path-asc">Path (A-Z)</option>
+                        <option value="path-asc" data-app-text="Screen (A-Z)">Path (A-Z)</option>
                         <option value="country-asc">Country (A-Z)</option>
                     </select>
                 </div>
@@ -1261,9 +1263,9 @@ MiniNumbers.track("donation", {
                             <tr>
                                 <th>Timestamp</th>
                                 <th>Type</th>
-                                <th>Path</th>
+                                <th data-app-text="Screen">Path</th>
                                 <th>Location</th>
-                                <th>Browser</th>
+                                <th data-app-text="App version">Browser</th>
                                 <th>Device</th>
                                 <th>Duration</th>
                             </tr>
@@ -1304,7 +1306,7 @@ MiniNumbers.track("donation", {
                         <div class="form-group min-w-field-sm">
                             <label for="goal-type">Type</label>
                             <select id="goal-type" class="select">
-                                <option value="url">URL path</option>
+                                <option value="url" data-app-text="Screen">URL path</option>
                                 <option value="event">Custom event</option>
                             </select>
                         </div>

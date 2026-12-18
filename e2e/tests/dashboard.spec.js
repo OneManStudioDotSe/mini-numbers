@@ -175,6 +175,73 @@ test.describe('dashboard', () => {
     expect(stored.kind).toBe('website');
   });
 
+  test('one app on Android and iOS with one tracking ID: versions per platform, and every module speaks of the app', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const stamp = Date.now();
+    const site = await createProject(page.request, `Site ${stamp}`);
+    expect((await page.request.post('/admin/projects', { data: { name: `App ${stamp}`, domain: '', kind: 'app' } })).status()).toBe(201);
+    const app = (await (await page.request.get('/admin/projects')).json()).find(p => p.name === `App ${stamp}`);
+    // The same build on both platforms, sent the way the sample apps send it, with one key
+    for (const [session, ua] of [
+      ['a'.repeat(32), 'CornerShop/1.0 (Linux; Android 15; Pixel 8a) Mobile'],
+      ['b'.repeat(32), 'CornerShop/1.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) Mobile'],
+    ]) {
+      const send = data => page.request.post('/collect', {
+        headers: { 'X-Project-Key': app.apiKey, 'User-Agent': ua }, data: { sessionId: session, ...data },
+      });
+      for (const path of ['/shop', '/shop/mug']) expect((await send({ path, type: 'pageview' })).status()).toBe(202);
+      await send({ path: '/shop/mug', type: 'custom', eventName: 'purchase', properties: '{"currency":"EUR","revenue":12}' });
+    }
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: app.name }).click();
+    await page.click('[aria-controls="section-audience-content"]');
+
+    const legend = card => page.locator('.card', { has: page.locator(card) }).locator('.icon-legend__item');
+    await expect(legend('#chart-browsers')).toHaveCount(2);
+    await expect(legend('#chart-browsers').filter({ hasText: 'CornerShop 1.0 · Android' }).locator('i.ri-android-line')).toHaveCount(1);
+    await expect(legend('#chart-browsers').filter({ hasText: 'CornerShop 1.0 · iOS' }).locator('i.ri-apple-line')).toHaveCount(1);
+    for (const os of ['Android', 'iOS']) await expect(legend('#chart-os').filter({ hasText: os })).toHaveCount(1);
+    // Without a location there is no country row, not an "Unknown" row counting 0
+    const geo = page.locator('.card', { has: page.locator('#geo-title') });
+    await expect(geo).toContainText('No geographic data');
+    await expect(geo).not.toContainText('Unknown');
+
+    // Real-Time, Events and the revenue lab speak of the app, and leave out referrers and campaigns
+    await expect(page.locator('[data-section="realtime"] .dashboard-section__title p')).toHaveText(/in your app/);
+    await expect(page.locator('[data-section="events"] .dashboard-section__title p')).not.toContainText('referrers');
+    await page.click('[aria-controls="section-events-content"]');
+    await expect(page.locator('#revenue-total')).toBeVisible();
+    await expect(page.locator('#revenue-attribution-body')).toBeHidden();
+
+    // Filters, goals, segments, the raw events and the export offer what an app has
+    const filter = page.locator('#filter-dimension');
+    await expect(filter.locator('option[value="browser"]')).toHaveText('App version');
+    await expect(filter.locator('option[value="referrer"]')).toBeDisabled();
+    await expect(page.locator('#goal-type option[value="url"]')).toHaveText('Screen');
+    await page.click('[aria-controls="section-conversions-content"]');
+    await page.click('#manage-segments-btn');
+    await page.click('#add-segment-filter-btn');
+    const field = page.locator('#segment-filters-container [data-filter="field"]').first();
+    await expect(field.locator('option[value="browser"]')).toHaveText('App version');
+    await expect(field.locator('option[value="path"]')).toHaveText('Screen');
+    await expect(field.locator('option[value="referrer"]')).toBeDisabled();
+    await page.click('#close-segments-modal');
+    await expect(page.locator('#raw-events-table th')).toHaveText(['Timestamp', 'Type', 'Screen', 'Location', 'App version', 'Device', 'Duration']);
+    await expect(page.locator('.export-section-cb[value="views-visitors"]').locator('..')).toHaveText('Screen views & visitors');
+    await expect(page.locator('.export-section-cb[value="tech"]').locator('..')).toHaveText('App versions / OS / Devices');
+    for (const value of ['referrers', 'utm-campaigns', 'revenue']) {
+      await expect(page.locator(`.export-section-cb[value="${value}"]`).locator('..')).toHaveAttribute('data-web-only', '');
+    }
+
+    // A website gets its own words back
+    await page.locator('.project-menu__item', { hasText: site.name }).click();
+    await expect(filter.locator('option[value="browser"]')).toHaveText('Browser');
+    await expect(filter.locator('option[value="referrer"]')).toBeEnabled();
+    await expect(page.locator('#raw-events-table th').nth(2)).toHaveText('Path');
+    await expect(page.locator('[data-section="realtime"] .dashboard-section__title p')).toHaveText(/on your site/);
+  });
+
   test('settings are tabs, and no tab needs scrolling', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaApi(page.request);

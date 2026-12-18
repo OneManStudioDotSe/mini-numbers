@@ -22,6 +22,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // BuildConfig.VERSION_NAME goes into the User-Agent
     }
     testOptions {
         unitTests.isReturnDefaultValues = true

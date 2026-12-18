@@ -65,20 +65,26 @@ String newSessionId() {
   return List.generate(32, (_) => random.nextInt(16).toRadixString(16)).join();
 }
 
-/// The User-Agent for the platform we run on. Without one the dashboard shows the device as
-/// "Unknown", and Dart's own `Dart/x.y (dart:io)` would be no better. A name that contains
-/// "bot", "crawl" or "spider" is answered with 202 and silently dropped, so avoid those.
+/// Your app's name (letters, digits, dots, dashes, underscores) and version. Use the same name as
+/// your Android and iOS builds send, so the dashboard counts one app, with its version per platform.
+/// Keep the version in step with pubspec.yaml: reading it at run time would need a plugin.
+const appName = 'CornerShop';
+const appVersion = '1.0.0';
+
+/// The User-Agent for the platform we run on, which the dashboard shows as "CornerShop 1.0.0 · iOS".
+/// Without one it shows the device as "Unknown", and Dart's own `Dart/x.y (dart:io)` would be no
+/// better. A name that contains "bot", "crawl" or "spider" is answered with 202 and silently dropped.
 String buildUserAgent() {
   if (Platform.isIOS) {
     // operatingSystemVersion looks like "Version 26.0 (Build 23A344)".
     final m = RegExp(r'(\d+)\.(\d+)').firstMatch(Platform.operatingSystemVersion);
     final major = m?.group(1) ?? '17';
     final minor = m?.group(2) ?? '0';
-    return 'MiniNumbersSample/1.0 (iPhone; CPU iPhone OS ${major}_$minor like Mac OS X) Mobile';
+    return '$appName/$appVersion (iPhone; CPU iPhone OS ${major}_$minor like Mac OS X) Mobile';
   }
   // On Android Platform.operatingSystemVersion is the kernel string, so the release is a
   // generic one; reading the real release and model would need a plugin.
-  return 'MiniNumbersSample/1.0 (Linux; Android 14; Flutter) Mobile';
+  return '$appName/$appVersion (Linux; Android 14; Flutter) Mobile';
 }
 
 class MiniNumbers extends ChangeNotifier {

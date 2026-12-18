@@ -1,5 +1,6 @@
 package se.onemanstudio.mininumbers.sample
 
+import android.content.res.Resources
 import android.os.Build
 import java.net.HttpURLConnection
 import java.net.URI
@@ -36,13 +37,18 @@ import java.security.SecureRandom
  *  - `path` starts with `/` and has no spaces.
  *
  * The two traps:
- *  1. USER-AGENT. The server works out device and OS from the User-Agent header. Java's default one shows up as
- *     "Unknown", and a name that contains "bot", "crawl" or "spider" is answered with 202 and silently dropped.
- *     So we send our own, shaped like a browser's: `MiniNumbersSample/1.0 (Linux; Android 15; Pixel 8a) Mobile`.
+ *  1. USER-AGENT. The server reads the app's name and version, the platform and the device from the User-Agent
+ *     header. Java's default one shows up as "Unknown", and a name that contains "bot", "crawl" or "spider" is
+ *     answered with 202 and silently dropped. So we send our own, shaped like a browser's:
+ *     `CornerShop/1.0 (Linux; Android 15; Pixel 8a) Mobile`, which the dashboard shows as "CornerShop 1.0 · Android".
  *  2. OPT-OUT. While [optOut] is on, nothing at all leaves the phone; the log just says "not sent".
  */
 object MiniNumbers {
     data class LogEntry(val time: String, val type: String, val label: String, val status: String)
+
+    // Your app's name: letters, digits, dots, dashes and underscores. Use the same one on Android and iOS, so the
+    // dashboard counts one app, with its version per platform.
+    private const val APP_NAME = "CornerShop"
 
     private var baseUrl = ""
     private var projectKey = ""
@@ -156,8 +162,10 @@ object MiniNumbers {
         _log.update { (listOf(LogEntry(time, type, label, status)) + it).take(50) }
     }
 
-    private fun userAgent() =
-        "MiniNumbersSample/1.0 (Linux; Android ${Build.VERSION.RELEASE}; ${Build.MODEL}) Mobile"
+    private fun userAgent() = buildUserAgent(
+        APP_NAME, BuildConfig.VERSION_NAME, Build.VERSION.RELEASE, Build.MODEL,
+        tablet = Resources.getSystem().configuration.smallestScreenWidthDp >= 600,
+    )
 
     private fun hostOf(url: String) = runCatching { URI(url).host }.getOrNull() ?: url
 
@@ -166,6 +174,13 @@ object MiniNumbers {
         return bytes.joinToString("") { "%02x".format(it) }
     }
 }
+
+/**
+ * The User-Agent: `CornerShop/1.0 (Linux; Android 15; Pixel 8a) Mobile`. A tablet leaves out "Mobile", as Chrome does
+ * on one, so the dashboard counts it as a tablet.
+ */
+fun buildUserAgent(appName: String, version: String, release: String, model: String, tablet: Boolean) =
+    "$appName/$version (Linux; Android $release; $model)" + if (tablet) "" else " Mobile"
 
 /**
  * Builds the JSON body for `POST /collect`, or returns null when nothing may be sent (the user opted out, or there

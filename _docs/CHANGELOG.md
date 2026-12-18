@@ -24,16 +24,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **App projects.** A project created as an app, or switched to one in Settings → Project, gets a dashboard that says
   screens (Total screen views, Top screens, First and Last screens), titles the Browsers card **App versions**, and
   leaves out what an app never sends: Traffic Sources, AI assistant referrals, scroll depth, file downloads and
-  embeddable widgets.
+  embeddable widgets. Real-Time, Filter by, goals, segments, the raw events and the export speak of screens and app
+  versions too, and an app's revenue leaves out attribution by referrer and campaign, and filtering by referrer.
+- **One app on Android and iOS** is one project with one tracking ID: the OS card shows the two platforms side by side,
+  and the App versions card each platform's versions.
 
 ### Changed
 
 - **Tracking ID** and **Rotate key** moved from Settings → Project to Settings → Connect, next to the tracking code.
 - "What happens next" and the New project dialog say "website or app" in place of "website".
 - Long lines in the tracking code wrap at spaces, and break inside a key or address only when they must.
-- Traffic from an app shows the app's name and version in the Browsers card ("CornerShop 2.3"), taken from the start
-  of its User-Agent, in place of a browser guessed from the system part ("Android 14", "Mobile Safari"). Events
-  recorded before keep what they had.
+- Traffic from an app shows the app's name, version and platform in the Browsers card ("CornerShop 2.3 · iOS"),
+  taken from its User-Agent, in place of a browser guessed from the system part ("Android 14", "Mobile Safari"), with
+  the Android or Apple icon. Events recorded before keep what they had.
+- The sample apps send their own name and version (Android `versionName`, iOS Marketing Version) in place of a fixed
+  `MiniNumbersSample/1.0`, so an app built from them shows its real versions, and on a tablet they say so, so the
+  Devices card counts a tablet.
 - The legends under the Browsers, OS and Devices gauges show whole names (they were cut at about 13 characters), and
   shorten a name only when it is wider than the card; hovering shows it in full.
 
@@ -51,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   they opened in it, so one visit from a search engine counted as one referral per page; a site with ordinary links
   listed its own pages as referrers. The tracker now sends the referrer once per page load, with the first page view,
   and leaves it out when it is the site itself. Visits already recorded keep their counts.
+- Geographic, Referrers, Browsers and the other lists showed an "Unknown" row counting 0 for visits without a
+  location or referrer. It is left out; with no location at all, Geographic says so.
 
 ## [1.2.0] - 2026-12-17
 

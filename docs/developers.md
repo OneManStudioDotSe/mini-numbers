@@ -117,10 +117,12 @@ lines to add, filled in with your server's address and project key. Three things
 
 - Send the project key in the `X-Project-Key` header and a `sessionId` you generate (32 hex characters per app
   start). Use a path per screen, such as `/shop/mug`; leave `referrer` out.
-- Send a User-Agent that names your app and the system, such as `MyApp/1.0 (Linux; Android 14; Pixel 8) Mobile` or
-  `MyApp/1.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile`. The dashboard shows `MyApp 1.0` where a website's
-  visitors show their browser, so you can see which versions are in use. A plain HTTP-library User-Agent shows up as an
-  "Unknown" device, and one containing "bot", "crawl" or "spider" is answered with `202` and not stored.
+- Send a User-Agent that names your app, its version and the system, such as
+  `MyApp/1.0 (Linux; Android 14; Pixel 8) Mobile` or `MyApp/1.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile`
+  (on a tablet, leave out `Mobile`, and on an iPad send `iPad; CPU OS 17_0`). The dashboard's App versions card shows
+  `MyApp 1.0 · Android` and `MyApp 1.0 · iOS`. An app on both platforms uses one project and one tracking ID: send the
+  same name from both, and the dashboard shows one app with each platform's versions. A plain HTTP-library User-Agent
+  shows up as an "Unknown" device, and one containing "bot", "crawl" or "spider" is answered with `202` and not stored.
 - The server reads no privacy header. To let someone opt out, send nothing.
 
 ---
