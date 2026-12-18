@@ -2574,6 +2574,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
   align-items: center;
   gap: var(--spacing-xs);
   font-size: var(--font-size-sm);
+  max-width: 100%;
 }
 
 .icon-legend__color {
@@ -2588,12 +2589,13 @@ input[readonly] { opacity: 0.7; cursor: default; }
   color: var(--color-text-secondary);
 }
 
+/* A label is shortened only when it is wider than the card: an app's version is at its end ("CornerShop 2.3") */
 .icon-legend__label {
   color: var(--color-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100px;
+  min-width: 0;
 }
 
 .icon-legend__value {

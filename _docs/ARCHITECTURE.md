@@ -143,7 +143,7 @@ mini-numbers/
 │   ├── services/
 │   │   ├── EmailService.kt               # SMTP sending (Jakarta Mail)
 │   │   ├── GeoLocationService.kt         # GeoIP lookup (with Caffeine cache)
-│   │   ├── UserAgentParser.kt            # Browser/OS/device detection
+│   │   ├── UserAgentParser.kt            # Browser/OS/device detection; an app's "Name/1.2" token becomes its browser
 │   │   ├── TrafficSpikeDetector.kt       # Rolling traffic-spike rule (injectable clock)
 │   │   ├── WebhookAddress.kt             # Refuses link-local webhook addresses
 │   │   ├── WebhookService.kt             # HMAC signing + delivery
@@ -204,7 +204,7 @@ id: Long (auto-increment), projectId: UUID (FK), visitorHash: String(64), sessio
 eventType: String(20) - "pageview" | "heartbeat" | "custom" | "scroll" | "outbound" | "download"
 eventName: String?(100), path: String(512), referrer: String?(512)
 country: String?(100), region: String?(100), city: String?(100), latitude/longitude: Double? (STANDARD only)
-browser: String?(50), os: String?(50), device: String?(50)
+browser: String?(50) - "Chrome 120", or an app's "CornerShop 2.3" (UserAgentParser), os: String?(50), device: String?(50)
 utmSource/utmMedium/utmCampaign/utmTerm/utmContent: String?
 scrollDepth: Int?, targetUrl: String?(1024), properties: String?(2048) (JSON, custom event payload)
 duration: Int (seconds), timestamp: DateTime

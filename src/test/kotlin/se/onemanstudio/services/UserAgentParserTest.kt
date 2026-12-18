@@ -275,4 +275,33 @@ class UserAgentParserTest {
         assertEquals("Unknown", UserAgentParser.parseDevice("okhttp/4.12.0"))
         assertEquals("Unknown", UserAgentParser.parseDevice("Dart/3.14 (dart:io)"))
     }
+
+    // An app's User-Agent starts with its own name and version, where a browser's starts with Mozilla/.
+    // That name and version is what an app owner wants to see where a website owner sees the browser.
+    @Test
+    fun `an app's own name and version take the browser's place`() {
+        assertEquals("MiniNumbersSample 1.0", UserAgentParser.parseBrowser("MiniNumbersSample/1.0 (Linux; Android 14; Pixel 8) Mobile"))
+        assertEquals(
+            "MiniNumbersSample 1.0",
+            UserAgentParser.parseBrowser("MiniNumbersSample/1.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile")
+        )
+        assertEquals("CornerShop 2.3.1", UserAgentParser.parseBrowser("CornerShop/2.3.1 (Linux; Android 15; Pixel 9) Mobile"))
+        // iOS URLSession's own User-Agent: the app's name and build number come first
+        assertEquals("CornerShop 42", UserAgentParser.parseBrowser("CornerShop/42 CFNetwork/1494.0.7 Darwin/23.4.0"))
+        // An app that leaves its HTTP library's User-Agent shows up as that library, which says what to fix
+        assertEquals("okhttp 4.12.0", UserAgentParser.parseBrowser("okhttp/4.12.0"))
+        assertEquals("Dart 3.14", UserAgentParser.parseBrowser("Dart/3.14 (dart:io)"))
+    }
+
+    @Test
+    fun `browsers keep their browser name, and an app name too long for the column is not used`() {
+        val chrome = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36"
+        assertEquals("Chrome 126", UserAgentParser.parseBrowser(chrome))
+        // Old Opera starts with its own token too; it stays a browser ("Opera 9.80" would mean it was read as an app)
+        assertEquals("Opera 12", UserAgentParser.parseBrowser("Opera/9.80 (Windows NT 6.1) Presto/2.12.388 Version/12.16"))
+        val longName = "A".repeat(31)
+        assertFalse(UserAgentParser.parseBrowser("$longName/1.0 (Linux; Android 14; Pixel 8) Mobile").startsWith(longName))
+        val longVersion = "1." + "0".repeat(20)
+        assertFalse(UserAgentParser.parseBrowser("CornerShop/$longVersion (Linux; Android 14) Mobile").startsWith("CornerShop"))
+    }
 }

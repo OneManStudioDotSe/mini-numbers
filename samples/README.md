@@ -38,9 +38,9 @@ Use HTTPS for a real server.
 ## Three things that differ from a website
 
 1. **You make the session id.** 32 random hex characters when the app starts, sent with every event.
-2. **Your User-Agent is how the server knows the device.** The apps send one like
-   `MiniNumbersSample/1.0 (Linux; Android 14; Pixel 8) Mobile`. With an HTTP library's default the dashboard
-   says "Unknown" device. Don't put "bot", "crawl" or "spider" in your app's name: the server answers such a
+2. **Your User-Agent is how the server knows the device and the app version.** The apps send one like
+   `MiniNumbersSample/1.0 (Linux; Android 14; Pixel 8) Mobile`, and the dashboard's Browsers card shows
+   "MiniNumbersSample 1.0". With an HTTP library's default the dashboard says "Unknown" device. Don't put "bot", "crawl" or "spider" in your app's name: the server answers such a
    request with `202` and throws it away.
 3. **Opting out is your job.** The server reads no privacy header, so a "don't track me" switch means not
    sending.
