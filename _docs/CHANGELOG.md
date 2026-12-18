@@ -47,6 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and lost, and so were events and campaign tags with letters outside English, `:`, `/` or `€` (`checkout:done`,
   `spring/sale`, `vår`). Paths now accept every character a browser sends unencoded; event names and campaign tags
   accept any text except control characters and `` < > " ` ``.
+- Referrers were counted too often. A single-page site sent the visitor's landing referrer again with every page
+  they opened in it, so one visit from a search engine counted as one referral per page; a site with ordinary links
+  listed its own pages as referrers. The tracker now sends the referrer once per page load, with the first page view,
+  and leaves it out when it is the site itself. Visits already recorded keep their counts.
 
 ## [1.2.0] - 2026-12-17
 

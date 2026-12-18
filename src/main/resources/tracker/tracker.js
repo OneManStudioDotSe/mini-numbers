@@ -95,17 +95,26 @@
         } catch (e) { return null; }
     }
 
+    // The referrer goes with this page load's first pageview only: document.referrer stays the same through
+    // in-app navigation, and a link from the site's own pages is not a traffic source
+    var ref = null;
+    try {
+        if (document.referrer && new URL(document.referrer).hostname !== location.hostname) ref = bare(document.referrer);
+    } catch (e) { /* ignore an invalid referrer */ }
+
     // Send event to server
     function send(type, eventName, extra) {
         var payload = {
             path: location.pathname,
-            referrer: document.referrer ? bare(document.referrer) : null,
+            referrer: null,
             sessionId: sid,
             type: type || 'pageview'
         };
         if (eventName) payload.eventName = eventName;
-        // Merge UTM params for pageview events
+        // Merge the referrer and UTM params for pageview events
         if (type === 'pageview') {
+            payload.referrer = ref;
+            ref = null;
             var utm = getUtmParams();
             for (var k in utm) payload[k] = utm[k];
         }

@@ -47,6 +47,20 @@ test.describe('tracker.js on a tracked site', () => {
     expect(events.filter(x => x.eventType === 'pageview').map(x => x.path).sort()).toEqual(['/', '/checkout']);
   });
 
+  test('sends the referrer once, with the first page view, and never the site itself', async ({ page }) => {
+    await serveTrackedSite(page, project.apiKey, '<a id="next" href="/about">About</a>');
+    // A visitor arrives from a search engine, opens one more screen in the app, then follows a link on the site
+    await page.goto('http://tracked.test/pricing', { referer: 'https://search.example.com/results?q=mini' });
+    await page.evaluate(() => history.pushState({}, '', '/checkout'));
+    await page.click('#next');
+    const events = await waitForEvents(api, project.id, e => e.some(x => x.path === '/about' && x.eventType === 'pageview'));
+    const referrerOf = path => events.find(x => x.path === path && x.eventType === 'pageview')?.referrer ?? null;
+    expect(referrerOf('/pricing')).toBe('https://search.example.com/results');
+    expect(referrerOf('/checkout')).toBeNull();
+    expect(referrerOf('/about')).toBeNull();
+    expect(events.filter(x => x.referrer).length).toBe(1);
+  });
+
   test('sends heartbeats while visible and uses the same session id', async ({ page }) => {
     await serveTrackedSite(page, project.apiKey);
     await page.goto('http://tracked.test/');
