@@ -112,7 +112,8 @@ that account out everywhere.
 
 Mini Numbers is built for websites and has no SDK for apps yet, but an app can post to `/collect` itself. The
 [sample apps](https://github.com/OneManStudioDotSe/mini-numbers/tree/main/samples) for Android, iOS and Flutter
-each do it in one small file you can copy. Three things differ from a website:
+each do it in one small file you can copy. **Settings → Connect** shows the file for your platform and the three
+lines to add, filled in with your server's address and project key. Three things differ from a website:
 
 - Send the project key in the `X-Project-Key` header and a `sessionId` you generate (32 hex characters per app
   start). Use a path per screen, such as `/shop/mug`; leave `referrer` out.

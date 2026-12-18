@@ -192,7 +192,8 @@ mini-numbers/
 ### Projects
 
 ```kotlin
-id: UUID (PK), name: String(100), domain: String(255), apiKey: String(64, unique),
+id: UUID (PK), name: String(100), domain: String(255) - a website's domain, or an app's bundle ID (may be empty),
+apiKey: String(64, unique),
 widgetsEnabled: Boolean (default false) - whether /widget/* answers for this project's key
 ```
 
@@ -614,6 +615,16 @@ privacy-mode handling when that changes.
 Shown once to a signed-in user while there are no projects (`#onboarding-modal` in `admin.html`,
 `admin.js` `setupOnboarding()`): four numbered steps (`.step-list`, shared with the setup welcome) and one button that
 opens the new-project dialog. Closing it either way sets `mini-numbers-onboarding-dismissed` in localStorage.
+
+### Connect (the tracking code)
+
+`static/js/connect.js` `ConnectGuide.render(container, {key, tab, idPrefix})` draws four tabs: Website (the script
+line) and Android, iOS and Flutter (the file to copy from `samples/`, linked on GitHub, and three calls filled in with
+`location.origin` and the key). Step 2 of the New project dialog (`#create-connect`, opened on Website or Android
+after the **Website / App** choice in step 1) and Settings → Connect (`#settings-connect`, admins only, drawn again
+after a key rotation) both use it. The choice in step 1 is not stored: it changes the wording and the check on the
+domain field (`validateDomain` or `validateAppId`, which accepts an empty value). Tabs inside a tab panel rely on
+`.tab-panel .tab-panel.active { visibility: inherit }` to hide with their outer panel.
 
 ### Last project
 

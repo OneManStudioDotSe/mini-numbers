@@ -46,7 +46,7 @@ In **Conversions**, each card has a **Manage** button:
 
 ## Settings
 
-**Settings** (the round gear button in the header) has four tabs:
+**Settings** (the round gear button in the header) has five tabs:
 
 - **Project** — name, domain, the **Tracking ID** (the project key in your snippet) and **Rotate key** to issue a
   new one; the old key stops working. With the widgets [lab](configuration#labs) on, **Embeddable widgets** lets
@@ -54,6 +54,8 @@ In **Conversions**, each card has a **Manage** button:
   With the webhooks or email reports [labs](configuration#labs) on, **Manage webhooks** (Mini Numbers calls your URL
   when a goal converts or traffic spikes; each call is signed so you can verify it) and **Manage email reports**
   (daily, weekly or monthly summaries; needs the [SMTP settings](configuration#email-reports)) are here too.
+- **Connect** — the tracking code again: the line for a website, and for Android, iOS and Flutter the file to copy
+  from the sample apps and three lines with this server's address and the project's key filled in.
 - **Preferences** — 12/24-hour time, date format and heatmap colours.
 - **Export** — tick what to include (views, pages, referrers, campaigns, technology, locations, events,
   revenue, raw events) and download one CSV file.

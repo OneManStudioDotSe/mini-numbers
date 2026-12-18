@@ -33,10 +33,10 @@ test.describe('getting started', () => {
       await page.fill('#project-domain', `site${i}.example.com`);
       await page.click('#confirm-create-project');
       await expect(page.locator('#create-step-2')).toBeVisible();
-      await expect(page.locator('#tracking-snippet-code')).toContainText('tracker.min.js');
+      await expect(page.locator('#create-connect-code-website')).toContainText('tracker.min.js');
       const key = (await page.locator('#generated-api-key-final').innerText()).trim();
       expect(key).toMatch(/^[0-9a-f]{32}$/);
-      await expect(page.locator('#tracking-snippet-code')).toContainText(key);
+      await expect(page.locator('#create-connect-code-website')).toContainText(key);
       keys.push(key);
       await page.click('#close-create-project');
       await expect(page.locator('.project-menu__item', { hasText: name })).toBeVisible();

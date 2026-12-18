@@ -287,7 +287,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-xs);
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-sm); /* the buttons stretch to fill the row; this is only their least room */
   border: none;
   background: transparent;
   border-radius: var(--button-radius);
@@ -323,6 +323,11 @@
 
 .tab-panel.active {
   visibility: visible;
+}
+
+/* Tabs inside a tab (Settings → Connect): the open inner panel hides with its outer one */
+.tab-panel .tab-panel.active {
+  visibility: inherit;
 }
 
 .tab-panel .form-group:last-child {
@@ -2449,7 +2454,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
   font-size: var(--font-size-xs);
   color: var(--color-text-primary);
   white-space: pre-wrap;
-  word-break: break-all;
+  overflow-wrap: anywhere; /* break at spaces first, inside a long key or address only when it must */
   margin: 0;
   line-height: var(--line-height-loose);
 }
