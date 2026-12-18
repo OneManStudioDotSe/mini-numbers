@@ -390,10 +390,12 @@ fun Route.adminProjectRoutes() {
         }
         
         try {
+            // An app's demo data is app traffic: screens, app versions, no referrers
+            val app = transaction { Projects.selectAll().where { Projects.id eq id }.singleOrNull()?.get(Projects.kind) } == "app"
             // Also seed goals, funnels and segments for a better demo experience
-            seedDemoGoalsFunnelsSegments(id)
+            seedDemoGoalsFunnelsSegments(id, app)
             
-            val generated = generateDemoData(id, count, timeScope)
+            val generated = generateDemoData(id, count, timeScope, app)
             QueryCache.invalidateProject(id.toString())
             WidgetCache.invalidateProject(id.toString())
             

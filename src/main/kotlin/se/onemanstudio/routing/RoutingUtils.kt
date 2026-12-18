@@ -63,18 +63,41 @@ fun computeGlobeData(projectId: UUID, cutoff: LocalDateTime): GlobeData {
 }
 
 /**
- * Generate realistic demo/dummy data for testing
+ * A demo session's browser, OS and device. An app's "browser" is its version with the platform, as UserAgentParser
+ * reads it from an app ("CornerShop 2.4 · iOS"), on a phone or a tablet.
  */
-fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
+private fun demoTechnology(app: Boolean, random: java.util.Random): Triple<String, String, String> {
+    if (!app) {
+        return Triple(
+            listOf("Chrome", "Firefox", "Safari", "Edge", "Opera").random(),
+            listOf("Windows", "macOS", "Linux", "iOS", "Android").random(),
+            listOf("Desktop", "Mobile", "Tablet").random()
+        )
+    }
+    val platform = if (random.nextBoolean()) "iOS" else "Android"
+    val version = listOf("2.2", "2.3", "2.3", "2.4", "2.4", "2.4").random()
+    val device = if (random.nextDouble() < 0.85) "Mobile" else "Tablet"
+    return Triple("CornerShop $version · $platform", platform, device)
+}
+
+/**
+ * Generate realistic demo/dummy data for testing. An app gets screens, app versions and no referrers, campaign tags,
+ * scroll depth or downloads, since an app never sends them.
+ */
+fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30, app: Boolean = false): Int {
     if (count == 0) return 0
     val effectiveTimeScope = maxOf(1, timeScope)
 
-    val paths = listOf(
-        "/", "/about", "/contact", "/blog", "/products", "/services",
-        "/blog/getting-started", "/blog/tutorial", "/blog/announcement",
-        "/products/item-1", "/products/item-2", "/products/item-3",
-        "/pricing", "/faq", "/docs", "/docs/api", "/docs/guide"
-    )
+    val paths = if (app) {
+        listOf("/home", "/shop", "/shop/mug", "/shop/tote", "/cart", "/checkout", "/search", "/events", "/settings", "/onboarding")
+    } else {
+        listOf(
+            "/", "/about", "/contact", "/blog", "/products", "/services",
+            "/blog/getting-started", "/blog/tutorial", "/blog/announcement",
+            "/products/item-1", "/products/item-2", "/products/item-3",
+            "/pricing", "/faq", "/docs", "/docs/api", "/docs/guide"
+        )
+    }
 
     val referrers = listOf(
         null, "https://google.com/search", "https://twitter.com",
@@ -83,13 +106,14 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
         "https://chatgpt.com/", "https://www.perplexity.ai/", "https://claude.ai/"
     )
 
-    val customEventNames = listOf(
-        "signup", "download", "purchase", "newsletter_subscribe", "share",
-        "contact_form", "add_to_cart", "video_play", "search", "scroll_depth"
-    )
-    val browsers = listOf("Chrome", "Firefox", "Safari", "Edge", "Opera")
-    val oses = listOf("Windows", "macOS", "Linux", "iOS", "Android")
-    val devices = listOf("Desktop", "Mobile", "Tablet")
+    val customEventNames = if (app) {
+        listOf("signup", "add_to_cart", "purchase", "share", "search", "push_opened")
+    } else {
+        listOf(
+            "signup", "download", "purchase", "newsletter_subscribe", "share",
+            "contact_form", "add_to_cart", "video_play", "search", "scroll_depth"
+        )
+    }
 
     val countries = listOf(
         "United States", "United Kingdom", "Canada", "Germany", "France",
@@ -211,6 +235,14 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
         "https://example.com/files/sdk.zip", "https://example.com/files/guide.docx"
     )
 
+    // The steps of the funnel seedDemoGoalsFunnelsSegments adds, so that it shows sessions past its first step
+    val funnelWalk = listOf(
+        "pageview" to if (app) "/shop" else "/products",
+        "pageview" to if (app) "/shop/mug" else "/products/item-1",
+        "custom" to "add_to_cart",
+        "custom" to "purchase",
+    )
+
     val random = java.util.Random()
     val now = LocalDateTime.now()
 
@@ -227,10 +259,8 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
             val country = countries.random()
             val city = cities[country]?.random()
             val sessionId = UUID.randomUUID().toString()
-            val browser = browsers.random()
-            val os = oses.random()
-            val device = devices.random()
-            val referrer = referrers.random()
+            val (browser, os, device) = demoTechnology(app, random)
+            val referrer = if (app) null else referrers.random()
 
             val visitorHash = AnalyticsSecurity.generateVisitorHash(
                 ip = "192.168.${random.nextInt(255)}.${random.nextInt(255)}",
@@ -239,10 +269,12 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
             )
 
             val isBounce = random.nextDouble() < 0.4
-            val sessionEvents = if (isBounce) 1 else minOf(2 + random.nextInt(4), remaining)
+            // A quarter of the other sessions walk the funnel, dropping off along the way
+            val walk = if (!isBounce && random.nextDouble() < 0.25) funnelWalk.take(1 + random.nextInt(4)) else emptyList()
+            val sessionEvents = if (isBounce) 1 else minOf(maxOf(2 + random.nextInt(4), walk.size), remaining)
 
             var currentTimestamp = sessionStart
-            val firstPath = paths.random()
+            val firstPath = walk.firstOrNull()?.second ?: paths.random()
 
             for (eventIdx in 0 until sessionEvents) {
                 if (remaining <= 0) break
@@ -256,6 +288,11 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
                     eventType = "pageview"
                     path = firstPath
                     customEventName = null
+                } else if (eventIdx < walk.size) {
+                    val (type, value) = walk[eventIdx]
+                    eventType = type
+                    path = if (type == "pageview") value else walk[1].second
+                    customEventName = value.takeIf { type == "custom" }
                 } else if (!isBounce && random.nextDouble() < 0.25) {
                     eventType = "custom"
                     path = firstPath
@@ -289,7 +326,7 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
                     it[Events.region] = regions[country]?.random()
                     it[Events.latitude] = coords?.first
                     it[Events.longitude] = coords?.second
-                    if (eventType == "pageview" && isFirstEvent) {
+                    if (eventType == "pageview" && isFirstEvent && !app) {
                         it[Events.utmSource] = utmSources.random()
                         it[Events.utmMedium] = utmMediums.random()
                         it[Events.utmCampaign] = utmCampaigns.random()
@@ -316,7 +353,7 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
                     }
                 }
 
-                if (eventType == "pageview" && random.nextDouble() < 0.6) {
+                if (!app && eventType == "pageview" && random.nextDouble() < 0.6) {
                     val scrollDepths = listOf(25, 50, 75, 100)
                     val maxScroll = scrollDepths[random.nextInt(scrollDepths.size)]
                     for (depth in scrollDepths) {
@@ -344,20 +381,28 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
                 }
 
                 if (!isFirstEvent && random.nextDouble() < 0.1 && remaining > 0) {
-                    val isDownload = random.nextBoolean()
+                    val isDownload = !app && random.nextBoolean()
                     Events.insert {
                         it[Events.projectId] = projectId
                         it[Events.visitorHash] = visitorHash
                         it[Events.sessionId] = sessionId
                         it[Events.eventType] = if (isDownload) "download" else "outbound"
-                        it[Events.eventName] = if (isDownload) "report.pdf" else "github.com"
+                        it[Events.eventName] = when {
+                            isDownload -> "report.pdf"
+                            app -> "instagram.com"
+                            else -> "github.com"
+                        }
                         it[Events.path] = path
                         it[Events.country] = country
                         it[Events.city] = city
                         it[Events.browser] = browser
                         it[Events.os] = os
                         it[Events.device] = device
-                        it[Events.targetUrl] = if (isDownload) downloadUrls.random() else outboundUrls.random()
+                        it[Events.targetUrl] = when {
+                            isDownload -> downloadUrls.random()
+                            app -> "https://instagram.com/cornershop"
+                            else -> outboundUrls.random()
+                        }
                         it[Events.region] = regions[country]?.random()
                         it[Events.latitude] = coords?.first
                         it[Events.longitude] = coords?.second
@@ -377,15 +422,22 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int {
 }
 
 /**
- * Seed demo conversion goals, funnels, and segments for a project.
+ * Seed demo conversion goals, funnels, and segments for a project; an app's speak of screens, platforms and versions.
  */
-fun seedDemoGoalsFunnelsSegments(projectId: UUID) = transaction {
+fun seedDemoGoalsFunnelsSegments(projectId: UUID, app: Boolean = false) = transaction {
     val hasGoals = ConversionGoals.selectAll().where { ConversionGoals.projectId eq projectId }.count() > 0
     val hasFunnels = Funnels.selectAll().where { Funnels.projectId eq projectId }.count() > 0
     val hasSegments = Segments.selectAll().where { Segments.projectId eq projectId }.count() > 0
 
     if (!hasGoals) {
-        val goals = listOf(
+        val goals = if (app) {
+            listOf(
+                Triple("Signups", "event", "signup"),
+                Triple("Purchases", "event", "purchase"),
+                Triple("Shares", "event", "share"),
+                Triple("Reached checkout", "url", "/checkout"),
+            )
+        } else listOf(
             Triple("Signups", "event", "signup"),
             Triple("Purchases", "event", "purchase"),
             Triple("Newsletter subscribers", "event", "newsletter_subscribe"),
@@ -408,11 +460,11 @@ fun seedDemoGoalsFunnelsSegments(projectId: UUID) = transaction {
         Funnels.insert {
             it[id] = purchaseFunnelId
             it[Funnels.projectId] = projectId
-            it[name] = "Product purchase"
+            it[name] = if (app) "Shop to purchase" else "Product purchase"
         }
         val purchaseSteps = listOf(
-            Triple(1, "View products", "/products" to "url"),
-            Triple(2, "View product detail", "/products/item-1" to "url"),
+            Triple(1, if (app) "Open the shop" else "View products", (if (app) "/shop" else "/products") to "url"),
+            Triple(2, "View product detail", (if (app) "/shop/mug" else "/products/item-1") to "url"),
             Triple(3, "Add to cart", "add_to_cart" to "event"),
             Triple(4, "Complete purchase", "purchase" to "event"),
         )
@@ -429,7 +481,18 @@ fun seedDemoGoalsFunnelsSegments(projectId: UUID) = transaction {
     }
 
     if (!hasSegments) {
-        val segments = listOf(
+        val segments = if (app) {
+            listOf(
+                Triple("iOS", "People on iPhone and iPad", """[{"field":"os","operator":"equals","value":"iOS","logic":"AND"}]"""),
+                Triple("Android", "People on Android", """[{"field":"os","operator":"equals","value":"Android","logic":"AND"}]"""),
+                Triple("Tablets", "People on a tablet", """[{"field":"device","operator":"equals","value":"Tablet","logic":"AND"}]"""),
+                Triple(
+                    "Latest version",
+                    "People on version 2.4",
+                    """[{"field":"browser","operator":"contains","value":"2.4","logic":"AND"}]"""
+                ),
+            )
+        } else listOf(
             Triple(
                 "Mobile visitors",
                 "Visitors using mobile devices",

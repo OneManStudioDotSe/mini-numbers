@@ -47,7 +47,7 @@ test.describe('authentication', () => {
     await page.locator('.project-menu__item', { hasText: project.name }).click();
     await expect(page.locator('#view-raw-events-btn')).toBeVisible();
 
-    for (const id of ['#new-project-btn', '#demo-project-btn', '#generate-demo-btn', '#manage-goals-btn']) {
+    for (const id of ['#new-project-btn', '#demo-project-btn', '#demo-app-btn', '#generate-demo-btn', '#manage-goals-btn']) {
       await expect(page.locator(id), id).toBeHidden();
     }
     await expect(page.locator('.project-menu__item', { hasText: project.name }).locator('.project-menu__delete')).toBeHidden();

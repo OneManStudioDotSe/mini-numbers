@@ -10,8 +10,15 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.jdbc.*
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.Test
+import se.onemanstudio.db.ConversionGoals
+import se.onemanstudio.db.Events
+import se.onemanstudio.db.Segments
 import se.onemanstudio.module
+import java.util.UUID
 import kotlin.test.*
 
 /**
@@ -447,6 +454,70 @@ class AdminEndpointTest {
             contentType(ContentType.Application.Json)
             setBody("""{"count":10,"timeScope":7}""")
         }.status)
+    }
+
+    @Test
+    fun `demo data fits the project - app traffic for an app, web traffic for a website`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        authClient.login()
+        suspend fun demoProject(kind: String, domain: String, count: Int): UUID {
+            val created = authClient.post("/admin/projects") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"name":"demo-$kind-${System.nanoTime()}","domain":"$domain","kind":"$kind"}""")
+            }
+            val id = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(created.bodyAsText())!!.groupValues[1]
+            assertEquals(HttpStatusCode.OK, authClient.post("/admin/projects/$id/demo-data") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"count":$count,"timeScope":30}""")
+            }.status)
+            return UUID.fromString(id)
+        }
+        val app = demoProject("app", "com.example.shop", 1000)
+        val site = demoProject("website", "example.com", 300)
+
+        transaction {
+            val appRows = Events.selectAll().where { Events.projectId eq app }.toList()
+            assertTrue(appRows.isNotEmpty())
+            val version = Regex("CornerShop 2\\.[234] · (iOS|Android)")
+            for (row in appRows) {
+                val platform = version.matchEntire(row[Events.browser].orEmpty())?.groupValues?.get(1)
+                assertNotNull(platform, "app version: ${row[Events.browser]}")
+                assertEquals(platform, row[Events.os], "the OS is the version's platform")
+                assertTrue(row[Events.device] in setOf("Mobile", "Tablet"), "device: ${row[Events.device]}")
+                assertNull(row[Events.referrer], "an app sends no referrer")
+                assertNull(row[Events.utmSource], "an app sends no campaign tags")
+                assertTrue(row[Events.eventType] in setOf("pageview", "heartbeat", "custom", "outbound"), row[Events.eventType])
+            }
+            assertEquals(setOf("iOS", "Android"), appRows.map { it[Events.os] }.toSet())
+            val appGoals = ConversionGoals.selectAll().where { ConversionGoals.projectId eq app }.map { it[ConversionGoals.matchValue] }
+            assertTrue("/checkout" in appGoals && "/pricing" !in appGoals, appGoals.toString())
+            // Some sessions walk the whole seeded funnel, in order
+            val funnel = listOf("/shop", "/shop/mug", "add_to_cart", "purchase")
+            val visits = appRows.groupBy { it[Events.sessionId] }.values.map { visit ->
+                visit.sortedBy { it[Events.timestamp] }.mapNotNull {
+                    when (it[Events.eventType]) {
+                        "pageview" -> it[Events.path]
+                        "custom" -> it[Events.eventName]
+                        else -> null
+                    }
+                }
+            }
+            assertTrue(visits.any { steps ->
+                var next = 0
+                for (step in steps) if (next < funnel.size && step == funnel[next]) next++
+                next == funnel.size
+            }, "a session walks the funnel to a purchase")
+            val appSegments = Segments.selectAll().where { Segments.projectId eq app }.map { it[Segments.filtersJson] }
+            assertTrue(appSegments.isNotEmpty() && appSegments.none { "Chrome" in it }, appSegments.toString())
+
+            val siteRows = Events.selectAll().where { Events.projectId eq site }.toList()
+            assertTrue(siteRows.any { it[Events.browser] == "Chrome" })
+            assertTrue(siteRows.any { it[Events.referrer] != null })
+            assertTrue(siteRows.any { it[Events.eventType] == "scroll" })
+            val siteGoals = ConversionGoals.selectAll().where { ConversionGoals.projectId eq site }.map { it[ConversionGoals.matchValue] }
+            assertTrue("/pricing" in siteGoals, siteGoals.toString())
+        }
     }
 
     @Test

@@ -676,6 +676,16 @@ tbody tr:nth-child(even):hover td {
   gap: 2px;
 }
 
+.project-menu__kind {
+  flex-shrink: 0;
+  font-size: var(--font-size-lg);
+  color: var(--color-sidebar-text-muted);
+}
+
+.project-menu__item.active .project-menu__kind {
+  color: var(--color-sidebar-accent);
+}
+
 .project-menu__item + .project-menu__item {
   border-top: 1px solid rgba(var(--rgb-white), 0.06);
 }

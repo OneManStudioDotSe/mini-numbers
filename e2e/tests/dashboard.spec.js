@@ -242,6 +242,31 @@ test.describe('dashboard', () => {
     await expect(page.locator('[data-section="realtime"] .dashboard-section__title p')).toHaveText(/on your site/);
   });
 
+  test('the Demo app button opens an app with app data, and the sidebar marks apps and websites', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const site = await createProject(page.request, `Site beside the demo app ${Date.now()}`);
+    await page.goto('/admin-panel');
+    await page.click('#demo-app-btn');
+    await expect(page.locator('#active-title')).toHaveText('Demo app');
+    await expect(page.locator('html')).toHaveAttribute('data-project-kind', 'app');
+    await expect(page.locator('#generate-demo-btn')).toBeVisible();
+    await expect(page.locator('#demo-app-btn')).toBeHidden();
+
+    // App versions with their platform, the two platforms, phones and tablets; no browser, no desktop
+    await page.click('[aria-controls="section-audience-content"]');
+    const legend = card => page.locator('.card', { has: page.locator(card) }).locator('.icon-legend__item');
+    await expect(legend('#chart-browsers').first()).toBeVisible();
+    for (const label of await legend('#chart-browsers').allInnerTexts()) expect(label).toMatch(/^CornerShop 2\.\d · (iOS|Android)/);
+    for (const label of await legend('#chart-os').allInnerTexts()) expect(label).toMatch(/^(iOS|Android)/);
+    for (const label of await legend('#chart-devices').allInnerTexts()) expect(label).toMatch(/^(Mobile|Tablet)/);
+
+    // The sidebar marks each project as a website or an app
+    const item = name => page.locator('.project-menu__item', { hasText: name });
+    await expect(item('Demo app').locator('.project-menu__kind.ri-smartphone-line')).toHaveCount(1);
+    await expect(item(site.name).locator('.project-menu__kind.ri-global-line')).toHaveCount(1);
+  });
+
   test('settings are tabs, and no tab needs scrolling', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaApi(page.request);
