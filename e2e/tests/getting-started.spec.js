@@ -1,6 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
-const { loginViaApi } = require('../helpers');
+const { loginViaApi, createProject } = require('../helpers');
 
 // What a new owner does in the first ten minutes: several projects, then the settings panel.
 test.describe('getting started', () => {
@@ -74,6 +74,30 @@ test.describe('getting started', () => {
     expect((await stored()).map(p => p.name).sort()).toEqual([names[0], names[2]].sort());
     expect((await visit(keys[1], '/gone')).status(), 'a deleted project\'s key is refused').toBe(404);
     expect((await visit(keys[2], '/still-here')).status()).toBe(202);
+  });
+
+  test('the project selected last opens again on the next visit, unless it was deleted', async ({ page }) => {
+    await loginViaApi(page.request);
+    const stamp = Date.now();
+    const first = await createProject(page.request, `Remembered ${stamp}`);
+    const second = await createProject(page.request, `Other ${stamp}`);
+    await page.goto('/admin-panel');
+    await expect(page.locator('#active-title')).not.toHaveText(first.name); // nothing remembered yet
+
+    await page.locator('.project-menu__item', { hasText: first.name }).click();
+    await expect(page.locator('#active-title')).toHaveText(first.name);
+    await page.reload();
+    await expect(page.locator('#active-title')).toHaveText(first.name);
+    await expect(page.locator('.project-menu__item.active')).toHaveText(new RegExp(first.name));
+    await expect(page.locator('#dashboard-content')).toBeVisible();
+
+    // A project that no longer exists is not reopened
+    await page.locator('.project-menu__item', { hasText: second.name }).click();
+    expect((await page.request.delete(`/admin/projects/${second.id}`)).ok()).toBe(true);
+    await page.reload();
+    await expect(page.locator('.project-menu__item', { hasText: second.name })).toHaveCount(0);
+    await expect(page.locator('.project-menu__item.active')).toHaveCount(0);
+    await expect(page.locator('#dashboard-content')).toBeHidden();
   });
 
   test('a heatmap colour saved as "blue" before the rename is read as ember', async ({ page }) => {

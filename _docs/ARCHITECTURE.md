@@ -615,6 +615,11 @@ Shown once to a signed-in user while there are no projects (`#onboarding-modal` 
 `admin.js` `setupOnboarding()`): four numbered steps (`.step-list`, shared with the setup welcome) and one button that
 opens the new-project dialog. Closing it either way sets `mini-numbers-onboarding-dismissed` in localStorage.
 
+### Last project
+
+`selectProject()` stores the project id in localStorage (`mini-numbers-last-project`); at the end of `init()`,
+`reopenLastProject()` selects it again when it is still in the project list. Per browser, not per user.
+
 ## Security model
 
 - **Passwords**: BCrypt `$2a$`, cost 12 (`core/Passwords.kt`, password4j); `$2b$`/`$2y$` hashes also accepted.

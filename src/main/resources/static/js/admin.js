@@ -132,6 +132,16 @@ const Dashboard = {
       view: 'countries',
       selectedCountry: null
     };
+
+    this.reopenLastProject();
+  },
+
+  /** Opens the project this browser showed last, if it still exists. */
+  reopenLastProject() {
+    let id = null;
+    try { id = localStorage.getItem('mini-numbers-last-project'); } catch (e) { return; }
+    const item = id && [...document.querySelectorAll('.project-menu__item')].find(el => el.dataset.id === id);
+    if (item) this.selectProject(item.dataset.id, item.dataset.name);
   },
 
   /**
@@ -730,6 +740,7 @@ const Dashboard = {
   async selectProject(id, name) {
     this.state.currentProjectId = id;
     this.state.currentProjectName = name;
+    try { localStorage.setItem('mini-numbers-last-project', id); } catch (e) { /* private mode: not remembered */ }
 
     // Sample data only goes into the demo project, never into a real site's numbers
     const generateDemoBtn = document.getElementById('generate-demo-btn');
@@ -2761,16 +2772,17 @@ const Dashboard = {
         return acc;
       }, {});
 
-    const regionsArray = Object.entries(regionsData)
+    const allRegions = Object.entries(regionsData)
       .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 15);
+      .sort((a, b) => b.value - a.value);
+    const regionsTotal = allRegions.reduce((sum, r) => sum + r.value, 0);
+    const regionsArray = allRegions.slice(0, 15);
 
     document.getElementById('geo-title').textContent = `Regions in ${countryName}`;
     document.getElementById('geo-back-btn').style.display = 'flex';
 
     // Use the standard icon bar chart for regions (consistent with countries)
-    this.renderIconBarChartWithShowMore('chart-countries', regionsArray, null, 10);
+    this.renderIconBarChartWithShowMore('chart-countries', regionsArray, null, 10, regionsTotal);
   },
 
   /**
@@ -2932,8 +2944,10 @@ const Dashboard = {
    * @param {Array} allItems - All items to display
    * @param {string} iconType - Icon category: 'browser', 'os', 'device', 'referrer', 'country'
    * @param {number} visibleCount - Number of items to show initially
+   * @param {number} [total] - What the percentages are shares of; by default all items, so showing more keeps them
    */
-  renderIconBarChartWithShowMore(chartId, allItems, iconType, visibleCount = 5) {
+  renderIconBarChartWithShowMore(chartId, allItems, iconType, visibleCount = 5,
+    total = allItems.reduce((sum, d) => sum + d.value, 0)) {
     const canvas = document.getElementById(chartId);
     if (!canvas) return;
 
@@ -2949,7 +2963,7 @@ const Dashboard = {
 
     // Set dynamic height for icon bar chart (36px per item + 8px padding)
     container.style.height = `${Math.max(200, itemsToShow.length * 36 + 16)}px`;
-    ChartManager.createIconBarChart(chartId, itemsToShow, iconType);
+    ChartManager.createIconBarChart(chartId, itemsToShow, iconType, total);
 
     if (needsShowMore) {
       const btn = document.createElement('button');
@@ -2961,12 +2975,12 @@ const Dashboard = {
         const expanded = btn.dataset.expanded === 'true';
         if (expanded) {
           container.style.height = `${Math.max(200, visibleCount * 36 + 16)}px`;
-          ChartManager.createIconBarChart(chartId, allItems.slice(0, visibleCount), iconType);
+          ChartManager.createIconBarChart(chartId, allItems.slice(0, visibleCount), iconType, total);
           btn.textContent = `Show ${allItems.length - visibleCount} more`;
           btn.dataset.expanded = 'false';
         } else {
           container.style.height = `${Math.max(200, allItems.length * 36 + 16)}px`;
-          ChartManager.createIconBarChart(chartId, allItems, iconType);
+          ChartManager.createIconBarChart(chartId, allItems, iconType, total);
           btn.textContent = 'Show less';
           btn.dataset.expanded = 'true';
         }

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The dashboard opens on the project you looked at last in this browser, in place of an empty page. A project that
+  has since been deleted is skipped.
+
+### Fixed
+
+- Referrers, custom events, countries and regions: a row's percentage changed when "Show more" was clicked, because
+  it was counted against the rows on screen. It is now the row's share of the whole list, and the bars keep their
+  length.
+- Time patterns: the hourly heatmap showed no hours under it and no days beside it.
+
 ## [1.2.0] - 2026-12-17
 
 A friendlier first run without a setup token, a health check that tells the truth, and dependency updates.
