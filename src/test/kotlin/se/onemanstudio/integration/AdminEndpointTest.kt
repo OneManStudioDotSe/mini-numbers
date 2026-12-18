@@ -6,6 +6,10 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import se.onemanstudio.module
 import kotlin.test.*
@@ -443,5 +447,38 @@ class AdminEndpointTest {
             contentType(ContentType.Application.Json)
             setBody("""{"count":10,"timeScope":7}""")
         }.status)
+    }
+
+    @Test
+    fun `a project is a website unless it is created as an app, and its kind can be changed`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        authClient.login()
+        val stamp = System.nanoTime()
+        suspend fun create(body: String) = authClient.post("/admin/projects") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        suspend fun kindOf(name: String) = Json.parseToJsonElement(authClient.get("/admin/projects").bodyAsText())
+            .jsonArray.map { it.jsonObject }.single { it["name"]?.jsonPrimitive?.content == name }["kind"]?.jsonPrimitive?.content
+
+        assertEquals(HttpStatusCode.Created, create("""{"name":"site-$stamp","domain":"example.com"}""").status)
+        val app = create("""{"name":"app-$stamp","domain":"com.example.shop","kind":"app"}""")
+        assertEquals(HttpStatusCode.Created, app.status)
+        assertEquals("website", kindOf("site-$stamp"))
+        assertEquals("app", kindOf("app-$stamp"))
+        assertEquals(HttpStatusCode.BadRequest, create("""{"name":"tv-$stamp","domain":"x","kind":"tv"}""").status)
+
+        val id = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(app.bodyAsText())!!.groupValues[1]
+        suspend fun update(body: String) = authClient.post("/admin/projects/$id") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        assertEquals(HttpStatusCode.OK, update("""{"name":"app-$stamp","kind":"website"}""").status)
+        assertEquals("website", kindOf("app-$stamp"))
+        assertEquals(HttpStatusCode.BadRequest, update("""{"name":"app-$stamp","kind":"tv"}""").status)
+        // A rename alone leaves the kind as it is
+        assertEquals(HttpStatusCode.OK, update("""{"name":"app-$stamp"}""").status)
+        assertEquals("website", kindOf("app-$stamp"))
     }
 }

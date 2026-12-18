@@ -21,7 +21,7 @@ It sends events to the server it was loaded from. Optional attributes:
 
 | Attribute | Default | What it does |
 |-----------|---------|--------------|
-| `data-project-key` | *(required)* | The project's key (Settings → Project → Tracking ID) |
+| `data-project-key` | *(required)* | The project's key (Settings → Connect → Tracking ID) |
 | `data-api-endpoint` | `<script origin>/collect` | Send events somewhere else, e.g. through your own proxy |
 | `data-heartbeat-interval` | `30000` | Milliseconds between "still on the page" signals, used for time on page |
 | `data-disable-spa` | `false` | `true` stops counting page changes made with the History API (React, Vue…) |

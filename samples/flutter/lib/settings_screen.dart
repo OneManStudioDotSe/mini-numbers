@@ -77,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 PillButton('Save', onPressed: _save),
                 const SizedBox(height: Space.smPlus),
                 Text(
-                  'Find the key in the dashboard under Settings → Project → Tracking ID.',
+                  'Find the key in the dashboard under Settings → Connect → Tracking ID.',
                   style: AppText.small(c),
                 ),
               ],

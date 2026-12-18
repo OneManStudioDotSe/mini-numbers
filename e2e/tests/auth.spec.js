@@ -53,6 +53,8 @@ test.describe('authentication', () => {
     await expect(page.locator('.project-menu__item', { hasText: project.name }).locator('.project-menu__delete')).toBeHidden();
     await page.click('#open-settings-btn');
     await expect(page.locator('#rotate-project-api-key')).toBeHidden();
+    await expect(page.locator('#settings-tab-code')).toBeHidden(); // the key and the code are for admins
+    await expect(page.locator('#setting-project-kind')).toBeHidden();
     await expect(page.locator('#setting-project-name')).toHaveAttribute('readonly', '');
     await page.click('#settings-tab-account');
     await expect(page.locator('#account-username')).toHaveText(username);

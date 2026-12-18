@@ -32,7 +32,7 @@ fun SettingsScreen(prefs: Prefs, sessionId: String, onNewSession: () -> Unit) {
                     MiniNumbers.configure(serverUrl, projectKey)
                 })
                 Text(
-                    "Find the key in the dashboard under Settings → Project → Tracking ID.",
+                    "Find the key in the dashboard under Settings → Connect → Tracking ID.",
                     style = Theme.type.small,
                     color = c.textMuted,
                 )
