@@ -240,6 +240,33 @@ class TrackingWorkflowTest {
     }
 
     @Test
+    fun `an app's name and version from its User-Agent are stored where a browser goes`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        assertEquals(HttpStatusCode.OK, authClient.login().status, "login")
+        authClient.post("/admin/projects") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"App Version Test","domain":""}""")
+        }
+        val apiKey = assertNotNull(extractApiKey(authClient.get("/admin/projects").bodyAsText()), "apiKey")
+
+        val response = client.post("/collect") {
+            header("X-Project-Key", apiKey)
+            header(HttpHeaders.UserAgent, "CornerShop/2.3 (Linux; Android 14; Pixel 8) Mobile")
+            contentType(ContentType.Application.Json)
+            setBody("""{"path":"/shop","sessionId":"app-version-session","type":"pageview"}""")
+        }
+        assertEquals(HttpStatusCode.Accepted, response.status)
+
+        val stored = transaction {
+            Events.selectAll().where { Events.sessionId eq "app-version-session" }
+                .map { Triple(it[Events.browser], it[Events.os], it[Events.device]) }
+                .single()
+        }
+        assertEquals(Triple("CornerShop 2.3", "Android", "Mobile"), stored)
+    }
+
+    @Test
     fun `events from different API keys are isolated`() = testApplication {
         application { module() }
 

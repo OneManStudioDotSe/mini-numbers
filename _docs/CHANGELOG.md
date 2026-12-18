@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - "What happens next" and the New project dialog say "website or app" in place of "website".
 - Long lines in the tracking code wrap at spaces, and break inside a key or address only when they must.
+- Traffic from an app shows the app's name and version in the Browsers card ("CornerShop 2.3"), taken from the start
+  of its User-Agent, in place of a browser guessed from the system part ("Android 14", "Mobile Safari"). Events
+  recorded before keep what they had.
+- The legends under the Browsers, OS and Devices gauges show whole names (they were cut at about 13 characters), and
+  shorten a name only when it is wider than the card; hovering shows it in full.
 
 ### Fixed
 

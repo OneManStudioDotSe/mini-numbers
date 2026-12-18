@@ -713,7 +713,7 @@ const ChartManager = {
           <div class="icon-legend__item">
             <span class="icon-legend__color" style="background: ${color}"></span>
             ${iconClass ? `<i class="${iconClass} icon-legend__icon"></i>` : ''}
-            <span class="icon-legend__label">${Utils.escapeHtml(item.label)}</span>
+            <span class="icon-legend__label" title="${Utils.escapeHtml(item.label)}">${Utils.escapeHtml(item.label)}</span>
             <span class="icon-legend__value">${pct}%</span>
           </div>`;
       }).join('');

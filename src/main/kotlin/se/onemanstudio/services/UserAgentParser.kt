@@ -9,6 +9,7 @@ import ua_parser.Parser
  * Output vocabulary matches the demo data generator and the dashboard icon mapping:
  * browser `"Chrome 120"`, OS `"Windows"` / `"macOS"` / `"iOS"` / `"Android"` / `"Linux"`,
  * device `"Desktop"` / `"Mobile"` / `"Tablet"` / `"Bot"`, and `"Unknown"` when unparseable.
+ * For a native app the browser is the app's own name and version, such as `"CornerShop 2.3"`.
  */
 object UserAgentParser {
     private val parser = Parser()
@@ -17,11 +18,18 @@ object UserAgentParser {
     private val DESKTOP_OS = setOf("Windows", "Mac OS X", "Linux", "Ubuntu", "Chrome OS", "Fedora", "Debian", "FreeBSD")
     private val MOBILE_OS = setOf("iOS", "Android")
 
+    // A browser's User-Agent starts with Mozilla/ (Opera/ for Opera before 2013). A native app's starts with its own
+    // product token, such as `CornerShop/2.3 (Linux; Android 14; Pixel 8) Mobile`. Name and version are capped so
+    // that "name version" always fits the 50-character browser column.
+    private val BROWSER_PREFIXES = listOf("Mozilla/", "Opera/")
+    private val APP_PRODUCT = Regex("^([A-Za-z][A-Za-z0-9._-]{0,29})/(\\d[A-Za-z0-9._-]{0,14})(?=[ ;(]|$)")
+
     /**
      * Parse browser name and major version from User-Agent string
      * Returns format like "Chrome 120", "Firefox 121", "Safari 17"
      */
     fun parseBrowser(userAgentString: String): String {
+        appNameAndVersion(userAgentString)?.let { return it }
         val client = parse(userAgentString) ?: return UNKNOWN
         val family = client.userAgent.family?.takeUnless { it.isBlank() || it == OTHER } ?: return UNKNOWN
         val major = client.userAgent.major
@@ -53,6 +61,13 @@ object UserAgentParser {
             os in DESKTOP_OS -> "Desktop"
             else -> UNKNOWN
         }
+    }
+
+    /** `"CornerShop 2.3"` for an app's User-Agent; null for a browser's, or when the first token is no name/version. */
+    private fun appNameAndVersion(userAgentString: String): String? {
+        if (BROWSER_PREFIXES.any { userAgentString.startsWith(it, ignoreCase = true) }) return null
+        val match = APP_PRODUCT.find(userAgentString) ?: return null
+        return "${match.groupValues[1]} ${match.groupValues[2]}"
     }
 
     private fun parse(userAgentString: String): Client? {
