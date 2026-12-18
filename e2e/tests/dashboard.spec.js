@@ -15,7 +15,7 @@ test.describe('dashboard', () => {
     await page.fill('#project-domain', 'ui.example.com');
     await page.click('#confirm-create-project');
     await expect(page.locator('#create-step-2')).toBeVisible();
-    await expect(page.locator('#tracking-snippet-code')).toContainText('tracker.min.js');
+    await expect(page.locator('#create-connect-code-website')).toContainText('tracker.min.js');
     const shownKey = (await page.locator('#generated-api-key-final').innerText()).trim();
     expect(shownKey).toMatch(/^[0-9a-f]{32}$/);
 
@@ -62,6 +62,60 @@ test.describe('dashboard', () => {
     await page.click('#close-settings');
     await page.click('#open-settings-btn');
     await expect(page.locator('#setting-project-api-key')).toHaveText(rotated);
+    // The tracking code in Settings carries the new key too
+    await expect(page.locator('#settings-connect-code-website')).toContainText(rotated);
+  });
+
+  test('an app project needs no domain, and its tracking code is shown for Android, iOS and Flutter, then again in Settings', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaUi(page);
+    const origin = await page.evaluate(() => location.origin);
+    await page.click('#new-project-btn');
+    await page.click('#create-kind [data-kind="app"]');
+    await expect(page.locator('#create-kind [data-kind="app"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#create-step-label')).toHaveText('Step 1 of 2: your app');
+    await expect(page.locator('#project-domain-label')).toHaveText(/Bundle ID or package name/);
+    const name = `App project ${Date.now()}`;
+    await page.fill('#project-name', name);
+    // A bundle ID is checked as one, not as a domain: spaces are refused, underscores are fine
+    await page.fill('#project-domain', 'com.example shop');
+    await page.click('#confirm-create-project');
+    await expect(page.locator('#project-domain-error')).not.toBeEmpty();
+    await expect(page.locator('#create-step-2')).toBeHidden();
+    await page.fill('#project-domain', 'com.example.corner_shop');
+    await expect(page.locator('#project-domain-error')).toBeEmpty();
+    // ...and it may be left out
+    await page.fill('#project-domain', '');
+    await page.click('#confirm-create-project');
+
+    // Step 2 opens on Android, with this server's address and the new key filled in
+    await expect(page.locator('#create-step-2')).toBeVisible();
+    const key = (await page.locator('#generated-api-key-final').innerText()).trim();
+    await expect(page.locator('#create-connect-tab-android')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#create-connect-code-android')).toBeVisible();
+    await expect(page.locator('#create-connect-code-android')).toContainText(`MiniNumbers.configure("${origin}", "${key}")`);
+    await expect(page.locator('#create-connect-code-website')).toBeHidden();
+    await page.click('#create-connect-tab-ios');
+    await expect(page.locator('#create-connect-code-ios')).toBeVisible();
+    await expect(page.locator('#create-connect-code-ios')).toContainText(`projectKey: "${key}"`);
+    await expect(page.locator('#create-connect-code-android')).toBeHidden();
+    await expect(page.locator('#create-connect-panel-ios a[href$="ios/CornerShop/MiniNumbers.swift"]')).toBeVisible();
+
+    const projects = await (await page.request.get('/admin/projects')).json();
+    expect(projects.find(p => p.name === name).domain, 'no bundle ID given, none stored').toBe('');
+    await page.click('#confirm-create-project');
+
+    // Settings shows the same code again on its own tab, starting with the website line
+    await page.click('#open-settings-btn');
+    await page.click('#settings-tab-code');
+    await expect(page.locator('#save-settings')).toBeHidden(); // nothing to save there
+    await expect(page.locator('#settings-connect-code-website')).toBeVisible();
+    await expect(page.locator('#settings-connect-code-website')).toContainText(key);
+    await page.click('#settings-connect-tab-flutter');
+    await expect(page.locator('#settings-connect-code-flutter')).toContainText(`tracker.configure('${origin}', '${key}');`);
+    // The open inner tab hides with its outer one
+    await page.click('#settings-tab-preferences');
+    await expect(page.locator('#settings-connect-code-flutter')).toBeHidden();
   });
 
   test('settings are tabs, and no tab needs scrolling', async ({ page }) => {
@@ -72,8 +126,10 @@ test.describe('dashboard', () => {
     await page.goto('/admin-panel');
     await page.locator('.project-menu__item', { hasText: project.name }).click();
     await page.click('#open-settings-btn');
+    const tabRow = page.locator('#settings-modal .tabs').first();
+    expect(await tabRow.evaluate(el => el.scrollWidth - el.clientWidth), 'every tab fits in the row').toBeLessThanOrEqual(0);
 
-    const shown = { project: '#setting-project-name', preferences: '#setting-time-format', export: '#download-report-btn', account: '#change-password-btn' };
+    const shown = { project: '#setting-project-name', code: '#settings-connect-code-website', preferences: '#setting-time-format', export: '#download-report-btn', account: '#change-password-btn' };
     for (const [tab, control] of Object.entries(shown)) {
       await page.click(`#settings-tab-${tab}`);
       await expect(page.locator(`#settings-tab-${tab}`)).toHaveAttribute('aria-selected', 'true');

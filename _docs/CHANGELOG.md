@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The dashboard opens on the project you looked at last in this browser, in place of an empty page. A project that
   has since been deleted is skipped.
+- **New project** asks whether you are tracking a **Website** or an **App**. For an app the domain becomes an
+  optional bundle ID or package name, and the tracking code that follows opens on Android, with tabs for iOS and
+  Flutter: the file to copy from the sample apps and three lines with your server's address and key filled in.
+- **Settings → Connect** shows the tracking code again, for a website and for each app platform. Before, it was shown
+  only once, when the project was created.
+
+### Changed
+
+- "What happens next" and the New project dialog say "website or app" in place of "website".
+- Long lines in the tracking code wrap at spaces, and break inside a key or address only when they must.
 
 ### Fixed
 

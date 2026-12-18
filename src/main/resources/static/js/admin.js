@@ -532,6 +532,31 @@ const Dashboard = {
   },
 
   /**
+   * Validate an app's bundle ID or package name (optional; kept where a website keeps its domain)
+   * @param {string} input - Raw input
+   * @returns {{ domain: string, valid: boolean, error: string }}
+   */
+  validateAppId(input) {
+    const domain = input.trim();
+    if (domain && !/^[A-Za-z0-9._-]{1,255}$/.test(domain)) {
+      return { domain, valid: false, error: 'Use letters, digits, dots, dashes and underscores (e.g. com.example.shop)' };
+    }
+    return { domain, valid: true, error: '' };
+  },
+
+  /** Wording of step 1 of the New project dialog, per kind of project */
+  CREATE_KIND_TEXT: {
+    website: {
+      step: 'Step 1 of 2: your website', name: 'My Website', label: 'Domain', icon: 'ri-global-line',
+      placeholder: 'example.com', help: 'Enter without https:// or www. prefix',
+    },
+    app: {
+      step: 'Step 1 of 2: your app', name: 'My App', label: 'Bundle ID or package name (optional)',
+      icon: 'ri-smartphone-line', placeholder: 'com.example.shop', help: 'Shown under the project name, so you can tell projects apart',
+    },
+  },
+
+  /**
    * Show enhanced two-step modal to create a new project
    */
   async showCreateProjectDialog() {
@@ -547,6 +572,31 @@ const Dashboard = {
     const titleEl = document.getElementById('create-project-title');
     const stepDots = document.querySelectorAll('#create-step-indicator .step-dot');
     const stepLabel = document.getElementById('create-step-label');
+    const kindButtons = document.querySelectorAll('#create-kind [data-kind]');
+
+    // Website or app: changes the wording and how the domain field is checked, nothing else
+    const setKind = (kind) => {
+      this._createKind = kind;
+      const text = this.CREATE_KIND_TEXT[kind];
+      kindButtons.forEach(btn => {
+        const on = btn.dataset.kind === kind;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
+      });
+      if (stepLabel) stepLabel.textContent = text.step;
+      if (nameInput) nameInput.placeholder = text.name;
+      document.getElementById('project-domain-label').textContent = text.label;
+      document.getElementById('project-domain-icon').className = `${text.icon} form-icon`;
+      document.getElementById('project-domain-help').textContent = text.help;
+      if (domainInput) {
+        domainInput.placeholder = text.placeholder;
+        domainInput.required = kind === 'website';
+        domainInput.classList.remove('input--error');
+      }
+      const errorEl = document.getElementById('project-domain-error');
+      if (errorEl) errorEl.textContent = '';
+    };
+    const validateId = (raw) => (this._createKind === 'app' ? this.validateAppId(raw) : this.validateDomain(raw));
 
     // Reset to step 1
     if (nameInput) nameInput.value = '';
@@ -556,7 +606,7 @@ const Dashboard = {
     if (confirmBtn) confirmBtn.textContent = 'Next';
     if (cancelBtn) cancelBtn.style.display = '';
     if (titleEl) titleEl.textContent = 'Create new project';
-    if (stepLabel) stepLabel.textContent = 'Step 1 of 2: your website';
+    setKind('website');
     stepDots.forEach((dot, i) => dot.classList.toggle('active', i === 0));
 
     // Clear validation errors
@@ -577,15 +627,22 @@ const Dashboard = {
       if (cancelBtn && this._createProjectHandlers.cancel) {
         cancelBtn.removeEventListener('click', this._createProjectHandlers.cancel);
       }
+      if (this._createProjectHandlers.kind) {
+        kindButtons.forEach(btn => btn.removeEventListener('click', this._createProjectHandlers.kind));
+      }
     }
     this._createProjectHandlers = {};
+
+    const kindHandler = (e) => setKind(e.currentTarget.dataset.kind);
+    kindButtons.forEach(btn => btn.addEventListener('click', kindHandler));
+    this._createProjectHandlers.kind = kindHandler;
 
     // Domain input: live normalization feedback
     const domainHandler = () => {
       const raw = domainInput.value;
       const errorEl = document.getElementById('project-domain-error');
       if (raw.trim()) {
-        const result = this.validateDomain(raw);
+        const result = validateId(raw);
         if (!result.valid) {
           domainInput.classList.add('input--error');
           if (errorEl) errorEl.textContent = result.error;
@@ -623,14 +680,6 @@ const Dashboard = {
       Utils.toast.success('API key copied!');
     });
 
-    document.getElementById('copy-snippet')?.addEventListener('click', () => {
-      const snippetEl = document.getElementById('tracking-snippet-code');
-      if (snippetEl) {
-        navigator.clipboard.writeText(snippetEl.textContent);
-        Utils.toast.success('Tracking snippet copied!');
-      }
-    });
-
     // Confirm handler
     const confirmHandler = async () => {
       if (this._createProjectStep === 2) {
@@ -646,7 +695,7 @@ const Dashboard = {
 
       // Step 1: Validate and create
       const name = nameInput?.value.trim() || '';
-      const domainResult = this.validateDomain(domainInput?.value || '');
+      const domainResult = validateId(domainInput?.value || '');
       const nameErrorEl = document.getElementById('project-name-error');
       const domainErrorEl = document.getElementById('project-domain-error');
 
@@ -703,11 +752,12 @@ const Dashboard = {
         if (stepLabel) stepLabel.textContent = 'Step 2 of 2: the tracking code';
         stepDots.forEach((dot, i) => dot.classList.toggle('active', i === 1));
 
-        // Fill in tracking snippet
-        const origin = window.location.origin;
-        const snippet = `<script async src="${origin}/tracker/tracker.min.js"\n  data-project-key="${this._createProjectKey}"><\/script>`;
-        const snippetEl = document.getElementById('tracking-snippet-code');
-        if (snippetEl) snippetEl.textContent = snippet;
+        // The tracking code, opened on the tab that fits what was chosen in step 1
+        ConnectGuide.render(document.getElementById('create-connect'), {
+          key: this._createProjectKey,
+          tab: this._createKind === 'app' ? 'android' : 'website',
+          idPrefix: 'create-connect',
+        });
 
         // Fill in final API key
         const finalKeyEl = document.getElementById('generated-api-key-final');
@@ -2288,11 +2338,12 @@ const Dashboard = {
       saveBtn.classList.toggle('hidden', !saves);
       cancelBtn.textContent = saves ? 'Cancel' : 'Close';
     };
-    // Without a project there is nothing to show on the Project tab
+    // Without a project there is nothing to show on the Project and Connect tabs
     const setProjectTab = (available) => {
-      const tab = modal.querySelector('[data-settings-tab="project"]');
-      tab.classList.toggle('hidden', !available);
-      if (!available && tab.classList.contains('active')) showTab('preferences');
+      modal.querySelectorAll('[data-settings-tab="project"], [data-settings-tab="code"]').forEach(tab => {
+        tab.classList.toggle('hidden', !available);
+        if (!available && tab.classList.contains('active')) showTab('preferences');
+      });
     };
     tabs.forEach(tab => tab.addEventListener('click', () => showTab(tab.dataset.settingsTab)));
 
@@ -2314,6 +2365,7 @@ const Dashboard = {
         document.getElementById('setting-project-name').value = 'Loading...';
         document.getElementById('setting-project-domain').value = 'Loading...';
         document.getElementById('setting-project-api-key').textContent = 'Loading...';
+        document.getElementById('settings-connect').innerHTML = '';
 
         // Widgets lab: show whether this project's tracking ID may read the widget endpoints
         const widgetsToggle = document.getElementById('setting-project-widgets');
@@ -2335,6 +2387,9 @@ const Dashboard = {
             document.getElementById('setting-project-name').value = currentProject.name;
             document.getElementById('setting-project-domain').value = currentProject.domain;
             document.getElementById('setting-project-api-key').textContent = currentProject.apiKey;
+            ConnectGuide.render(document.getElementById('settings-connect'), {
+              key: currentProject.apiKey, idPrefix: 'settings-connect',
+            });
           } else {
             setProjectTab(false);
           }
@@ -2474,6 +2529,9 @@ const Dashboard = {
           const result = await Utils.api.post(`/admin/projects/${this.state.currentProjectId}/rotate-api-key`, {});
           if (!result?.apiKey) throw new Error('No API key in response');
           document.getElementById('setting-project-api-key').textContent = result.apiKey;
+          ConnectGuide.render(document.getElementById('settings-connect'), {
+            key: result.apiKey, idPrefix: 'settings-connect',
+          });
           Utils.cache.clear('/admin/projects');
           await this.loadProjects();
           Utils.toast.success('API key rotated. Update your tracker script.');

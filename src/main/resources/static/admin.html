@@ -972,6 +972,14 @@ MiniNumbers.track("donation", {
 
                 <!-- Step 1: Project details -->
                 <div id="create-step-1">
+                    <div class="tabs" role="group" aria-label="What you want to track" id="create-kind">
+                        <button type="button" class="tabs__btn active" data-kind="website" aria-pressed="true">
+                            <i class="ri-global-line"></i> Website
+                        </button>
+                        <button type="button" class="tabs__btn" data-kind="app" aria-pressed="false">
+                            <i class="ri-smartphone-line"></i> App
+                        </button>
+                    </div>
                     <div class="form-group">
                         <label for="project-name">
                             <i class="ri-price-tag-3-line form-icon"></i>
@@ -983,11 +991,11 @@ MiniNumbers.track("donation", {
                     </div>
                     <div class="form-group">
                         <label for="project-domain">
-                            <i class="ri-global-line form-icon"></i>
-                            Domain
+                            <i class="ri-global-line form-icon" id="project-domain-icon"></i>
+                            <span id="project-domain-label">Domain</span>
                         </label>
                         <input type="text" id="project-domain" class="input" placeholder="example.com" required />
-                        <small class="help-text">Enter without https:// or www. prefix</small>
+                        <small class="help-text" id="project-domain-help">Enter without https:// or www. prefix</small>
                         <div class="field-error" id="project-domain-error"></div>
                     </div>
                 </div>
@@ -999,14 +1007,9 @@ MiniNumbers.track("donation", {
                             <i class="ri-checkbox-circle-line"></i>
                         </div>
                         <h3>Project created!</h3>
-                        <p class="text-muted">Add this snippet to your website's <code>&lt;head&gt;</code> to start tracking:</p>
+                        <p class="text-muted">Here is the tracking code. You can find it again in Settings → Connect.</p>
                     </div>
-                    <div class="snippet-block">
-                        <pre id="tracking-snippet-code"></pre>
-                        <button type="button" class="btn btn-ghost btn-icon snippet-copy" id="copy-snippet" title="Copy snippet">
-                            <i class="ri-file-copy-line"></i>
-                        </button>
-                    </div>
+                    <div id="create-connect"></div>
                     <div class="form-group mt-md">
                         <label>API key</label>
                         <div class="api-key-display">
@@ -1038,6 +1041,9 @@ MiniNumbers.track("donation", {
                 <button type="button" class="tabs__btn active" role="tab" id="settings-tab-project" data-settings-tab="project" aria-controls="settings-panel-project" aria-selected="true">
                     <i class="ri-global-line"></i> Project
                 </button>
+                <button type="button" class="tabs__btn" role="tab" id="settings-tab-code" data-settings-tab="code" aria-controls="settings-panel-code" aria-selected="false" data-admin-only>
+                    <i class="ri-code-s-slash-line"></i> Connect
+                </button>
                 <button type="button" class="tabs__btn" role="tab" id="settings-tab-preferences" data-settings-tab="preferences" aria-controls="settings-panel-preferences" aria-selected="false">
                     <i class="ri-equalizer-line"></i> Preferences
                 </button>
@@ -1059,7 +1065,7 @@ MiniNumbers.track("donation", {
                         </div>
 
                         <div class="form-group">
-                            <label>Domain (read-only)</label>
+                            <label>Domain or bundle ID (read-only)</label>
                             <input type="text" id="setting-project-domain" class="input input--readonly" readonly />
                         </div>
                     </div>
@@ -1101,6 +1107,12 @@ MiniNumbers.track("donation", {
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <!-- Connect: the tracking code for a website or an app (connect.js) -->
+                <div class="tab-panel" role="tabpanel" id="settings-panel-code" data-settings-panel="code" aria-labelledby="settings-tab-code" data-admin-only>
+                    <p class="text-secondary text-sm mb-md">How to send this project data from a website or an app.</p>
+                    <div id="settings-connect"></div>
                 </div>
 
                 <!-- Preferences: how this browser shows the dashboard -->
@@ -1772,15 +1784,15 @@ SMTP_STARTTLS=true</pre>
                 <ol class="step-list" role="list">
                     <li class="step-list__item">
                         <div class="step-list__title">Create your first project</div>
-                        <div class="step-list__desc">One project for each website you want to track</div>
+                        <div class="step-list__desc">One project for each website or app you want to track</div>
                     </li>
                     <li class="step-list__item">
-                        <div class="step-list__title">Install the tracking script</div>
-                        <div class="step-list__desc">You get one line of code to paste into your website's HTML</div>
+                        <div class="step-list__title">Install the tracking code</div>
+                        <div class="step-list__desc">One line for a website, or one file and three lines for an Android, iOS or Flutter app</div>
                     </li>
                     <li class="step-list__item">
                         <div class="step-list__title">Receive your first visit</div>
-                        <div class="step-list__desc">Open your website, and your own visit shows up here</div>
+                        <div class="step-list__desc">Open your website or app, and your own visit shows up here</div>
                     </li>
                     <li class="step-list__item">
                         <div class="step-list__title">Explore the dashboard</div>
@@ -1952,6 +1964,7 @@ SMTP_STARTTLS=true</pre>
     <script src="/admin-panel/js/email-reports.js"></script>
     <script src="/admin-panel/js/revenue.js"></script>
     <script src="/admin-panel/js/users.js"></script>
+    <script src="/admin-panel/js/connect.js"></script>
     <script src="/admin-panel/js/admin.js"></script>
 
 </body>

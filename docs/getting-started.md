@@ -53,8 +53,9 @@ Put the server behind HTTPS before you use it for a real site.
 
 ## 3. Create a project
 
-Sign in, click **New project**, enter your website's name and domain, and press **Next**. Mini Numbers shows the
-tracking snippet for that project, for example:
+Sign in, click **New project**, choose **Website** or **App**, enter a name and the domain (an app's bundle ID is
+optional), and press **Next**. Mini Numbers shows the tracking code for that project; you can find it again later in
+**Settings → Connect**. For a website it is one line, for example:
 
 ```html
 <script async src="https://stats.example.com/tracker/tracker.min.js"
@@ -62,7 +63,8 @@ tracking snippet for that project, for example:
 ```
 
 Paste it into every page of your website, just before `</head>`. Open your site, then the dashboard: your
-visit shows up within seconds under **Real-Time**.
+visit shows up within seconds under **Real-Time**. For an Android, iOS or Flutter app, the **Android**, **iOS** and
+**Flutter** tabs show the file to copy and three lines to add (see [Tracking from a native app](developers#tracking-from-a-native-app)).
 
 No real site yet? **Demo project** in the sidebar creates a project filled with realistic sample data.
 
