@@ -164,6 +164,8 @@
 - [ ] Screen reader can navigate dashboard sections
 - [ ] Color contrast meets WCAG AA (4.5:1 for text) — checked by `a11y.spec.js` in both themes
 - [ ] Focus indicators are visible
+- [ ] A list holds only list items: an empty or loading message sits outside `role="list"` — checked by
+      `a11y.spec.js` on a new project without segments
 
 ## Performance checks
 

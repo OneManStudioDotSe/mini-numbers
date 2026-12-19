@@ -39,6 +39,20 @@ test.describe('accessibility (axe, WCAG 2 A/AA, serious and critical only)', () 
     expect(await seriousViolations(page), 'dark theme').toEqual([]);
   });
 
+  test('dashboard of a new project without segments or data, light and dark', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `a11y empty ${Date.now()}`);
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await expect(page.locator('#segments-list')).toContainText('No segments yet');
+    expect(await seriousViolations(page), 'light theme').toEqual([]);
+    await page.click('#theme-toggle');
+    await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('dark');
+    await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition));
+    expect(await seriousViolations(page), 'dark theme').toEqual([]);
+  });
+
   test("What's new panel, light and dark", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaApi(page.request);

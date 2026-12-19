@@ -39,7 +39,7 @@ const SegmentsManager = {
       return;
     }
 
-    list.innerHTML = segments.map(segment => `
+    list.innerHTML = `<div role="list" aria-label="Segments list">${segments.map(segment => `
       <div class="segment-card" role="listitem">
         <div class="segment-card__header">
           <div>
@@ -54,7 +54,7 @@ const SegmentsManager = {
           ${this.filterBadges(segment.filters)}
         </div>
       </div>
-    `).join('');
+    `).join('')}</div>`;
   },
 
   /** The filters of a segment as badges, with the AND/OR that joins each to the next */

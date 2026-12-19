@@ -892,7 +892,8 @@ MiniNumbers.track("donation", {
                                 </button>
                             </div>
                         </div>
-                        <div id="segments-list" role="list" aria-label="Segments list">Loading...</div>
+                        <!-- segments.js puts a list here only when there are segments; text inside role="list" breaks it for screen readers -->
+                        <div id="segments-list">Loading...</div>
                         <div id="segment-result" class="mt-lg hidden" role="region" aria-live="polite" aria-labelledby="segment-result-title">
                             <div class="chart-card__header mb-sm">
                                 <h4 class="chart-card__title text-lg" id="segment-result-title">Segment result</h4>

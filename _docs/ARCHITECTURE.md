@@ -521,6 +521,14 @@ bar lists, empty states), puts back any original element they removed (the globe
 clears legends, "show more" buttons and the peak-time cards. The e2e test "switching projects leaves nothing of the
 previous project behind" compares every card after a switch with a fresh load of the same project.
 
+### Lists and empty states
+
+A container with `role="list"` may hold only `role="listitem"` children, or screen readers report a broken list (axe
+`aria-required-children`, critical). Where a list can be loading or empty, its box has no role and the renderer adds
+the list around the items only: `SegmentsManager.renderSegments()` puts a `<div role="list">` inside `#segments-list`
+when there are segments, and the "No segments yet" note and the first "Loading..." sit outside any list.
+`a11y.spec.js` scans the dashboard of a new project without segments in both themes.
+
 ### Tracker privacy signals
 
 `tracker.js` sends nothing when the browser reports Global Privacy Control (`navigator.globalPrivacyControl`) or Do
