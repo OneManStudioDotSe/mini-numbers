@@ -505,6 +505,57 @@ test.describe('dashboard', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Filter by lists the values of the report on screen, and keeps a chosen value only while the report has it', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const stamp = Date.now();
+    const site = await createProject(page.request, `Filter site ${stamp}`);
+    await page.request.post(`/admin/projects/${site.id}/demo-data`, { data: { count: 300, timeScope: 20 } });
+    expect((await page.request.post('/admin/projects', { data: { name: `Filter app ${stamp}`, domain: 'com.example.filter', kind: 'app' } })).status()).toBe(201);
+    const app = (await (await page.request.get('/admin/projects')).json()).find(p => p.name === `Filter app ${stamp}`);
+    await page.request.post(`/admin/projects/${app.id}/demo-data`, { data: { count: 300, timeScope: 20 } });
+
+    const reportOf = (id, filter) => page.waitForResponse(r => r.url().includes(`/projects/${id}/report/comparison?filter=${filter}`));
+    const values = () => page.$$eval('#filter-value option', os => os.slice(1).map(o => o.textContent));
+    const listed = report => report.browsers.map(b => `${b.label} (${b.value})`);
+    const shown = () => page.evaluate(() => Chart.getChart(document.getElementById('chart-browsers'))?.data.labels ?? []);
+
+    // "Browser" chosen while the report is still on its way: its values appear once it arrives
+    await page.goto('/admin-panel');
+    let release;
+    const held = new Promise(r => { release = r; });
+    await page.route('**/report/comparison**', async route => { await held; await route.continue(); });
+    const first = reportOf(site.id, '7d');
+    await page.locator('.project-menu__item', { hasText: site.name }).click();
+    await page.selectOption('#filter-dimension', 'browser');
+    release();
+    const week = (await (await first).json()).current;
+    await page.unroute('**/report/comparison**');
+    await expect.poll(values).toEqual(listed(week));
+
+    // A chosen value stays chosen for another period, with that period's numbers
+    const top = week.browsers[0].label;
+    await page.selectOption('#filter-value', top);
+    await expect.poll(shown).toEqual([top]);
+    const thirty = reportOf(site.id, '30d');
+    await page.selectOption('#time-filter', '30d');
+    const month = (await (await thirty).json()).current;
+    await expect.poll(values).toEqual(listed(month));
+    expect(await page.inputValue('#filter-value')).toBe(top);
+    await expect.poll(shown).toEqual([top]);
+    await expect(page.locator('.filter-warning')).toBeVisible();
+
+    // Another project without that value: its own values are listed, and nothing is filtered
+    const appReport = reportOf(app.id, '30d');
+    await page.locator('.project-menu__item', { hasText: app.name }).click();
+    const versions = (await (await appReport).json()).current;
+    await expect.poll(values).toEqual(listed(versions));
+    expect(await page.inputValue('#filter-dimension')).toBe('browser');
+    expect(await page.inputValue('#filter-value')).toBe('');
+    await expect(page.locator('.filter-warning')).toBeHidden();
+    await expect.poll(shown).toEqual(versions.browsers.map(b => b.label));
+  });
+
   test('switching projects leaves nothing of the previous project behind', async ({ page, browser }) => {
     await loginViaApi(page.request);
     const full = await createProject(page.request, `full ${Date.now()}`);

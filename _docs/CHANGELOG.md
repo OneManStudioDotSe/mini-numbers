@@ -49,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Filter by** showed no values when a dimension was picked while the dashboard was still loading, and after a
+  change of project or period it kept listing the previous numbers, with a chosen value no longer applied to the
+  charts. The values now follow each new report, and a chosen value stays applied as long as the report has it.
 - Clicking a country showed regions from the 10 most recent page views only, so most countries listed few regions
   or none (one with 35 page views could show an empty list). The regions now count every page view of that country
   in the chosen period, by region, or by city where no region was recorded.

@@ -660,6 +660,14 @@ non-bounce demo sessions walk the seeded funnel's steps in order (`funnelWalk`),
 `selectProject()` stores the project id in localStorage (`mini-numbers-last-project`); at the end of `init()`,
 `reopenLastProject()` selects it again when it is still in the project list. Per browser, not per user.
 
+### Filter by
+
+Filtering happens in the browser: `applyFilter()` narrows one breakdown of the loaded report (`filterData()`), and
+the totals stay as they are. After every report load, `refreshReport()` calls `syncFilterToReport()`, which lists the
+chosen dimension's values from the new report and keeps the chosen value only if the new report has it; otherwise
+the filter is dropped. This covers a dimension picked while the first report was still loading, and a project or
+period change.
+
 ## Security model
 
 - **Passwords**: BCrypt `$2a$`, cost 12 (`core/Passwords.kt`, password4j); `$2b$`/`$2y$` hashes also accepted.
