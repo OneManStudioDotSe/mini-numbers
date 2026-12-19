@@ -5,7 +5,15 @@ All notable changes to Mini Numbers will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.1] - 2026-12-19
+
+Two fixes: scroll depth is measured correctly on websites, and the User segments card no longer confuses screen
+readers on a project without segments.
+
+**Upgrading from 1.4.0**
+
+- Pull the new image (`1.4.1` or `latest`) or replace the JAR, and restart. Nothing else changes. Tracked sites get
+  the new tracker without changing their snippet.
 
 ### Fixed
 

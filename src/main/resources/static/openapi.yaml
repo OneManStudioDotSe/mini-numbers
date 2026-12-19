@@ -6,7 +6,7 @@ info:
     Admin endpoints (`/admin/...`, also served as `/api/...`) need a signed-in session cookie from
     `POST /api/login` or a Bearer token from `POST /api/token`. Revenue, webhooks, email reports and
     widgets are labs: with their lab off, their routes answer 404.
-  version: 1.4.0
+  version: 1.4.1
   license:
     name: MIT
 
