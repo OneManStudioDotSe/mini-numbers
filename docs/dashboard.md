@@ -17,7 +17,8 @@ Pick a project in the sidebar. The bar at the top sets what you're looking at:
   full list of what is and isn't stored.
 
 The version of Mini Numbers you run is at the foot of the sidebar. Click **What's new** next to it to read what
-changed in this version and the ones before; each version links to its release notes on GitHub.
+changed in this version and the ones before; each version links to its release notes on GitHub. After the server is
+upgraded, a dot appears next to the version until you open it, and for an admin it opens by itself once.
 
 The page is split into eight sections. Each can be collapsed.
 

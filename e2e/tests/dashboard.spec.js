@@ -603,6 +603,68 @@ test.describe('dashboard', () => {
     await expect.poll(() => modal.locator('.modal-body').evaluate(el => el.scrollTop)).toBe(0);
   });
 
+  test("after an upgrade What's new gets a dot, and opens once by itself for an admin but never for a viewer", async ({ page, browser, request }) => {
+    const seen = () => page.evaluate(() => localStorage.getItem('mini-numbers-seen-version'));
+    const dot = page.locator('#whats-new-dot');
+    const modal = page.locator('#whats-new-modal');
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const { version } = await (await page.request.get('/health')).json();
+
+    // A browser that never saw a version: it notes this one, with no dot and nothing opening
+    await page.goto('/admin-panel');
+    await expect(page.locator('#whats-new-btn')).toContainText(`v${version}`);
+    await expect.poll(seen).toBe(version);
+    await expect(dot).toBeHidden();
+    await expect(modal).not.toHaveClass(/show/);
+
+    // An admin who last saw an older version: the panel opens by itself at the running release, once
+    await page.evaluate(() => localStorage.setItem('mini-numbers-seen-version', '0.9.0'));
+    await page.reload();
+    await expect(modal).toHaveClass(/show/);
+    await expect(modal.locator('.whats-new__release h3').first()).toHaveText(version);
+    await expect.poll(seen).toBe(version);
+    await page.keyboard.press('Escape');
+    await expect(dot).toBeHidden();
+    await page.reload();
+    await expect(page.locator('#whats-new-btn')).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(modal).not.toHaveClass(/show/);
+
+    // A viewer who last saw an older version: only the dot, until they open the panel
+    await loginViaApi(request);
+    const username = `viewer${Date.now()}`;
+    expect((await request.post('/admin/users', { data: { username, password: 'Viewer-pass-123', role: 'viewer' } })).status()).toBe(201);
+    const context = await browser.newContext();
+    const viewer = await context.newPage();
+    await viewer.addInitScript(() => {
+      localStorage.setItem('mini-numbers-onboarding-dismissed', 'true');
+      if (!sessionStorage.getItem('seeded')) {
+        localStorage.setItem('mini-numbers-seen-version', '0.9.0');
+        sessionStorage.setItem('seeded', '1');
+      }
+    });
+    await viewer.goto('/login');
+    await viewer.fill('#username', username);
+    await viewer.fill('#password', 'Viewer-pass-123');
+    await viewer.click('#login-btn');
+    await viewer.waitForURL(/admin-panel/);
+    const viewerDot = viewer.locator('#whats-new-dot');
+    await expect(viewerDot).toBeVisible();
+    await expect(viewer.locator('#whats-new-btn')).toHaveAccessibleName(/new version/);
+    await viewer.waitForTimeout(500);
+    await expect(viewer.locator('#whats-new-modal')).not.toHaveClass(/show/);
+    await viewer.click('#whats-new-btn');
+    await expect(viewer.locator('#whats-new-modal')).toHaveClass(/show/);
+    await expect(viewerDot).toBeHidden();
+    expect(await viewer.evaluate(() => localStorage.getItem('mini-numbers-seen-version'))).toBe(version);
+    await viewer.keyboard.press('Escape');
+    await viewer.reload();
+    await expect(viewer.locator('#whats-new-btn')).toBeVisible();
+    await expect(viewerDot).toBeHidden();
+    await context.close();
+  });
+
   test('switching projects leaves nothing of the previous project behind', async ({ page, browser }) => {
     await loginViaApi(page.request);
     const full = await createProject(page.request, `full ${Date.now()}`);

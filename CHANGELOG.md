@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **What's new.** The sidebar shows the version you run; clicking it opens what changed in that version and the
-  ones before, newest first, with a link to each release on GitHub.
+  ones before, newest first, with a link to each release on GitHub. After an upgrade a dot appears next to the
+  version until you open it, and for an admin it opens by itself once. Each browser remembers what it has shown.
 
 ### Changed
 

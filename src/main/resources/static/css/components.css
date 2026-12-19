@@ -161,6 +161,8 @@
   cursor: pointer;
 }
 .sidebar-version[hidden] { display: none; }
+.sidebar-version__dot { display: inline-block; flex-shrink: 0; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-sidebar-accent); }
+.sidebar-version__dot[hidden] { display: none; }
 .sidebar-version:hover,
 .sidebar-version:focus-visible { color: var(--color-sidebar-text); }
 

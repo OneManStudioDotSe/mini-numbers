@@ -636,13 +636,19 @@ or `validateAppId`, which accepts an empty value). Tabs inside a tab panel rely 
 
 `processResources` copies the root `CHANGELOG.md` to `static/`, so it is served at `/admin-panel/CHANGELOG.md` to
 signed-in users only; the build fails if the file is missing, and the Dockerfile copies it next to `src/`
-(`.dockerignore` excludes every other `*.md`). `static/js/whats-new.js` `WhatsNew.init()` (called from `init()`) reads
-the running version from `/health` and shows it at the foot of the sidebar (`#whats-new-btn`). Clicking it opens
+(`.dockerignore` excludes every other `*.md`). `static/js/whats-new.js` `WhatsNew.init({autoOpen})`, called last in
+`init()` (after the first-steps dialog has had its turn) with `autoOpen` false for viewers, reads the running version
+from `/health` and shows it at the foot of the sidebar (`#whats-new-btn`). Clicking it opens
 `#whats-new-modal`: the releases from the running version down (Unreleased is never shown; every release when the
 version is not listed), drawn by a small renderer for what the changelog uses (paragraphs, `###` headings, `- `
 lists with indented continuation lines, `**bold**`, `` `code` `` and links), on escaped text. Each version links to
 its GitHub release (`/releases/tag/v<version>`). An integration test checks that the served changelog has a section
 for `AppInfo.VERSION`, so a release cannot ship without its notes.
+
+The last version a browser showed is kept in localStorage (`mini-numbers-seen-version`). A browser without it only
+stores the running version. When it differs (an upgrade, or a rollback), the version gets a dot (`#whats-new-dot`,
+"(new version)" for screen readers) and, for an admin with no other dialog open, the panel opens by itself. Opening
+the panel either way stores the running version and removes the dot. Per browser, not per user.
 
 ### App projects
 

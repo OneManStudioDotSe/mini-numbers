@@ -85,7 +85,6 @@ const Dashboard = {
 
     // Privacy posture chip + modal
     this.setupPrivacyPosture();
-    WhatsNew.init();
 
     // Set up sign out
     this.setupSignOut();
@@ -136,6 +135,9 @@ const Dashboard = {
     };
 
     this.reopenLastProject();
+
+    // Last, so the panel it may open after an upgrade comes after the first-steps dialog has had its turn
+    WhatsNew.init({ autoOpen: this.state.role !== 'viewer' });
   },
 
   /** Opens the project this browser showed last, if it still exists. */

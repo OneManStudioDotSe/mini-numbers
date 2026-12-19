@@ -2,13 +2,18 @@
  * What's new: the running version in the sidebar, and a panel with the changelog that ships inside the app
  * (CHANGELOG.md, copied to /admin-panel/CHANGELOG.md by the build). The panel lists the running version and the
  * releases before it, newest first; each version links to its release on GitHub.
+ *
+ * After an upgrade (this browser last saw another version) the version gets a dot until the panel is opened, and for
+ * an admin the panel opens by itself once. A browser that never saw a version only notes the running one.
  */
 const WhatsNew = {
   RELEASE_URL: 'https://github.com/OneManStudioDotSe/mini-numbers/releases/tag/v',
+  SEEN_KEY: 'mini-numbers-seen-version',
   version: null,
   loaded: false,
 
-  async init() {
+  /** @param {{autoOpen: boolean}} options - autoOpen: open the panel by itself after an upgrade (admins) */
+  async init({ autoOpen }) {
     const button = document.getElementById('whats-new-btn');
     const modal = document.getElementById('whats-new-modal');
     if (!button || !modal) return;
@@ -25,6 +30,12 @@ const WhatsNew = {
     button.addEventListener('click', () => this.open(modal, close));
     document.getElementById('close-whats-new')?.addEventListener('click', close);
     modal.querySelector('.modal-backdrop')?.addEventListener('click', close);
+
+    const seen = localStorage.getItem(this.SEEN_KEY);
+    if (!seen) localStorage.setItem(this.SEEN_KEY, this.version);
+    const updated = !!seen && seen !== this.version;
+    document.getElementById('whats-new-dot').hidden = !updated;
+    if (updated && autoOpen && !document.querySelector('.modal.show')) this.open(modal, close);
   },
 
   async open(modal, close) {
@@ -46,6 +57,8 @@ const WhatsNew = {
     modal.classList.add('show');
     document.getElementById('whats-new-list').scrollTop = 0; // a hidden dialog ignores it, so after showing
     Utils.focusTrap.openModal(modal, close);
+    localStorage.setItem(this.SEEN_KEY, this.version);
+    document.getElementById('whats-new-dot').hidden = true;
   },
 
   /** The changelog's releases from the running version down (every release if it is not listed), never Unreleased */
