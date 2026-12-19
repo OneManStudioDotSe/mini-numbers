@@ -154,7 +154,8 @@
         var h = document.documentElement;
         var b = document.body;
         var st = window.pageYOffset || h.scrollTop || b.scrollTop || 0;
-        var sh = Math.max(h.scrollHeight, b.scrollHeight) - Math.max(h.clientHeight, b.clientHeight);
+        // The window's height, not body.clientHeight: in a standards-mode page that is the whole page
+        var sh = Math.max(h.scrollHeight, b.scrollHeight) - window.innerHeight;
         return sh > 0 ? Math.round((st / sh) * 100) : 0;
     }
 

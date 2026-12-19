@@ -1,6 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
-const { loginViaApi, createProject, serveTrackedSite, waitForEvents } = require('../helpers');
+const { loginViaApi, createProject, rawEvents, serveTrackedSite, waitForEvents } = require('../helpers');
 
 test.describe('tracker.js on a tracked site', () => {
   // One signed-in API session for the whole file: the credential endpoints allow 20 logins per IP per minute
@@ -104,6 +104,27 @@ test.describe('tracker.js on a tracked site', () => {
     expect(events.find(x => x.eventType === 'outbound').targetUrl).toBe('https://other.example.com/x');
     expect(events.find(x => x.eventType === 'download').targetUrl).toBe('http://tracked.test/files/report.pdf');
   });
+
+  // In a standards-mode page body.clientHeight is the whole page, not the window: when margins make the page a little
+  // taller than the body, the scroll maths fired every threshold at the first scroll, and without them it never fired one
+  for (const [label, css] of [['the default margins', ''], ['no margins', '<style>body, h1 { margin: 0 }</style>']]) {
+    test(`reports scroll depth as each quarter of the page is reached, with ${label}`, async ({ page }) => {
+      await serveTrackedSite(page, project.apiKey, css);
+      await page.goto('http://tracked.test/');
+      await waitForEvents(api, project.id, e => e.some(x => x.eventType === 'pageview'));
+      const depths = async () => (await rawEvents(api, project.id))
+        .filter(x => x.eventType === 'scroll').map(x => x.scrollDepth).sort((a, b) => a - b);
+
+      await page.evaluate(() => window.scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * 0.3));
+      await waitForEvents(api, project.id, e => e.some(x => x.eventType === 'scroll'));
+      await page.waitForTimeout(500); // room for any further thresholds, which must not arrive
+      expect(await depths()).toEqual([25]);
+
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await waitForEvents(api, project.id, e => e.some(x => x.eventType === 'scroll' && x.scrollDepth === 100));
+      expect(await depths()).toEqual([25, 50, 75, 100]);
+    });
+  }
 
   for (const [signal, init] of [
     ['Global Privacy Control', () => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true })],

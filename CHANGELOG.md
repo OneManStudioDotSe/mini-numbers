@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Scroll depth** was wrong on almost every website. The tracker measured the page against the height of its body
+  instead of the browser window, so a page either sent 25, 50, 75 and 100% at the first scroll or never sent any.
+  Each depth is now sent when the visitor actually reaches it. Scroll depth recorded before this fix can't be
+  trusted; it starts counting correctly once the new tracker is served.
 - Screen readers no longer report a broken list in the User segments card of a project without segments: the
   "No segments yet" note was placed inside the list.
 
