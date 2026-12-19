@@ -303,6 +303,63 @@ test.describe('dashboard', () => {
     await expect(page.locator('#save-settings')).toBeVisible();
   });
 
+  test('the Ping test says tracking works once a page view and a heartbeat arrive from the site', async ({ page, context }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `ping ${Date.now()}`);
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.click('#ping-test-btn');
+    const modal = page.locator('#ping-test-modal');
+    await expect(modal).toHaveClass(/show/);
+    await expect(page.locator('#ping-test-pageview')).toHaveAttribute('data-state', 'waiting');
+    await expect(page.locator('#ping-test-pageview')).toContainText('Waiting for one');
+    await expect(page.locator('#ping-test-status')).toHaveText(/Listening/);
+    await expect(page.locator('#ping-test-open-site')).toHaveAttribute('href', 'https://tracked.test');
+    await expect(page.locator('#ping-test-privacy')).toBeHidden();
+
+    // The site is opened next to the dashboard; its tracker sends a page view, then a heartbeat every 2 seconds
+    const site = await context.newPage();
+    await serveTrackedSite(site, project.apiKey);
+    await site.goto('http://tracked.test/pricing');
+    await expect(page.locator('#ping-test-pageview')).toHaveAttribute('data-state', 'pass', { timeout: 15_000 });
+    await expect(page.locator('#ping-test-pageview')).toContainText('/pricing');
+    await expect(page.locator('#ping-test-heartbeat')).toHaveAttribute('data-state', 'pass', { timeout: 15_000 });
+    await expect(page.locator('#ping-test-status')).toHaveText(/Tracking works/);
+    await expect(page.locator('#ping-test-help')).toBeHidden();
+    await expect(page.locator('#ping-test-again')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).not.toHaveClass(/show/);
+    await expect(page.locator('#ping-test-btn')).toBeFocused();
+  });
+
+  test('when nothing arrives the Ping test says what to check, and warns a browser that asks not to be tracked', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('mini-numbers-onboarding-dismissed', 'true');
+      Object.defineProperty(navigator, 'globalPrivacyControl', { get: () => true });
+    });
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `ping silent ${Date.now()}`);
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.evaluate(() => { PingTest.WAIT_MS = 3000; }); // two minutes in the dashboard
+    await page.click('#ping-test-btn');
+    await expect(page.locator('#ping-test-privacy')).toBeVisible();
+    await expect(page.locator('#ping-test-status')).toHaveText('Nothing arrived in 2 minutes.', { timeout: 10_000 });
+    await expect(page.locator('#ping-test-pageview')).toHaveAttribute('data-state', 'fail');
+    await expect(page.locator('#ping-test-heartbeat')).toHaveAttribute('data-state', 'fail');
+    await expect(page.locator('#ping-test-help')).toBeVisible();
+    await expect(page.locator('#ping-test-hints')).toContainText('/tracker/tracker.min.js');
+    await expect(page.locator('#ping-test-again')).toBeVisible();
+
+    // Run again starts over, and closing stops it
+    await page.click('#ping-test-again');
+    await expect(page.locator('#ping-test-pageview')).toHaveAttribute('data-state', 'waiting');
+    await expect(page.locator('#ping-test-help')).toBeHidden();
+    await page.click('#ping-test-close');
+    await expect(page.locator('#ping-test-modal')).not.toHaveClass(/show/);
+  });
+
   test('the activity calendar puts each day in the row of its weekday', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaApi(page.request);

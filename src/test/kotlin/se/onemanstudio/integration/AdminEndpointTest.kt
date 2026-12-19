@@ -537,6 +537,57 @@ class AdminEndpointTest {
     }
 
     @Test
+    fun `the ping test reports the newest page view and heartbeat, and how long ago each arrived`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        authClient.login()
+        val created = authClient.post("/admin/projects") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"ping-${System.nanoTime()}","domain":"example.com"}""")
+        }
+        val id = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(created.bodyAsText())!!.groupValues[1]
+        val project = UUID.fromString(id)
+        suspend fun check(): Map<String, kotlinx.serialization.json.JsonElement> {
+            val response = authClient.get("/admin/projects/$id/ping-test")
+            assertEquals(HttpStatusCode.OK, response.status)
+            return Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        }
+        fun absent(value: kotlinx.serialization.json.JsonElement?) = value == null || value is kotlinx.serialization.json.JsonNull
+
+        val nothingYet = check()
+        assertTrue(absent(nothingYet["pageview"]) && absent(nothingYet["heartbeat"]), "nothing received yet: $nothingYet")
+
+        val now = java.time.LocalDateTime.now()
+        transaction {
+            fun event(type: String, secondsAgo: Long, page: String) = Events.insert {
+                it[projectId] = project
+                it[visitorHash] = "visitor"
+                it[sessionId] = "session"
+                it[eventType] = type
+                it[path] = page
+                it[browser] = "Chrome"
+                it[os] = "macOS"
+                it[timestamp] = now.minusSeconds(secondsAgo)
+            }
+            event("pageview", 600, "/older")
+            event("pageview", 90, "/pricing")
+            event("heartbeat", 20, "/pricing")
+            event("custom", 5, "/pricing") // neither a page view nor a heartbeat
+        }
+
+        val received = check()
+        val pageview = received["pageview"]!!.jsonObject
+        assertEquals("/pricing", pageview["path"]!!.jsonPrimitive.content)
+        assertEquals("Chrome", pageview["browser"]!!.jsonPrimitive.content)
+        assertEquals("macOS", pageview["os"]!!.jsonPrimitive.content)
+        assertTrue(pageview["secondsAgo"]!!.jsonPrimitive.content.toLong() in 90..120, "page view age: $pageview")
+        val heartbeat = received["heartbeat"]!!.jsonObject
+        assertTrue(heartbeat["secondsAgo"]!!.jsonPrimitive.content.toLong() in 20..50, "heartbeat age: $heartbeat")
+
+        assertEquals(HttpStatusCode.BadRequest, authClient.get("/admin/projects/not-a-uuid/ping-test").status)
+    }
+
+    @Test
     fun `a country's regions count all its page views in the period, by region or else by city`() = testApplication {
         application { module() }
         val authClient = createAuthClient()

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **What's new.** The sidebar shows the version you run; clicking it opens what changed in that version and the
   ones before, newest first, with a link to each release on GitHub. After an upgrade a dot appears next to the
   version until you open it, and for an admin it opens by itself once. Each browser remembers what it has shown.
+- **Ping test.** A button in the dashboard header checks that a project's tracker works: it watches for a page view
+  (a screen view for an app) and a heartbeat for up to two minutes, and passes at once if the site was visited in
+  the last five minutes. For a website it can open the site for you. When nothing arrives, it lists what to check,
+  and it warns when your own browser asks not to be tracked, since the tracker then ignores your visits.
 
 ### Changed
 

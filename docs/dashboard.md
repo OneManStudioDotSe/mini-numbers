@@ -53,6 +53,15 @@ In **Conversions**, each card has a **Manage** button:
   **Manage segments** creates, edits (pencil) and deletes them; **Analyze** shows the views, visitors and bounce
   rate of the matching visits for the selected period.
 
+## Ping test
+
+**Ping test** in the header checks that a project's tracker reaches your server. It watches for up to two minutes for
+a page view (a screen view for an app) and a heartbeat, the signal sent every 30 seconds while a page is open that
+measures time on page. For a website, **Open** in the dialog opens the site in a new tab; for an app, open the app.
+If the site was visited in the last five minutes, the test passes straight away. When nothing arrives, it lists what
+to check. A browser with Global Privacy Control or Do Not Track turned on is not counted by the tracker, so test
+from another browser or your phone.
+
 ## Raw events
 
 **Raw events** in the header lists every recorded event with its details, and can export them as CSV.

@@ -9,12 +9,16 @@ import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import se.onemanstudio.api.models.ApiError
 import se.onemanstudio.api.models.dashboard.ComparisonReport
+import se.onemanstudio.api.models.dashboard.PingTestEvent
+import se.onemanstudio.api.models.dashboard.PingTestResponse
 import se.onemanstudio.api.models.dashboard.RawEvent
 import se.onemanstudio.api.models.dashboard.RawEventsResponse
 import se.onemanstudio.db.Events
 import se.onemanstudio.middleware.QueryCache
 import se.onemanstudio.utils.*
 import se.onemanstudio.utils.toApiString
+import java.time.Duration
+import java.time.LocalDateTime
 
 /** The events table's country column */
 private const val MAX_COUNTRY_LENGTH = 100
@@ -81,6 +85,32 @@ fun Route.adminAnalyticsRoutes() {
             generateContributionCalendar(id)
         }
         call.respond(calendar)
+    }
+
+    // Ping test: has the tracker sent a page view and a heartbeat, and how long ago
+    get("/projects/{id}/ping-test") {
+        val id = safeParseUUID(call.parameters["id"])
+            ?: return@get call.respond(HttpStatusCode.BadRequest,
+                ApiError.badRequest("Invalid project ID"))
+        val now = LocalDateTime.now()
+
+        val response = transaction {
+            fun newest(type: String) = Events.selectAll()
+                .where { (Events.projectId eq id) and (Events.eventType eq type) }
+                .orderBy(Events.timestamp, SortOrder.DESC)
+                .limit(1)
+                .firstOrNull()
+                ?.let { row ->
+                    PingTestEvent(
+                        secondsAgo = Duration.between(row[Events.timestamp], now).seconds.coerceAtLeast(0),
+                        path = row[Events.path],
+                        browser = row[Events.browser],
+                        os = row[Events.os]
+                    )
+                }
+            PingTestResponse(pageview = newest("pageview"), heartbeat = newest("heartbeat"))
+        }
+        call.respond(response)
     }
 
     // Raw events viewer with pagination and filtering

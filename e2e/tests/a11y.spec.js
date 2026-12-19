@@ -3,8 +3,10 @@ const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const { loginViaApi, createProject } = require('../helpers');
 
-async function seriousViolations(page) {
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+async function seriousViolations(page, only) {
+  const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']);
+  if (only) axe.include(only); // one part of the page; the rest is covered by its own test
+  const results = await axe.analyze();
   if (process.env.A11Y_VERBOSE) {
     for (const v of results.violations) for (const n of v.nodes) console.log(`${v.impact} ${v.id} | ${n.target.join(' ')} | ${(n.failureSummary || '').split('\n').slice(1, 2).join('')}`);
   }
@@ -52,6 +54,32 @@ test.describe('accessibility (axe, WCAG 2 A/AA, serious and critical only)', () 
       // the dialog slides in; scanned mid-animation, axe measures blended colours
       await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
       expect(await seriousViolations(page), `${theme} theme`).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  test('Ping test after nothing arrived, with the privacy notice, light and dark', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('mini-numbers-onboarding-dismissed', 'true');
+      Object.defineProperty(navigator, 'globalPrivacyControl', { get: () => true });
+    });
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `a11y ping ${Date.now()}`);
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.evaluate(() => { PingTest.WAIT_MS = 0; }); // the failed state at once, with its hints
+    for (const theme of ['light', 'dark']) {
+      if (theme === 'dark') {
+        await page.click('#theme-toggle');
+        await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('dark');
+        await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition));
+      }
+      await page.click('#ping-test-btn');
+      await expect(page.locator('#ping-test-help')).toBeVisible();
+      // the dialog's slide-in has ended (the dashboard's live dot pulses for ever, so endless ones are left out)
+      await page.waitForFunction(() => document.getAnimations()
+        .every(a => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity));
+      expect(await seriousViolations(page, '#ping-test-modal'), `${theme} theme`).toEqual([]);
       await page.keyboard.press('Escape');
     }
   });

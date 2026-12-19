@@ -84,7 +84,7 @@ mini-numbers/
 │   │   ├── dashboard/                    # Report/analytics response models
 │   │   │   ├── ActivityCell.kt, ComparisonReport.kt, ContributionCalendar.kt,
 │   │   │   ├── ContributionDay.kt, GlobeModels.kt, PeakTimeAnalysis.kt,
-│   │   │   ├── ProjectReport.kt, ProjectStats.kt, RawEvent.kt,
+│   │   │   ├── PingTest.kt, ProjectReport.kt, ProjectStats.kt, RawEvent.kt,
 │   │   │   ├── RawEventsResponse.kt, TimeSeriesPoint.kt, TopPage.kt, VisitSnippet.kt
 │   │   └── widget/
 │   │       └── WidgetModels.kt
@@ -398,6 +398,7 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 - `GET /admin/projects/{id}/regions?country=X&filter=7d` — one country's page views in the period by region, or by city where no region was recorded (`getCountryRegions`); views with neither are left out. `country` is required (at most 100 characters). Fetched by the dashboard's country drill-down (`drillDownToCountry`), which ignores an answer that arrives after Back, another country, project or period
 - `GET /admin/projects/{id}/calendar`
 - `GET /admin/projects/{id}/events` (paginated, filterable, sortable; `limit` ≤ 10 000, the exports ask for that and warn when more exist)
+- `GET /admin/projects/{id}/ping-test` — the project's newest page view and newest heartbeat (`path`, `browser`, `os`, and `secondsAgo` counted on the server's clock), each null when none has arrived. For the dashboard's Ping test
 
 ### Conversion goals / funnels / segments
 
@@ -652,6 +653,20 @@ The last version a browser showed is kept in localStorage (`mini-numbers-seen-ve
 stores the running version. When it differs (an upgrade, or a rollback), the version gets a dot (`#whats-new-dot`,
 "(new version)" for screen readers) and, for an admin with no other dialog open, the panel opens by itself. Opening
 the panel either way stores the running version and removes the dot. Per browser, not per user.
+
+### Ping test
+
+`static/js/ping-test.js` `PingTest`: **Ping test** in the dashboard header (`#ping-test-btn`, admins only, shown once a
+project is selected) opens `#ping-test-modal` and asks `GET /admin/projects/{id}/ping-test` every 3 s for up to 2
+minutes (`POLL_MS`, `WAIT_MS`). A page view (a screen view for an app) and a heartbeat each pass when the newest one
+arrived within 5 minutes (`RECENT_SECONDS`, the Real-Time window), so a site that is in use passes at once. It stops
+when both pass or the time is up; closing the dialog stops it, and an answer for an earlier run is dropped (`run`).
+Ages come from the server, so the browser's clock does not matter. For a website the footer links to
+`https://<domain>` (the project menu item's `data-domain`) to send a page view, and the dialog warns when this
+browser sends Global Privacy Control or Do Not Track, because the tracker then ignores it. When no page view came, it
+lists what to check (the snippet and its tracking ID, the script's address on this server, a reload, blockers; for an
+app the file's address and key, reaching the server, `screen()`). It only reads what arrived: nothing is fetched
+from the site, and the server makes no outgoing request.
 
 ### App projects
 

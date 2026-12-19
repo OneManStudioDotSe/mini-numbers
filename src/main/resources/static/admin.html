@@ -85,6 +85,10 @@
                     <i class="ri-list-unordered"></i>
                     <span>Raw events</span>
                 </button>
+                <button class="btn btn-secondary btn-sm nowrap shrink-0" id="ping-test-btn" data-admin-only style="display: none;" aria-haspopup="dialog" aria-controls="ping-test-modal">
+                    <i class="ri-pulse-line" aria-hidden="true"></i>
+                    <span>Ping test</span>
+                </button>
                 <select class="select" id="time-filter" aria-label="Time period filter">
                     <option value="24h">Last 24 hours</option>
                     <option value="3d">Last 3 days</option>
@@ -1831,6 +1835,49 @@ SMTP_STARTTLS=true</pre>
 
     <!-- Logout Confirmation Modal -->
     <!-- Privacy posture modal -->
+    <!-- Ping test: does this project's tracker reach the server? (ping-test.js) -->
+    <div id="ping-test-modal" class="modal" role="dialog" aria-labelledby="ping-test-title" aria-modal="true">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content ping-test">
+            <div class="modal-header">
+                <h2 id="ping-test-title">Ping test</h2>
+                <button class="modal-close" id="close-ping-test" aria-label="Close">&times;</button>
+            </div>
+            <!-- tabindex: the hints can make it scroll, and with no link inside the keyboard needs a way to scroll it -->
+            <div class="modal-body" tabindex="0">
+                <p class="ping-test__intro" id="ping-test-intro"></p>
+                <p class="ping-test__notice" id="ping-test-privacy" hidden>
+                    <i class="ri-shield-check-line" aria-hidden="true"></i>
+                    <span>This browser asks sites not to track it (Global Privacy Control or Do Not Track), so the tracker doesn't count your visits from it. Test from another browser or your phone.</span>
+                </p>
+                <ul class="ping-test__checks">
+                    <li class="ping-test__check" id="ping-test-pageview">
+                        <i class="ping-test__icon" aria-hidden="true"></i>
+                        <div><div class="ping-test__label"></div><div class="ping-test__detail"></div></div>
+                    </li>
+                    <li class="ping-test__check" id="ping-test-heartbeat">
+                        <i class="ping-test__icon" aria-hidden="true"></i>
+                        <div><div class="ping-test__label"></div><div class="ping-test__detail"></div></div>
+                    </li>
+                </ul>
+                <p class="ping-test__status" id="ping-test-status" role="status"></p>
+                <div class="ping-test__help" id="ping-test-help" hidden>
+                    <p>Things to check:</p>
+                    <ul id="ping-test-hints"></ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a class="btn btn-secondary" id="ping-test-open-site" target="_blank" rel="noopener" hidden>
+                    <i class="ri-external-link-line" aria-hidden="true"></i> <span></span>
+                </a>
+                <button type="button" class="btn btn-secondary" id="ping-test-again" hidden>
+                    <i class="ri-refresh-line" aria-hidden="true"></i> Run again
+                </button>
+                <button type="button" class="btn btn-primary" id="ping-test-close">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- What's new: the changelog shipped with this version (whats-new.js) -->
     <div id="whats-new-modal" class="modal" role="dialog" aria-labelledby="whats-new-title" aria-modal="true">
         <div class="modal-backdrop"></div>
@@ -2006,6 +2053,7 @@ SMTP_STARTTLS=true</pre>
     <script src="/admin-panel/js/users.js"></script>
     <script src="/admin-panel/js/connect.js"></script>
     <script src="/admin-panel/js/whats-new.js"></script>
+    <script src="/admin-panel/js/ping-test.js"></script>
     <script src="/admin-panel/js/admin.js"></script>
 
 </body>

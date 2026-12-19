@@ -118,6 +118,7 @@ const Dashboard = {
     this.setupModals();
     this.setupSettingsPanel();
     this.setupRawEventsViewer();
+    PingTest.init();
     this.setupGeographicDrillDown();
     this.updateTimeFilterLabels();
 
@@ -438,6 +439,7 @@ const Dashboard = {
           data-id="${project.id}"
           data-name="${Utils.escapeHtml(project.name)}"
           data-kind="${Utils.escapeHtml(project.kind || 'website')}"
+          data-domain="${Utils.escapeHtml(project.domain || '')}"
         >
           <i class="project-menu__kind ${project.kind === 'app' ? 'ri-smartphone-line' : 'ri-global-line'}" aria-hidden="true" title="${project.kind === 'app' ? 'App' : 'Website'}"></i>
           <div class="project-menu__info">
@@ -879,6 +881,7 @@ const Dashboard = {
     if (rawEventsBtn) {
       rawEventsBtn.style.display = 'flex';
     }
+    document.getElementById('ping-test-btn').style.display = 'flex';
 
     // Close mobile menu if open
     const sidebar = document.getElementById('sidebar');

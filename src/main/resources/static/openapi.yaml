@@ -623,6 +623,23 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RawEventsResponse' }
 
+  /admin/projects/{id}/ping-test:
+    get:
+      summary: The newest page view and heartbeat, for the dashboard's Ping test
+      tags: [Analytics]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Each is null when none has arrived yet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PingTestResponse' }
+        '400': { description: Invalid project ID }
+
   /admin/projects/{id}/goals:
     get:
       summary: List conversion goals
@@ -1607,6 +1624,21 @@ components:
         timestamp: { type: string, format: date-time, description: ISO-8601 with the server's UTC offset }
         city: { type: string, nullable: true }
         country: { type: string, nullable: true }
+
+    PingTestResponse:
+      type: object
+      properties:
+        pageview: { $ref: '#/components/schemas/PingTestEvent' }
+        heartbeat: { $ref: '#/components/schemas/PingTestEvent' }
+
+    PingTestEvent:
+      type: object
+      nullable: true
+      properties:
+        secondsAgo: { type: integer, description: "Counted on the server's clock" }
+        path: { type: string }
+        browser: { type: string, nullable: true }
+        os: { type: string, nullable: true }
 
     RawEventsResponse:
       type: object
