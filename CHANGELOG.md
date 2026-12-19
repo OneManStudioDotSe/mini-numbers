@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The changelog moved from `_docs/CHANGELOG.md` to `CHANGELOG.md` at the root of the repository.
 
+### Fixed
+
+- Switching tabs in Settings no longer leaves the buttons and fields of the tab you left on screen for a moment, over
+  the tab you opened.
+
 ## [1.3.0] - 2026-12-19
 
 Apps as well as websites: one tracking ID for an app on Android and iOS, a dashboard that speaks in screens and app

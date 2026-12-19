@@ -287,6 +287,16 @@ test.describe('dashboard', () => {
       const body = page.locator('#settings-modal .modal-body');
       expect(await body.evaluate(el => el.scrollHeight - el.clientHeight), `${tab} tab scrolls`).toBeLessThanOrEqual(0);
     }
+    // The tab you leave goes at once: none of its controls stays drawn over the tab you open
+    for (const tab of ['code', 'preferences', 'export', 'project', 'account']) {
+      const lingering = await page.evaluate(name => {
+        document.getElementById(`settings-tab-${name}`).click();
+        return [...document.querySelectorAll('#settings-modal [data-settings-panel]:not(.active) :is(button, input, select, a, pre)')]
+          .filter(el => getComputedStyle(el).visibility === 'visible')
+          .map(el => el.id || el.textContent.trim().slice(0, 30));
+      }, tab);
+      expect(lingering, `controls still showing on switching to ${tab}`).toEqual([]);
+    }
     // Save belongs to the tabs that have something to save
     await expect(page.locator('#save-settings')).toBeHidden();
     await page.click('#settings-tab-preferences');

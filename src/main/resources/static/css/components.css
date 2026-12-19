@@ -365,6 +365,12 @@
   visibility: visible;
 }
 
+/* Controls inherit the hidden panel's visibility, and their own transitions would fade it,
+   leaving the tab you left drawn over the one you opened for a moment. */
+.tab-panel:not(.active) * {
+  transition: none;
+}
+
 /* An app project (admin.js applyProjectKind): what only a website sends is not shown */
 [data-project-kind="app"] [data-web-only] {
   display: none !important;

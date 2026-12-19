@@ -629,8 +629,11 @@ after the **Website / App** choice in step 1) and Settings → Connect (`#settin
 Rotate key, admins only, drawn again after a key rotation, opened on Android for an app) both use it. The choice in
 step 1 is stored as the project's `kind`, and changes the wording and the check on the domain field (`validateDomain`
 or `validateAppId`, which accepts an empty value). Tabs inside a tab panel rely on
-`.tab-panel .tab-panel.active { visibility: inherit }` to hide with their outer panel. Every Settings tab must fit
-1280×720 without scrolling (`dashboard.spec.js`), which is why the guide has no notes under the code.
+`.tab-panel .tab-panel.active { visibility: inherit }` to hide with their outer panel. Inside a hidden panel
+`.tab-panel:not(.active) *` turns transitions off: buttons and fields have `transition: all`, which would fade the
+inherited `visibility` and leave the tab you left drawn over the one you opened for 150–250 ms (`dashboard.spec.js`
+checks each switch). Every Settings tab must fit 1280×720 without scrolling (`dashboard.spec.js`), which is why the
+guide has no notes under the code.
 
 ### What's new (the changelog in the dashboard)
 
