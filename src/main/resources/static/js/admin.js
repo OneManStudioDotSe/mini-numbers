@@ -941,7 +941,10 @@ const Dashboard = {
       this.updateStats(data.current);
       this.updateComparisons(data.current, data.previous);
       this.updateSparklines(data.timeSeries);
-      this.updateCharts(data.current);
+      // "Filter by" lists this report's values, and keeps a chosen value the report still has
+      this.syncFilterToReport();
+      const { active, dimension, value } = this.state.filters;
+      this.updateCharts(active ? this.filterData(data.current, dimension, value) : data.current);
 
       // Hide primary loading state
       this.hideLoadingState();
@@ -1775,6 +1778,26 @@ const Dashboard = {
 
     // Show filter value container
     container.style.display = 'flex';
+  },
+
+  /**
+   * After a report loads (the first one, another project or another period): list the chosen dimension's values from
+   * it, and keep the chosen value only if the report still has it; otherwise nothing is filtered
+   */
+  syncFilterToReport() {
+    const dimension = document.getElementById('filter-dimension')?.value;
+    if (!dimension) return;
+    this.populateFilterValues(dimension);
+    const valueSelect = document.getElementById('filter-value');
+    const { active, value } = this.state.filters;
+    if (!active) return;
+    if (this.state.filters.dimension === dimension && [...valueSelect.options].some(o => o.value === value)) {
+      valueSelect.value = value;
+    } else {
+      this.state.filters = { dimension: null, value: null, active: false };
+      const warning = document.querySelector('.filter-warning');
+      if (warning) warning.style.display = 'none';
+    }
   },
 
   /**
