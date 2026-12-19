@@ -529,6 +529,14 @@ the list around the items only: `SegmentsManager.renderSegments()` puts a `<div 
 when there are segments, and the "No segments yet" note and the first "Loading..." sit outside any list.
 `a11y.spec.js` scans the dashboard of a new project without segments in both themes.
 
+### Tracker scroll depth
+
+`tracker.js` `getScrollPercent()` divides the scroll position by the scrollable distance, the page's height
+(`max(html.scrollHeight, body.scrollHeight)`) minus `window.innerHeight`, and sends a `scroll` event once per page
+for each of 25, 50, 75 and 100% it passes. Before 1.4.1 it subtracted `max(html.clientHeight, body.clientHeight)`;
+in a standards-mode page `body.clientHeight` is the whole page, so no depth or every depth was sent at once.
+`tracker.spec.js` checks both, with and without body margins.
+
 ### Tracker privacy signals
 
 `tracker.js` sends nothing when the browser reports Global Privacy Control (`navigator.globalPrivacyControl`) or Do
