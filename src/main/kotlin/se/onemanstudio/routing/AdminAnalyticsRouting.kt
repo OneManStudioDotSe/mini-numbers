@@ -16,6 +16,9 @@ import se.onemanstudio.middleware.QueryCache
 import se.onemanstudio.utils.*
 import se.onemanstudio.utils.toApiString
 
+/** The events table's country column */
+private const val MAX_COUNTRY_LENGTH = 100
+
 fun Route.adminAnalyticsRoutes() {
     // Main dashboard report
     get("/projects/{id}/report") {
@@ -49,6 +52,23 @@ fun Route.adminAnalyticsRoutes() {
             ComparisonReport(current = current, previous = previous, timeSeries = timeSeries)
         }
         call.respond(comparisonReport)
+    }
+
+    // One country's regions for the dashboard's drill-down
+    get("/projects/{id}/regions") {
+        val id = safeParseUUID(call.parameters["id"])
+            ?: return@get call.respond(HttpStatusCode.BadRequest,
+                ApiError.badRequest("Invalid or missing project ID"))
+        val country = call.request.queryParameters["country"]?.takeIf { it.isNotBlank() && it.length <= MAX_COUNTRY_LENGTH }
+            ?: return@get call.respond(HttpStatusCode.BadRequest,
+                ApiError.badRequest("country is required (at most $MAX_COUNTRY_LENGTH characters)"))
+        val filter = call.request.queryParameters["filter"] ?: "7d"
+
+        val regions = QueryCache.getOrCompute("$id:regions:$filter:$country") {
+            val (start, end) = getCurrentPeriod(filter)
+            getCountryRegions(id, country, start, end)
+        }
+        call.respond(regions)
     }
 
     // Contribution calendar (visitor activity heatmap)

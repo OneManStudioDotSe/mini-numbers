@@ -49,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Clicking a country showed regions from the 10 most recent page views only, so most countries listed few regions
+  or none (one with 35 page views could show an empty list). The regions now count every page view of that country
+  in the chosen period, by region, or by city where no region was recorded.
 - Referrers, custom events, countries and regions: a row's percentage changed when "Show more" was clicked, because
   it was counted against the rows on screen. It is now the row's share of the whole list, and the bars keep their
   length.

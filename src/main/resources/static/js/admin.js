@@ -130,7 +130,8 @@ const Dashboard = {
     // Initialize geographic state
     this.state.geoState = {
       view: 'countries',
-      selectedCountry: null
+      selectedCountry: null,
+      loading: null // the country whose regions are being fetched
     };
 
     this.reopenLastProject();
@@ -2868,6 +2869,7 @@ const Dashboard = {
     backBtn.addEventListener('click', () => {
       this.state.geoState.view = 'countries';
       this.state.geoState.selectedCountry = null;
+      this.state.geoState.loading = null; // a country still loading is no longer wanted
       document.getElementById('geo-title').textContent = 'Geographic distribution';
       backBtn.style.display = 'none';
 
@@ -2879,34 +2881,42 @@ const Dashboard = {
   },
 
   /**
-   * Drill down to show regions and cities for a specific country
+   * Drill down to a country's regions (or cities where no region was recorded): all of its page views in the period,
+   * from the server
    * @param {string} countryName - Country name to drill down into
    */
   async drillDownToCountry(countryName) {
+    const projectId = this.state.currentProjectId;
+    const filter = this.state.currentFilter;
+    this.state.geoState.loading = countryName;
+    let regions;
+    try {
+      regions = await Utils.api.fetch(
+        `/admin/projects/${projectId}/regions?country=${encodeURIComponent(countryName)}&filter=${filter}`);
+    } catch (error) {
+      console.error('Failed to load regions:', error);
+      Utils.toast.error(`Could not load the regions of ${countryName}`);
+      return;
+    }
+    // Back, another country, another project or another period came first: this answer is no longer wanted
+    if (this.state.geoState.loading !== countryName || projectId !== this.state.currentProjectId ||
+        filter !== this.state.currentFilter) return;
+    this.state.geoState.loading = null;
+
     this.state.geoState.view = 'cities';
     this.state.geoState.selectedCountry = countryName;
-
-    // Filter to regions and cities in this country from the lastVisits data
-    // (This matches the backend's region/city detection)
-    const regionsData = this.state.data.current.lastVisits
-      .filter(v => v.country === countryName)
-      .reduce((acc, v) => {
-        const region = v.region || v.city || 'Unknown';
-        acc[region] = (acc[region] || 0) + 1;
-        return acc;
-      }, {});
-
-    const allRegions = Object.entries(regionsData)
-      .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => b.value - a.value);
-    const regionsTotal = allRegions.reduce((sum, r) => sum + r.value, 0);
-    const regionsArray = allRegions.slice(0, 15);
-
     document.getElementById('geo-title').textContent = `Regions in ${countryName}`;
     document.getElementById('geo-back-btn').style.display = 'flex';
 
     // Use the standard icon bar chart for regions (consistent with countries)
-    this.renderIconBarChartWithShowMore('chart-countries', regionsArray, null, 10, regionsTotal);
+    this.renderIconBarChartWithShowMore('chart-countries', regions, null, 10);
+    if (!regions.length) {
+      // Where the list goes, so that the next list replaces it
+      const note = document.createElement('div');
+      note.className = 'icon-bar-chart';
+      note.innerHTML = `<p class="text-muted">No regions or cities recorded for ${Utils.escapeHtml(countryName)} in this period</p>`;
+      document.getElementById('chart-countries').parentElement.appendChild(note);
+    }
   },
 
   /**
