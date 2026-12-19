@@ -556,6 +556,53 @@ test.describe('dashboard', () => {
     await expect.poll(shown).toEqual(versions.browsers.map(b => b.label));
   });
 
+  test("the sidebar shows the running version, and What's new lists its release and the ones before it", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const { version } = await (await page.request.get('/health')).json();
+    const changelog = await (await page.request.get('/admin-panel/CHANGELOG.md')).text();
+    const released = [...changelog.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map(m => m[1]);
+    expect(released).toContain(version);
+
+    await page.goto('/admin-panel');
+    const button = page.locator('#whats-new-btn');
+    await expect(button).toContainText(`v${version}`);
+    await button.click();
+    const modal = page.locator('#whats-new-modal');
+    await expect(modal).toHaveClass(/show/);
+    await expect(modal).toHaveAttribute('role', 'dialog');
+
+    // The running version first, then the older ones; nothing unreleased
+    const releases = modal.locator('.whats-new__release');
+    await expect(releases.locator('h3')).toHaveText(released.slice(released.indexOf(version)));
+    await expect(releases.first().locator('.whats-new__installed')).toHaveText('Installed');
+    await expect(releases.nth(1).locator('.whats-new__installed')).toHaveCount(0);
+    await expect(modal).not.toContainText('Unreleased');
+    // Each version links to its release on GitHub
+    await expect(releases.first().locator('h3 a')).toHaveAttribute('href', `https://github.com/OneManStudioDotSe/mini-numbers/releases/tag/v${version}`);
+    await expect(releases.first().locator('h3 a')).toHaveAttribute('target', '_blank');
+
+    // The Markdown becomes headings, lists, bold and code, with no markup left over
+    await expect(releases.first().locator('h4').first()).toHaveText(/Added|Changed|Fixed/);
+    await expect(releases.first().locator('li').first()).toBeVisible();
+    await expect(releases.first().locator('li b').first()).toBeVisible();
+    await expect(releases.first().locator('li code').first()).toBeVisible();
+    expect(await modal.locator('.modal-body').innerText()).not.toMatch(/\*\*|^- |^#|``/m);
+
+    await expect(modal.getByRole('link', { name: 'Full changelog on GitHub' }))
+      .toHaveAttribute('href', 'https://github.com/OneManStudioDotSe/mini-numbers/blob/main/CHANGELOG.md');
+    await page.keyboard.press('Escape');
+    await expect(modal).not.toHaveClass(/show/);
+    await expect(button).toBeFocused();
+
+    // Opened again after scrolling, it starts at the top
+    await button.click();
+    await modal.locator('.modal-body').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await page.keyboard.press('Escape');
+    await button.click();
+    await expect.poll(() => modal.locator('.modal-body').evaluate(el => el.scrollTop)).toBe(0);
+  });
+
   test('switching projects leaves nothing of the previous project behind', async ({ page, browser }) => {
     await loginViaApi(page.request);
     const full = await createProject(page.request, `full ${Date.now()}`);

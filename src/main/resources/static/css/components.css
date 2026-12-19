@@ -144,6 +144,44 @@
 .privacy-posture__group li { margin: 2px 0; }
 .privacy-posture__footer { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: var(--spacing-md); }
 
+/* What's new (whats-new.js): the version at the foot of the sidebar, and the changelog panel */
+.sidebar-version {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  width: 100%;
+  padding: var(--spacing-xs) var(--spacing-md);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--color-sidebar-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar-version[hidden] { display: none; }
+.sidebar-version:hover,
+.sidebar-version:focus-visible { color: var(--color-sidebar-text); }
+
+.whats-new { max-width: 680px; }
+.whats-new__release { padding-bottom: var(--spacing-lg); margin-bottom: var(--spacing-lg); border-bottom: 1px solid var(--color-border); }
+.whats-new__release:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+.whats-new__head { display: flex; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm); }
+.whats-new__head h3 { margin: 0; font-size: var(--font-size-lg); }
+.whats-new__head h3 a { display: inline-flex; align-items: center; gap: var(--spacing-xs); color: var(--color-text-primary); text-decoration: none; }
+.whats-new__head h3 a:hover,
+.whats-new__head h3 a:focus-visible { color: var(--color-primary); text-decoration: underline; }
+.whats-new__head h3 i { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.whats-new__head .whats-new__installed { color: var(--color-primary-hover); } /* the plain badge red is 4.4:1 on its tint in light */
+.whats-new__head time { margin-left: auto; font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.whats-new__release p { margin: 0 0 var(--spacing-sm); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.whats-new__release h4 { margin: var(--spacing-md) 0 var(--spacing-xs); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.whats-new__release ul { margin: 0; padding-left: 1.4em; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.whats-new__release li { margin: var(--spacing-xs) 0; }
+.whats-new__release b { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
+.whats-new__release code { padding: 1px 4px; border-radius: var(--radius-sm); background: var(--color-bg-tertiary); font-size: 0.85em; overflow-wrap: anywhere; }
+
 .comparison-period-label {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);

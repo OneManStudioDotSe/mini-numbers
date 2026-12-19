@@ -21,6 +21,7 @@ out/
 # Documentation
 _docs/
 *.md
+!CHANGELOG.md
 LICENSE
 
 # Test databases

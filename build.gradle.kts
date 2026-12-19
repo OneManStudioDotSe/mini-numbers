@@ -117,7 +117,13 @@ tasks.register("minifyTracker") {
     }
 }
 
-tasks.named("processResources") { dependsOn("minifyTracker") }
+// The changelog ships inside the dashboard for its What's new panel, served at /admin-panel/CHANGELOG.md
+tasks.named<ProcessResources>("processResources") {
+    dependsOn("minifyTracker")
+    val changelog = file("CHANGELOG.md")
+    doFirst { check(changelog.exists()) { "CHANGELOG.md is missing: the dashboard's What's new panel needs it" } }
+    from(changelog) { into("static") }
+}
 
 // Custom task to reset database
 tasks.register<JavaExec>("reset") {

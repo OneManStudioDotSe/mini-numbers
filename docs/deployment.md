@@ -222,7 +222,7 @@ Only turn it on when a proxy sits in front — otherwise visitors could fake the
 
 Database changes are applied automatically when the new version starts, and the tracking script is served by
 your server, so websites get the new version without any change. What's new in each version is in the
-[changelog](https://github.com/OneManStudioDotSe/mini-numbers/blob/main/_docs/CHANGELOG.md). To go back,
+[changelog](https://github.com/OneManStudioDotSe/mini-numbers/blob/main/CHANGELOG.md). To go back,
 restore your backup and run the previous version (for Docker, pin it, e.g. `mini-numbers:1.0.0`).
 
 **Backups** — your settings and data are two files: `.env` and `stats.db`. SQLite keeps recent writes in

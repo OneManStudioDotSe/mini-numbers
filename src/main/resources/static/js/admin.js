@@ -85,6 +85,7 @@ const Dashboard = {
 
     // Privacy posture chip + modal
     this.setupPrivacyPosture();
+    WhatsNew.init();
 
     // Set up sign out
     this.setupSignOut();

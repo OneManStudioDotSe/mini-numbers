@@ -19,8 +19,9 @@ COPY gradle ./gradle
 # Download dependencies (cached unless build files change)
 RUN ./gradlew dependencies --no-daemon || true
 
-# Copy source code and build
+# Copy source code and build (the changelog goes into the dashboard's What's new panel)
 COPY src ./src
+COPY CHANGELOG.md ./
 RUN ./gradlew buildFatJar --no-daemon
 
 # Stage 2: Runtime (minimal Alpine image)

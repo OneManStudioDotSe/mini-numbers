@@ -14,6 +14,7 @@ import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.Test
+import se.onemanstudio.core.AppInfo
 import se.onemanstudio.db.ConversionGoals
 import se.onemanstudio.db.Events
 import se.onemanstudio.db.Segments
@@ -51,6 +52,21 @@ class AdminEndpointTest {
     }
 
     // ==================== Authentication Tests ====================
+
+    @Test
+    fun `the dashboard serves the changelog to signed-in users, with a section for the running version`() = testApplication {
+        application { module() }
+
+        val signedOut = createClient { followRedirects = false }.get("/admin-panel/CHANGELOG.md")
+        assertNotEquals(HttpStatusCode.OK, signedOut.status)
+        assertFalse(signedOut.bodyAsText().contains("## ["))
+
+        val client = createAuthClient()
+        client.login()
+        val response = client.get("/admin-panel/CHANGELOG.md")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("\n## [${AppInfo.VERSION}] - "), "no section for ${AppInfo.VERSION}")
+    }
 
     @Test
     fun `unauthenticated request to admin endpoint returns redirect`() = testApplication {

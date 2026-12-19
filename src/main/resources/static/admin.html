@@ -62,6 +62,11 @@
                 <i class="ri-logout-box-r-line"></i>
                 <span>Sign out</span>
             </button>
+            <!-- The running version and What's new (whats-new.js) -->
+            <button type="button" class="sidebar-version" id="whats-new-btn" aria-haspopup="dialog" aria-controls="whats-new-modal" hidden>
+                <i class="ri-sparkling-line" aria-hidden="true"></i>
+                <span><span id="whats-new-version"></span> · What's new</span>
+            </button>
         </div>
     </nav>
 
@@ -1825,6 +1830,23 @@ SMTP_STARTTLS=true</pre>
 
     <!-- Logout Confirmation Modal -->
     <!-- Privacy posture modal -->
+    <!-- What's new: the changelog shipped with this version (whats-new.js) -->
+    <div id="whats-new-modal" class="modal" role="dialog" aria-labelledby="whats-new-title" aria-modal="true">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content whats-new">
+            <div class="modal-header">
+                <h2 id="whats-new-title">What's new</h2>
+                <button class="modal-close" id="close-whats-new" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body" id="whats-new-list"></div>
+            <div class="modal-footer">
+                <a class="btn btn-ghost" href="https://github.com/OneManStudioDotSe/mini-numbers/blob/main/CHANGELOG.md" target="_blank" rel="noopener">
+                    <i class="ri-github-line" aria-hidden="true"></i> Full changelog on GitHub
+                </a>
+            </div>
+        </div>
+    </div>
+
     <div id="privacy-modal" class="modal" role="dialog" aria-labelledby="privacy-modal-title" aria-modal="true">
         <div class="modal-backdrop"></div>
         <div class="modal-content modal-content--compact">
@@ -1982,6 +2004,7 @@ SMTP_STARTTLS=true</pre>
     <script src="/admin-panel/js/revenue.js"></script>
     <script src="/admin-panel/js/users.js"></script>
     <script src="/admin-panel/js/connect.js"></script>
+    <script src="/admin-panel/js/whats-new.js"></script>
     <script src="/admin-panel/js/admin.js"></script>
 
 </body>

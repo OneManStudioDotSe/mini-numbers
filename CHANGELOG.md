@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **What's new.** The sidebar shows the version you run; clicking it opens what changed in that version and the
+  ones before, newest first, with a link to each release on GitHub.
+
+### Changed
+
+- The changelog moved from `_docs/CHANGELOG.md` to `CHANGELOG.md` at the root of the repository.
+
 ## [1.3.0] - 2026-12-19
 
 Apps as well as websites: one tracking ID for an app on Android and iOS, a dashboard that speaks in screens and app

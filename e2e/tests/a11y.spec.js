@@ -36,4 +36,23 @@ test.describe('accessibility (axe, WCAG 2 A/AA, serious and critical only)', () 
     await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition));
     expect(await seriousViolations(page), 'dark theme').toEqual([]);
   });
+
+  test("What's new panel, light and dark", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    await page.goto('/admin-panel');
+    for (const theme of ['light', 'dark']) {
+      if (theme === 'dark') {
+        await page.click('#theme-toggle');
+        await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('dark');
+        await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition));
+      }
+      await page.click('#whats-new-btn');
+      await expect(page.locator('#whats-new-list .whats-new__release').first()).toBeVisible();
+      // the dialog slides in; scanned mid-animation, axe measures blended colours
+      await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
+      expect(await seriousViolations(page), `${theme} theme`).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
+  });
 });

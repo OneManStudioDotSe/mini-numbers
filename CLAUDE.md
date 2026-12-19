@@ -115,7 +115,7 @@ These are the guardrails that should always be respected in the project.
 
 - Run the related tests before calling anything done.
 - Update `_docs/ARCHITECTURE.md` — not this file — when schema, config vars, endpoints, or source code change.
-- Update the `_docs/CHANGELOG.md` when a meaningful change, update, addition or deletion of a feature, task or bug is done.
+- Update the `CHANGELOG.md` when a meaningful change, update, addition or deletion of a feature, task or bug is done.
 - Test UI changes in both light and dark themes.
 
 ## Definition of done
@@ -128,7 +128,7 @@ Before claiming that a task or feature is completed, do the following:
 - [ ] Evaluate if a full build of the project is needed to verify that a feature, task, fix or bug is fixed/completed, and only then build the whole project.
 - [ ] UI changes verified in both light and dark themes.
 - [ ] If you introduce regression errors, fix them directly without my feedback and make sure that you don't get stuck in a loop with these regressions.
-- [ ] `_docs/ARCHITECTURE.md` updated for anything technical; `_docs/CHANGELOG.md` entry added for user-facing changes.
+- [ ] `_docs/ARCHITECTURE.md` updated for anything technical; `CHANGELOG.md` entry added for user-facing changes.
 - [ ] Suggest commit PR title for the included changes of your work and keep the PR title under 70 characters.
 
 For the exact commands and mechanics behind each check (gradle targets, browser/screenshot verification, the accessibility bar), see the Definition of Done checklist in `_docs/ARCHITECTURE.md`.
@@ -143,5 +143,5 @@ When a decision is genuinely the user's to make, ask — don't guess and move on
 
 ## Release / versioning
 
-- `_docs/CHANGELOG.md` follows Keep a Changelog + SemVer — every user-facing change gets an entry under Added/Changed/Fixed.
+- `CHANGELOG.md` follows Keep a Changelog + SemVer — every user-facing change gets an entry under Added/Changed/Fixed.
 - Version bumps: patch for fixes, minor for additive features, major for breaking config/schema changes. Confirm major bumps with the user rather than deciding alone.

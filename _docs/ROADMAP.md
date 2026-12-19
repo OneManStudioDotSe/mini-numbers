@@ -1,7 +1,7 @@
 # Mini Numbers — Roadmap
 
 The one place for what's next: owner actions, milestones, known gaps and feature ideas. What already shipped
-is in [CHANGELOG.md](CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-12-19.
+is in [CHANGELOG.md](../CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-12-19.
 
 **Versions:** 1.0.0 (2026-11-22) is the first public release; 1.3.0 (2026-12-19) is the current one and runs on the
 owner's server, stats.falieris.com.

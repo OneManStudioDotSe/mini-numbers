@@ -162,11 +162,12 @@ mini-numbers/
 │   ├── setup/                            # First-run setup page (wizard.html, js/wizard.js, css/wizard.css)
 │   ├── tracker/tracker.js / tracker.min.js
 │   ├── widget/widget.js                  # Embeddable widget script (widgets lab)
-│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml
+│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml; the build adds CHANGELOG.md
 ├── src/test/kotlin/                      # JVM tests (unit + Ktor test-host integration)
 ├── deploy/mini-numbers.service           # systemd unit for JAR installs (127.0.0.1:8080 behind Caddy/nginx)
 ├── scripts/smoke.sh                      # post-deploy smoke test (bash + curl); _docs/GO-LIVE.md is the checklist around it
 ├── fly.toml / render.yaml / railway.json # hosting-platform configs (see docs/deployment.md)
+├── CHANGELOG.md                          # Keep a Changelog; also shipped in the dashboard (What's new)
 ├── Dockerfile                            # runtime WORKDIR is the /app/data volume: .env + stats.db persist; PORT=8080
 ├── docker-compose.yml / .postgres.yml    # pulls ghcr.io/onemanstudiodotse/mini-numbers:latest + Caddy (HTTPS from DOMAIN)
 ├── .github/workflows/                    # build.yml (tests, e2e, Docker persistence check), docker-publish.yml
@@ -630,6 +631,18 @@ step 1 is stored as the project's `kind`, and changes the wording and the check 
 or `validateAppId`, which accepts an empty value). Tabs inside a tab panel rely on
 `.tab-panel .tab-panel.active { visibility: inherit }` to hide with their outer panel. Every Settings tab must fit
 1280×720 without scrolling (`dashboard.spec.js`), which is why the guide has no notes under the code.
+
+### What's new (the changelog in the dashboard)
+
+`processResources` copies the root `CHANGELOG.md` to `static/`, so it is served at `/admin-panel/CHANGELOG.md` to
+signed-in users only; the build fails if the file is missing, and the Dockerfile copies it next to `src/`
+(`.dockerignore` excludes every other `*.md`). `static/js/whats-new.js` `WhatsNew.init()` (called from `init()`) reads
+the running version from `/health` and shows it at the foot of the sidebar (`#whats-new-btn`). Clicking it opens
+`#whats-new-modal`: the releases from the running version down (Unreleased is never shown; every release when the
+version is not listed), drawn by a small renderer for what the changelog uses (paragraphs, `###` headings, `- `
+lists with indented continuation lines, `**bold**`, `` `code` `` and links), on escaped text. Each version links to
+its GitHub release (`/releases/tag/v<version>`). An integration test checks that the served changelog has a section
+for `AppInfo.VERSION`, so a release cannot ship without its notes.
 
 ### App projects
 
