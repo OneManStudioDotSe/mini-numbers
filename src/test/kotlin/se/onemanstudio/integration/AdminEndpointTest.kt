@@ -521,6 +521,49 @@ class AdminEndpointTest {
     }
 
     @Test
+    fun `a country's regions count all its page views in the period, by region or else by city`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        authClient.login()
+        val created = authClient.post("/admin/projects") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"regions-${System.nanoTime()}","domain":"example.com"}""")
+        }
+        val id = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(created.bodyAsText())!!.groupValues[1]
+        val project = UUID.fromString(id)
+        val now = java.time.LocalDateTime.now()
+        transaction {
+            fun view(country: String, region: String?, city: String?, daysAgo: Long = 0, type: String = "pageview") = Events.insert {
+                it[projectId] = project
+                it[visitorHash] = "visitor"
+                it[sessionId] = "session"
+                it[eventType] = type
+                it[path] = "/"
+                it[Events.country] = country
+                it[Events.region] = region
+                it[Events.city] = city
+                it[timestamp] = now.minusDays(daysAgo).minusMinutes(1)
+            }
+            repeat(3) { view("Spain", "Catalonia", "Barcelona") }
+            repeat(2) { view("Spain", "Madrid", "Madrid") }
+            view("Spain", "Catalonia", "Girona")
+            view("Spain", null, "Ceuta") // no region recorded: its city
+            view("Spain", null, null) // neither: left out, no "Unknown" row
+            view("Spain", "Madrid", "Madrid", type = "heartbeat") // not a page view
+            view("Spain", "Andalusia", "Seville", daysAgo = 10) // before the period
+            view("France", "Île-de-France", "Paris")
+        }
+
+        val response = authClient.get("/admin/projects/$id/regions?country=Spain&filter=7d")
+        assertEquals(HttpStatusCode.OK, response.status)
+        val regions = Json.parseToJsonElement(response.bodyAsText()).jsonArray.map {
+            it.jsonObject["label"]!!.jsonPrimitive.content to it.jsonObject["value"]!!.jsonPrimitive.content.toLong()
+        }
+        assertEquals(listOf("Catalonia" to 4L, "Madrid" to 2L, "Ceuta" to 1L), regions)
+        assertEquals(HttpStatusCode.BadRequest, authClient.get("/admin/projects/$id/regions?filter=7d").status)
+    }
+
+    @Test
     fun `a project is a website unless it is created as an app, and its kind can be changed`() = testApplication {
         application { module() }
         val authClient = createAuthClient()

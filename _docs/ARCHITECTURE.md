@@ -394,6 +394,7 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 - `GET /admin/projects/{id}/stats`, `GET /admin/projects/{id}/live`, `GET /admin/projects/{id}/realtime-count`
 - `GET /admin/projects/{id}/globe`
 - `GET /admin/projects/{id}/report?filter=7d`, `GET /admin/projects/{id}/report/comparison?filter=7d`
+- `GET /admin/projects/{id}/regions?country=X&filter=7d` — one country's page views in the period by region, or by city where no region was recorded (`getCountryRegions`); views with neither are left out. `country` is required (at most 100 characters). Fetched by the dashboard's country drill-down (`drillDownToCountry`), which ignores an answer that arrives after Back, another country, project or period
 - `GET /admin/projects/{id}/calendar`
 - `GET /admin/projects/{id}/events` (paginated, filterable, sortable; `limit` ≤ 10 000, the exports ask for that and warn when more exist)
 

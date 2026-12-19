@@ -476,6 +476,35 @@ test.describe('dashboard', () => {
     expect(errors).toEqual([]);
   });
 
+  test('clicking a country lists all of its page views by region, not only the latest visits', async ({ page }) => {
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `Regions ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 400, timeScope: 7 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    // The report itself, not the loading placeholder in the views card
+    await expect.poll(() => page.evaluate(() => Dashboard.state.data.current?.countries?.length ?? 0), { timeout: 15_000 }).toBeGreaterThan(4);
+    await page.click('[aria-controls="section-audience-content"]');
+
+    const geo = page.locator('.card', { has: page.locator('#geo-title') });
+    const countries = await page.evaluate(() => Dashboard.state.data.current.countries);
+    // Every demo page view has a region, so a country's regions add up to its page views
+    for (const country of countries.slice(0, 5)) {
+      await geo.locator(`.icon-bar-chart__item[data-label="${country.label}"]`).click();
+      await expect(page.locator('#geo-title')).toHaveText(`Regions in ${country.label}`);
+      const more = geo.getByRole('button', { name: /Show \d+ more/ });
+      if (await more.count()) await more.click();
+      const regions = await geo.locator('.icon-bar-chart__item').evaluateAll(items => items.map(i => Number(i.dataset.value)));
+      expect(regions.length, country.label).toBeGreaterThan(0);
+      expect(regions.reduce((sum, v) => sum + v, 0), country.label).toBe(country.value);
+      await page.click('#geo-back-btn');
+      await expect(page.locator('#geo-title')).toHaveText('Geographic distribution');
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('switching projects leaves nothing of the previous project behind', async ({ page, browser }) => {
     await loginViaApi(page.request);
     const full = await createProject(page.request, `full ${Date.now()}`);

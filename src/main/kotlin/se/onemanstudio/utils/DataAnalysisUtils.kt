@@ -364,6 +364,24 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
 }
 
 /**
+ * One country's page views in the period by region, or by city where no region was recorded, most first. Views with
+ * neither are left out, so there is no "Unknown" row. Feeds the dashboard's drill-down into a country.
+ */
+fun getCountryRegions(id: UUID, country: String, start: LocalDateTime, end: LocalDateTime): List<StatEntry> = transaction {
+    val views = Events.id.count()
+    Events.select(Events.region, Events.city, views)
+        .where {
+            (Events.projectId eq id) and (Events.timestamp greaterEq start) and (Events.timestamp lessEq end) and
+                (Events.eventType eq "pageview") and (Events.country eq country)
+        }
+        .groupBy(Events.region, Events.city)
+        .mapNotNull { row -> (row[Events.region] ?: row[Events.city])?.let { place -> place to row[views] } }
+        .groupBy({ it.first }, { it.second })
+        .map { (place, counts) -> StatEntry(place, counts.sum()) }
+        .sortedWith(compareByDescending<StatEntry> { it.value }.thenBy { it.label })
+}
+
+/**
  * Generate activity heatmap data (7 days × 24 hours)
  */
 fun generateActivityHeatmap(projectId: UUID, cutoff: LocalDateTime): List<ActivityCell> {
