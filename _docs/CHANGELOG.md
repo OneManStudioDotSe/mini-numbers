@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**Upgrading**
+## [1.3.0] - 2026-12-19
 
+Apps as well as websites: one tracking ID for an app on Android and iOS, a dashboard that speaks in screens and app
+versions, and a demo app. Also fixes to referrer counts, the country drill-down and Filter by.
+
+**Upgrading from 1.2.0**
+
+- Pull the new image (`1.3.0` or `latest`) or replace the JAR, and restart. `docker-compose.yml` is unchanged.
 - The projects table gains a `kind` column the first time the new version starts. It is added on its own, and every
   existing project becomes a website. Nothing to do.
 
