@@ -5,7 +5,15 @@ All notable changes to Mini Numbers will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-19
+
+The changelog inside the dashboard, a Ping test that checks a project's tracker on the spot, and a fix for the
+Settings tabs.
+
+**Upgrading from 1.3.0**
+
+- Pull the new image (`1.4.0` or `latest`) or replace the JAR, and restart. `docker-compose.yml` is unchanged and the
+  database is not changed.
 
 ### Added
 
