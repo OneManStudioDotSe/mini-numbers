@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-20
+
+City lights, day and night, and countries shaded by visitors on the globe and the flat map. Also, scrolling the
+page no longer zooms the globe, a click on a place zooms in on it, and the flat map is bigger.
+
+**Upgrading from 1.5.0**
+
+- Pull the new image (`1.6.0` or `latest`) or replace the JAR, and restart. Nothing else changes: no database or
+  settings changes, and tracked sites keep the same tracker.
+
 ### Added
 
 - **City lights on the globe.** Cities now show on the globe and the flat map: about ten of the biggest on the
