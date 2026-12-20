@@ -104,6 +104,9 @@ const Utils = {
         return { text: 'N/A', className: '' };
       }
 
+      // From nothing to something has no percentage
+      if (change === Infinity) return { text: '▲ New', className: 'positive' };
+
       const isPositive = change > 0;
       const sign = isPositive ? '▲' : change < 0 ? '▼' : '';
       const className = isPositive ? 'positive' : change < 0 ? 'negative' : '';

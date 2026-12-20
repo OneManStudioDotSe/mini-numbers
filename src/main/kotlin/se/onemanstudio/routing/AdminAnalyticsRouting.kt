@@ -44,16 +44,26 @@ fun Route.adminAnalyticsRoutes() {
             ?: return@get call.respond(HttpStatusCode.BadRequest,
                 ApiError.badRequest("Invalid or missing project ID"))
         val filter = call.request.queryParameters["filter"] ?: "7d"
+        // Filter by: narrow every number to one country, device, browser or operating system
+        val dimension = call.request.queryParameters["dimension"]
+        val value = call.request.queryParameters["value"]?.take(MAX_COUNTRY_LENGTH)
+        val only = reportScope(dimension, value)
+        val scopeKey = if (only == null) "" else ":$dimension=$value"
 
-        val comparisonReport = QueryCache.getOrCompute("$id:comparison:$filter") {
+        val comparisonReport = QueryCache.getOrCompute("$id:comparison:$filter$scopeKey") {
             val (currentStart, currentEnd) = getCurrentPeriod(filter)
             val (previousStart, previousEnd) = getPreviousPeriod(filter)
 
-            val current = generateReport(id, currentStart, currentEnd)
-            val previous = generateReport(id, previousStart, previousEnd)
-            val timeSeries = generateTimeSeries(id, currentStart, currentEnd, filter)
+            val current = generateReport(id, currentStart, currentEnd, only)
+            val previous = generateReport(id, previousStart, previousEnd, only)
+            val timeSeries = generateTimeSeries(id, currentStart, currentEnd, filter, only)
 
-            ComparisonReport(current = current, previous = previous, timeSeries = timeSeries)
+            ComparisonReport(
+                current = current,
+                previous = previous,
+                timeSeries = timeSeries,
+                filterOptions = only?.let { filterOptions(id, currentStart, currentEnd) }
+            )
         }
         call.respond(comparisonReport)
     }
@@ -119,7 +129,7 @@ fun Route.adminAnalyticsRoutes() {
             ?: return@get call.respond(HttpStatusCode.BadRequest,
                 ApiError.badRequest("Invalid project ID"))
 
-        val page = call.request.queryParameters["page"]?.toIntOrNull() ?: 0
+        val page = (call.request.queryParameters["page"]?.toIntOrNull() ?: 0).coerceAtLeast(0)
         val limit = (call.request.queryParameters["limit"]?.toIntOrNull() ?: 50).coerceIn(1, 10000)
         val filterType = call.request.queryParameters["filter"]
         val sortBy = call.request.queryParameters["sortBy"] ?: "timestamp"

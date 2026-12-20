@@ -226,9 +226,8 @@ const Dashboard = {
       // Charts drawn with colours read at creation (heatmap, gauges, sparklines) are drawn again in the new theme
       const { current, timeSeries } = this.state.data || {};
       if (!current) return;
-      const { active, dimension, value } = this.state.filters;
       this.updateSparklines(timeSeries);
-      this.updateCharts(active ? this.filterData(current, dimension, value) : current);
+      this.updateCharts(this.chartData());
     });
   },
 
@@ -992,8 +991,12 @@ ${items(forgotten)}
       this.showLoadingState();
 
       // Fetch comparison report with time series, and the notes the views chart shows (annotations.js)
+      // Filter by narrows the whole report on the server; a referrer only narrows its own chart, here in the browser
+      const chosen = this.state.filters;
+      const scope = this.filtersWholeReport()
+        ? `&dimension=${chosen.dimension}&value=${encodeURIComponent(chosen.value)}` : '';
       const [data] = await Promise.all([
-        Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/report/comparison?filter=${this.state.currentFilter}`),
+        Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/report/comparison?filter=${this.state.currentFilter}${scope}`),
         AnnotationsManager.load(this.state.currentProjectId),
       ]);
       if (request !== this._reportRequest) return;
@@ -1002,7 +1005,8 @@ ${items(forgotten)}
       this.state.data = {
         current: data.current,
         previous: data.previous,
-        timeSeries: data.timeSeries
+        timeSeries: data.timeSeries,
+        filterOptions: data.filterOptions
       };
 
       // Backward compatibility
@@ -1014,8 +1018,9 @@ ${items(forgotten)}
       this.updateSparklines(data.timeSeries);
       // "Filter by" lists this report's values, and keeps a chosen value the report still has
       this.syncFilterToReport();
-      const { active, dimension, value } = this.state.filters;
-      this.updateCharts(active ? this.filterData(data.current, dimension, value) : data.current);
+      // The chosen value has no visits in this project or period: the filter is dropped, so load all traffic
+      if (scope && !this.state.filters.active) return this.refreshReport();
+      this.updateCharts(this.chartData());
 
       // Hide primary loading state
       this.hideLoadingState();
@@ -1145,8 +1150,13 @@ ${items(forgotten)}
   updateSparklines(timeSeries) {
     if (!timeSeries || !timeSeries.length) return;
 
-    const viewsData = timeSeries.map(point => point.views);
-    const visitorsData = timeSeries.map(point => point.uniqueVisitors);
+    // Hours, days or weeks without visits count as zero, as in Views over time: the server sends only those with views
+    const { from, granularity } = this.timeSeriesPeriod();
+    const filled = (field) => ChartManager.fillTimeSeries(
+      timeSeries.map(point => ({ timestamp: point.timestamp, count: point[field] })), granularity, from
+    ).map(point => point.count);
+    const viewsData = filled('views');
+    const visitorsData = filled('uniqueVisitors');
 
     if (document.getElementById('sparkline-views')) {
       ChartManager.createSparkline('sparkline-views', viewsData);
@@ -1161,10 +1171,10 @@ ${items(forgotten)}
    * Calculate percentage change between two values
    * @param {number} current - Current value
    * @param {number} previous - Previous value
-   * @returns {number} Percentage change
+   * @returns {number} Percentage change; Infinity from 0 to anything, which is shown as "New"
    */
   calculatePercentChange(current, previous) {
-    if (previous === 0) return current > 0 ? 100 : 0;
+    if (previous === 0) return current > 0 ? Infinity : 0;
     return ((current - previous) / previous) * 100;
   },
 
@@ -1256,18 +1266,22 @@ ${items(forgotten)}
     }
   },
 
+  /** The start of the chosen period and its bucket size, the same as the server's (getCurrentPeriod and generateTimeSeries) */
+  timeSeriesPeriod() {
+    const filter = this.state.currentFilter;
+    const days = { '3d': 3, '7d': 7, '30d': 30, '365d': 365 }[filter];
+    const from = new Date();
+    if (filter === '24h') from.setHours(from.getHours() - 24); else from.setDate(from.getDate() - (days || 7));
+    return { from, granularity: filter === '24h' ? 'hour' : (days || 7) <= 7 ? 'day' : 'week' };
+  },
+
   /**
    * "Views over time" from the comparison report's time series, with the project's notes on it, and the notes of the
    * period listed under it (annotations.js). Also called again when a note is added or deleted.
    */
   renderTimeSeries() {
     const projectId = this.state.currentProjectId;
-    // The same period and bucket size as the server's (getCurrentPeriod and generateTimeSeries)
-    const filter = this.state.currentFilter;
-    const days = { '3d': 3, '7d': 7, '30d': 30, '365d': 365 }[filter];
-    const from = new Date();
-    if (filter === '24h') from.setHours(from.getHours() - 24); else from.setDate(from.getDate() - (days || 7));
-    const granularity = filter === '24h' ? 'hour' : (days || 7) <= 7 ? 'day' : 'week';
+    const { from, granularity } = this.timeSeriesPeriod();
     AnnotationsManager.renderList(projectId, from, granularity);
 
     const timeseriesEl = document.getElementById('chart-timeseries');
@@ -1591,6 +1605,7 @@ ${items(forgotten)}
    * Update live feed
    */
   async updateLiveFeed() {
+    if (this.state.realtimeDemo) return; // The simulated feed stays while the demo toggle is on
     if (!this.state.currentProjectId) return;
 
     try {
@@ -1784,20 +1799,22 @@ ${items(forgotten)}
     const container = document.getElementById('filter-value-container');
 
     if (!valueSelect || !container || !this.state.data.current) return;
+    // A narrowed report holds one value of its dimension, so it brings the values of all traffic with it
+    const lists = this.state.data.filterOptions || this.state.data.current;
 
     // Map dimension to data key
     const dimKey = dimension === 'os' ? 'oss' : dimension === 'browser' ? 'browsers' :
                    dimension === 'device' ? 'devices' : dimension === 'country' ? 'countries' :
                    dimension === 'referrer' ? 'referrers' : null;
 
-    if (!dimKey || !this.state.data.current[dimKey]) return;
+    if (!dimKey || !lists[dimKey]) return;
 
     // Clear existing options
     valueSelect.innerHTML = '<option value="">Select value...</option>';
 
     // Add options from current data
     // "Other" is the server's sum of what the top 10 leave out, not a value to filter by
-    this.state.data.current[dimKey].filter(item => item.label !== 'Other').forEach(item => {
+    lists[dimKey].filter(item => item.label !== 'Other').forEach(item => {
       const option = document.createElement('option');
       option.value = item.label;
       option.textContent = `${dimension === 'country' ? Utils.icons.countryName(item.label) : item.label} (${item.value})`;
@@ -1828,6 +1845,19 @@ ${items(forgotten)}
     }
   },
 
+  /** True while Filter by narrows the whole report (country, device, browser, operating system), which the server does */
+  filtersWholeReport() {
+    const { active, dimension } = this.state.filters;
+    return active && dimension !== 'referrer';
+  },
+
+  /** The report to draw charts from: narrowed to the chosen referrer when that is the filter, otherwise as loaded */
+  chartData() {
+    const { active, dimension, value } = this.state.filters;
+    const current = this.state.data.current;
+    return active && dimension === 'referrer' ? this.filterData(current, dimension, value) : current;
+  },
+
   /**
    * Apply filter to dashboard data
    * @param {string} dimension - The dimension to filter by
@@ -1836,24 +1866,25 @@ ${items(forgotten)}
   applyFilter(dimension, value) {
     this.state.filters = { dimension, value, active: true };
 
-    // Say what the filter really does: it narrows one chart, the rest of the page stays all traffic
+    // Say what is narrowed and what is not
     const warning = document.querySelector('.filter-warning');
     if (warning) {
-      const chart = document.querySelector(`#filter-dimension option[value="${dimension}"]`)?.textContent.toLowerCase() || dimension;
       const shown = dimension === 'country' ? Utils.icons.countryName(value) : value;
-      warning.querySelector('span').textContent = `Only the ${chart} chart is narrowed to ${shown}. Every other number shows all traffic.`;
+      warning.querySelector('span').textContent = this.filtersWholeReport()
+        ? `Showing only ${shown}. Conversions, revenue, the calendar and Real-Time still show all traffic.`
+        : `Only the referrer chart is narrowed to ${shown}. Every other number shows all traffic.`;
       warning.style.display = 'flex';
     }
 
-    // Filter and update charts
-    const filteredData = this.filterData(this.state.data.current, dimension, value);
-    this.updateCharts(filteredData);
+    if (this.filtersWholeReport()) this.refreshReport();
+    else this.updateCharts(this.chartData());
   },
 
   /**
    * Clear active filter
    */
   clearFilter() {
+    const wasWholeReport = this.filtersWholeReport();
     this.state.filters = { dimension: null, value: null, active: false };
 
     // Reset UI
@@ -1865,10 +1896,9 @@ ${items(forgotten)}
     if (valueContainer) valueContainer.style.display = 'none';
     if (warning) warning.style.display = 'none';
 
-    // Restore original data
-    if (this.state.data.current) {
-      this.updateCharts(this.state.data.current);
-    }
+    // Back to all traffic
+    if (wasWholeReport) this.refreshReport();
+    else if (this.state.data.current) this.updateCharts(this.state.data.current);
   },
 
   /**
@@ -2103,6 +2133,11 @@ ${items(forgotten)}
       GoalsManager.renderFunnels(funnels, this.state.currentProjectId, this.state.currentFilter);
     } catch (error) {
       console.error('Failed to load goals and funnels:', error);
+      // A failed load is not "no goals yet"
+      ['goals-list', 'funnels-list'].forEach(id => {
+        const container = document.getElementById(id);
+        if (container) Utils.dom.showError(container, 'Failed to load', () => this.loadGoalsAndFunnels());
+      });
     }
   },
 

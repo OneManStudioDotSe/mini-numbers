@@ -35,8 +35,8 @@ fun Route.adminFeatureRoutes() {
             ?: return@get call.respond(HttpStatusCode.BadRequest,
                 ApiError.badRequest("Invalid or missing project ID"))
 
-        val page = call.request.queryParameters["page"]?.toIntOrNull()
-        val limit = call.request.queryParameters["limit"]?.toIntOrNull()
+        val page = call.request.queryParameters["page"]?.toIntOrNull()?.coerceAtLeast(0)
+        val limit = call.request.queryParameters["limit"]?.toIntOrNull()?.coerceAtLeast(1)
 
         val goals = transaction {
             ConversionGoals.selectAll().where { ConversionGoals.projectId eq pid }
@@ -54,16 +54,7 @@ fun Route.adminFeatureRoutes() {
         }
 
         if (page != null && limit != null) {
-            val total = goals.size.toLong()
-            val start = (page * limit).coerceAtMost(goals.size)
-            val end = ((page + 1) * limit).coerceAtMost(goals.size)
-            call.respond(mapOf(
-                "data" to goals.subList(start, end),
-                "total" to total,
-                "page" to page,
-                "limit" to limit,
-                "totalPages" to ((total + limit - 1) / limit)
-            ))
+            call.respond(goals.page(page, limit))
         } else {
             call.respond(goals)
         }
@@ -119,6 +110,16 @@ fun Route.adminFeatureRoutes() {
                 ApiError.badRequest("Invalid or missing goal ID"))
 
         val updates = call.receive<Map<String, String>>()
+
+        // The same checks as creating a goal
+        if (updates["name"]?.isBlank() == true || updates["matchValue"]?.isBlank() == true) {
+            return@put call.respond(HttpStatusCode.BadRequest,
+                ApiError.badRequest("Name and match value are required"))
+        }
+        if (updates["goalType"]?.let { it !in listOf("url", "event") } == true) {
+            return@put call.respond(HttpStatusCode.BadRequest,
+                ApiError.badRequest("Goal type must be 'url' or 'event'"))
+        }
 
         transaction {
             ConversionGoals.update({
@@ -177,8 +178,8 @@ private fun Route.funnelRoutes() {
             ?: return@get call.respond(HttpStatusCode.BadRequest,
                 ApiError.badRequest("Invalid or missing project ID"))
 
-        val page = call.request.queryParameters["page"]?.toIntOrNull()
-        val limit = call.request.queryParameters["limit"]?.toIntOrNull()
+        val page = call.request.queryParameters["page"]?.toIntOrNull()?.coerceAtLeast(0)
+        val limit = call.request.queryParameters["limit"]?.toIntOrNull()?.coerceAtLeast(1)
 
         val funnels = transaction {
             Funnels.selectAll().where { Funnels.projectId eq pid }
@@ -208,16 +209,7 @@ private fun Route.funnelRoutes() {
         }
 
         if (page != null && limit != null) {
-            val total = funnels.size.toLong()
-            val start = (page * limit).coerceAtMost(funnels.size)
-            val end = ((page + 1) * limit).coerceAtMost(funnels.size)
-            call.respond(mapOf(
-                "data" to funnels.subList(start, end),
-                "total" to total,
-                "page" to page,
-                "limit" to limit,
-                "totalPages" to ((total + limit - 1) / limit)
-            ))
+            call.respond(funnels.page(page, limit))
         } else {
             call.respond(funnels)
         }
@@ -385,8 +377,8 @@ private fun Route.segmentRoutes() {
             ?: return@get call.respond(HttpStatusCode.BadRequest,
                 ApiError.badRequest("Invalid or missing project ID"))
 
-        val page = call.request.queryParameters["page"]?.toIntOrNull()
-        val limit = call.request.queryParameters["limit"]?.toIntOrNull()
+        val page = call.request.queryParameters["page"]?.toIntOrNull()?.coerceAtLeast(0)
+        val limit = call.request.queryParameters["limit"]?.toIntOrNull()?.coerceAtLeast(1)
 
         val segments = transaction {
             Segments.selectAll().where { Segments.projectId eq pid }
@@ -405,16 +397,7 @@ private fun Route.segmentRoutes() {
         }
 
         if (page != null && limit != null) {
-            val total = segments.size.toLong()
-            val start = (page * limit).coerceAtMost(segments.size)
-            val end = ((page + 1) * limit).coerceAtMost(segments.size)
-            call.respond(mapOf(
-                "data" to segments.subList(start, end),
-                "total" to total,
-                "page" to page,
-                "limit" to limit,
-                "totalPages" to ((total + limit - 1) / limit)
-            ))
+            call.respond(segments.page(page, limit))
         } else {
             call.respond(segments)
         }

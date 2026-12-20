@@ -75,6 +75,10 @@ linked to their earlier visits. You choose the window with `HASH_ROTATION_HOURS`
 The tab session ID is a random number kept in the browser's `sessionStorage`. It's sent with each event so
 visits within one tab can be grouped, and disappears when the tab is closed.
 
+Campaign tags (`utm_source`, `utm_medium`, `utm_campaign` and the like) from the address a visit arrived on are
+kept in `sessionStorage` too, so the visit's later pages still count for that campaign. They disappear with the
+tab as well.
+
 ## Deleting old data
 
 Set `DATA_RETENTION_DAYS` to have events older than that deleted automatically (checked every six hours).

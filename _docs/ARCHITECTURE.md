@@ -395,6 +395,15 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
   the last 5 minutes, newest first; a custom event carries its `eventName`), `GET /admin/projects/{id}/realtime-count`
 - `GET /admin/projects/{id}/globe`
 - `GET /admin/projects/{id}/report?filter=7d`, `GET /admin/projects/{id}/report/comparison?filter=7d`
+  The comparison takes `&dimension=country|device|browser|os&value=…` (the dashboard's Filter by): `reportScope`
+  turns it into a condition that `generateReport`, the activity grid and the time series all apply, and the answer
+  then carries `filterOptions`, the values of all traffic to choose from. A referrer is not a dimension: it is
+  stored on a visit's first page view only, so the dashboard narrows that one chart itself.
+  Definitions: a view is a page view; a visitor is a visitor hash with a page view in the period; a session's
+  length is the time from its first event to its last; a session bounced with one path and no heartbeat.
+  Reports never hold event rows: each pass selects the columns it needs with `fetchSize(1000)`, and
+  `summarizeSessions` keeps one small object per session (bounce, duration, entry and exit page, conversion).
+  `?page=&limit=` on the projects, goals, funnels and segments lists answers a `Page` (`api/models/Page.kt`).
   Browsers, operating systems, devices, referrers, countries and custom events list the top 10 plus one
   `Other` row for the rest (`topWithOther`), so shares add up; the other lists stay a plain top 10.
 - `GET /admin/projects/{id}/regions?country=X&filter=7d` — one country's page views in the period by region, or by city where no region was recorded (`getCountryRegions`); views with neither are left out. `country` is required (at most 100 characters). Fetched by the dashboard's country drill-down (`drillDownToCountry`), which ignores an answer that arrives after Back, another country, project or period

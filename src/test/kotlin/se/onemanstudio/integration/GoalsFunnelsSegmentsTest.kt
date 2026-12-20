@@ -86,6 +86,36 @@ class GoalsFunnelsSegmentsTest {
     }
 
     @Test
+    fun `a goal edit is checked like a new goal, and page 0 with limit 0 does not fail`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        assertEquals(HttpStatusCode.OK, authClient.login().status, "login")
+        val projectId = assertNotNull(setupProject(authClient), "projectId")
+        val created = authClient.post("/admin/projects/$projectId/goals") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Signup Goal","goalType":"event","matchValue":"signup"}""")
+        }
+        val goalId = assertNotNull(extractFieldValue(created.bodyAsText(), "id"))
+
+        suspend fun edit(body: String) = authClient.put("/admin/projects/$projectId/goals/$goalId") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.status
+        assertEquals(HttpStatusCode.BadRequest, edit("""{"goalType":"banana"}"""))
+        assertEquals(HttpStatusCode.BadRequest, edit("""{"name":"  "}"""))
+        assertEquals(HttpStatusCode.OK, edit("""{"name":"Sign-ups"}"""))
+
+        for (query in listOf("page=0&limit=0", "page=-1&limit=10")) {
+            for (list in listOf("goals", "funnels", "segments")) {
+                assertEquals(HttpStatusCode.OK, authClient.get("/admin/projects/$projectId/$list?$query").status, "$list?$query")
+            }
+            assertEquals(HttpStatusCode.OK, authClient.get("/admin/projects?$query").status, "projects?$query")
+        }
+        val firstPage = authClient.get("/admin/projects/$projectId/goals?page=0&limit=5").bodyAsText()
+        assertTrue(firstPage.contains("\"page\":0,\"limit\":5,\"totalPages\":") && firstPage.contains("Sign-ups"), firstPage)
+    }
+
+    @Test
     fun `create goal with blank name fails`() = testApplication {
         application { module() }
         val authClient = createAuthClient()

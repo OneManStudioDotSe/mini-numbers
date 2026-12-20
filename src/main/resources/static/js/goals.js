@@ -15,23 +15,23 @@ const GoalsManager = {
   async loadGoalStats(projectId, filter) {
     try {
       const response = await fetch(`/admin/projects/${projectId}/goals/stats?filter=${filter}`);
-      if (!response.ok) return [];
+      if (!response.ok) throw new Error(`Goal stats answered ${response.status}`);
       return await response.json();
     } catch (e) {
       console.error('Failed to load goal stats:', e);
-      return [];
+      throw e; // the caller shows an error: a failed load is not "no goals"
     }
   },
 
   async loadGoals(projectId) {
     try {
       const response = await fetch(`/admin/projects/${projectId}/goals`);
-      if (!response.ok) return [];
+      if (!response.ok) throw new Error(`Goals answered ${response.status}`);
       this.state.goals = await response.json();
       return this.state.goals;
     } catch (e) {
       console.error('Failed to load goals:', e);
-      return [];
+      throw e;
     }
   },
 
@@ -70,12 +70,12 @@ const GoalsManager = {
   async loadFunnels(projectId) {
     try {
       const response = await fetch(`/admin/projects/${projectId}/funnels`);
-      if (!response.ok) return [];
+      if (!response.ok) throw new Error(`Funnels answered ${response.status}`);
       this.state.funnels = await response.json();
       return this.state.funnels;
     } catch (e) {
       console.error('Failed to load funnels:', e);
-      return [];
+      throw e;
     }
   },
 
@@ -276,9 +276,15 @@ const GoalsManager = {
   },
 
   async refreshGoalList(projectId) {
-    const goals = await this.loadGoals(projectId);
     const tbody = document.getElementById('goals-table-body');
     if (!tbody) return;
+    let goals;
+    try {
+      goals = await this.loadGoals(projectId);
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="5" class="cell-placeholder">Could not load the goals. Close this and try again.</td></tr>';
+      return;
+    }
 
     if (goals.length === 0) {
       tbody.innerHTML = '<tr><td colspan="5" class="cell-placeholder">No goals yet</td></tr>';
@@ -307,9 +313,15 @@ const GoalsManager = {
   },
 
   async refreshFunnelList(projectId) {
-    const funnels = await this.loadFunnels(projectId);
     const container = document.getElementById('funnels-table-body');
     if (!container) return;
+    let funnels;
+    try {
+      funnels = await this.loadFunnels(projectId);
+    } catch (e) {
+      container.innerHTML = '<tr><td colspan="4" class="cell-placeholder">Could not load the funnels. Close this and try again.</td></tr>';
+      return;
+    }
 
     if (funnels.length === 0) {
       container.innerHTML = '<tr><td colspan="4" class="cell-placeholder">No funnels yet</td></tr>';
@@ -371,7 +383,7 @@ const GoalsManager = {
       this.deleteGoal(projectId, goalId).then(() => {
         this.refreshGoalList(projectId);
         const filter = Dashboard.state.currentFilter;
-        this.loadGoalStats(projectId, filter).then(stats => this.renderGoals(stats));
+        this.loadGoalStats(projectId, filter).then(stats => this.renderGoals(stats)).catch(() => {});
       });
     }
   },

@@ -102,7 +102,7 @@
     }
 
     function renderPageviews(data) {
-        var filterLabels = { '24h': 'today', '3d': 'last 3 days', '7d': 'this week', '30d': 'this month', '365d': 'this year' };
+        var filterLabels = { '24h': 'in the last 24 hours', '3d': 'in the last 3 days', '7d': 'in the last 7 days', '30d': 'in the last 30 days', '365d': 'in the last 365 days' };
         var label = filterLabels[data.filter] || data.filter;
         if (data.scope === 'page' && data.path) label += ' on ' + data.path;
         container.className = 'mn-widget mn-theme-' + theme;

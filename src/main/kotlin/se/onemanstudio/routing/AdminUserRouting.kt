@@ -148,7 +148,11 @@ fun Route.adminUserRoutes() {
         val found = transaction {
             val username = Users.selectAll().where { Users.id eq userId }.singleOrNull()?.get(Users.username)
                 ?: return@transaction false
-            Users.update({ Users.id eq userId }) { it[isActive] = request.isActive }
+            Users.update({ Users.id eq userId }) {
+                it[isActive] = request.isActive
+                // Sessions from before a deactivation stay ended when the account is switched on again
+                if (!request.isActive) it[sessionsValidFrom] = System.currentTimeMillis()
+            }
             if (!request.isActive) {
                 RefreshTokens.deleteWhere { RefreshTokens.username eq username }
             }

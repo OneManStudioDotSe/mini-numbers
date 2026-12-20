@@ -12,6 +12,7 @@ import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import se.onemanstudio.api.models.ApiError
+import se.onemanstudio.api.models.page
 import se.onemanstudio.api.models.dashboard.ProjectStats
 import se.onemanstudio.api.models.dashboard.TopPage
 import se.onemanstudio.api.models.dashboard.VisitSnippet
@@ -40,8 +41,8 @@ fun Route.adminProjectRoutes() {
     // List all projects (with pagination)
     get("/projects") {
         val userRole = call.getUserRole()
-        val page = call.request.queryParameters["page"]?.toIntOrNull()
-        val limit = call.request.queryParameters["limit"]?.toIntOrNull()
+        val page = call.request.queryParameters["page"]?.toIntOrNull()?.coerceAtLeast(0)
+        val limit = call.request.queryParameters["limit"]?.toIntOrNull()?.coerceAtLeast(1)
 
         val allProjects = transaction {
             Projects.selectAll().map {
@@ -63,17 +64,7 @@ fun Route.adminProjectRoutes() {
 
         // If pagination params provided, return paginated response
         if (page != null && limit != null) {
-            val total = allProjects.size.toLong()
-            val start = (page * limit).coerceAtMost(allProjects.size)
-            val end = ((page + 1) * limit).coerceAtMost(allProjects.size)
-            val paged = allProjects.subList(start, end)
-            call.respond(mapOf(
-                "data" to paged,
-                "total" to total,
-                "page" to page,
-                "limit" to limit,
-                "totalPages" to ((total + limit - 1) / limit)
-            ))
+            call.respond(allProjects.page(page, limit))
         } else {
             // Backward compatible: return flat array
             call.respond(allProjects)

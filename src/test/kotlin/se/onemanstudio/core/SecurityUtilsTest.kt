@@ -190,4 +190,21 @@ class SecurityUtilsTest {
         // All hashes should be identical
         assertTrue(hashes.all { it == hashes[0] }, "Hash should be deterministic")
     }
+
+    @Test
+    fun `after a lockout ends the next wrong password is the first failure, not the sixth`() {
+        val attempt = se.onemanstudio.core.models.LoginAttempt()
+        val logger = org.slf4j.LoggerFactory.getLogger("SecurityUtilsTest")
+        repeat(5) { recordFailedAttempt("admin", attempt, logger) }
+        val lockedUntil = attempt.lockoutUntil.get()
+        assertTrue(lockedUntil > System.currentTimeMillis())
+
+        clearLapsedLockout(attempt, lockedUntil - 1)
+        assertEquals(5, attempt.failedAttempts.get(), "still locked: nothing is cleared")
+
+        clearLapsedLockout(attempt, lockedUntil + 1)
+        recordFailedAttempt("admin", attempt, logger)
+        assertEquals(1, attempt.failedAttempts.get())
+        assertEquals(0L, attempt.lockoutUntil.get(), "one typo does not lock again")
+    }
 }

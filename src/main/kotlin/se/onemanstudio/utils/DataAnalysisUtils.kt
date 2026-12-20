@@ -70,6 +70,47 @@ fun getPreviousPeriod(filter: String): Pair<LocalDateTime, LocalDateTime> {
     return Pair(previousStart, currentStart)
 }
 
+/** Rows fetched from the database at a time while a report folds over events, so no event list is held in memory. */
+private const val FETCH_ROWS = 1000
+
+/**
+ * The condition that narrows a report to one country, device, browser or operating system (the dashboard's
+ * Filter by), or null for an unknown dimension or no value. These are stored on every event, so views, visitors
+ * and sessions all narrow together; a referrer is stored only on a visit's first page view and is not offered.
+ */
+fun reportScope(dimension: String?, value: String?): Op<Boolean>? {
+    val column = when (dimension) {
+        "country" -> Events.country
+        "device" -> Events.device
+        "browser" -> Events.browser
+        "os" -> Events.os
+        else -> null
+    }
+    return if (column == null || value.isNullOrBlank()) null else column eq value
+}
+
+/**
+ * The countries, devices, browsers and operating systems of all traffic in the period, most page views first, under
+ * the report's own list names. A narrowed report holds one value of its dimension; Filter by lists these instead.
+ */
+fun filterOptions(id: UUID, start: LocalDateTime, end: LocalDateTime): Map<String, List<StatEntry>> = transaction {
+    mapOf("countries" to Events.country, "devices" to Events.device, "browsers" to Events.browser, "oss" to Events.os)
+        .mapValues { (_, column) ->
+            val views = column.count()
+            Events.select(column, views)
+                .where { inPeriod(id, start, end, null) and (Events.eventType eq "pageview") and column.isNotNull() }
+                .groupBy(column)
+                .orderBy(views, SortOrder.DESC)
+                .limit(TOP_ROWS)
+                .map { StatEntry(it[column].toString(), it[views]) }
+        }
+}
+
+private fun inPeriod(id: UUID, start: LocalDateTime, end: LocalDateTime, only: Op<Boolean>?): Op<Boolean> {
+    val period = (Events.projectId eq id) and (Events.timestamp greaterEq start) and (Events.timestamp lessEq end)
+    return if (only == null) period else period and only
+}
+
 /**
  * Generate time series data points for trend visualization
  */
@@ -77,7 +118,8 @@ fun generateTimeSeries(
     id: UUID,
     start: LocalDateTime,
     end: LocalDateTime,
-    filter: String
+    filter: String,
+    only: Op<Boolean>? = null
 ): List<TimeSeriesPoint> {
     val granularity = when(filter) {
         "24h" -> "hour"
@@ -87,36 +129,34 @@ fun generateTimeSeries(
     }
 
     return transaction {
-        val events = Events.selectAll()
-            .where {
-                (Events.projectId eq id) and (Events.timestamp greaterEq start) and (Events.timestamp lessEq end) and
-                    (Events.eventType eq "pageview")
-            }
-            .toList()
+        // One pass over two columns: a count and the visitors seen per bucket
+        val buckets = HashMap<LocalDateTime, Pair<LongArray, HashSet<String>>>()
+        Events.select(Events.timestamp, Events.visitorHash)
+            .where { inPeriod(id, start, end, only) and (Events.eventType eq "pageview") }
+            .fetchSize(FETCH_ROWS)
+            .forEach { event ->
+                val timestamp = event[Events.timestamp]
+                val bucket = when (granularity) {
+                    "hour" -> timestamp.truncatedTo(ChronoUnit.HOURS)
+                    "week" -> {
+                        // Get the start of the week (Monday)
+                        val dayOfWeek = timestamp.dayOfWeek.value
+                        val daysToSubtract = if (dayOfWeek == 7) 6 else dayOfWeek - 1
+                        timestamp.toLocalDate().minusDays(daysToSubtract.toLong()).atStartOfDay()
+                    }
 
-        // Group by time bucket
-        val grouped = events.groupBy { event ->
-            val timestamp = event[Events.timestamp]
-            when (granularity) {
-                "hour" -> timestamp.truncatedTo(ChronoUnit.HOURS)
-                "day" -> timestamp.toLocalDate().atStartOfDay()
-                "week" -> {
-                    // Get the start of the week (Monday)
-                    val dayOfWeek = timestamp.dayOfWeek.value
-                    val daysToSubtract = if (dayOfWeek == 7) 6 else dayOfWeek - 1
-                    timestamp.toLocalDate().minusDays(daysToSubtract.toLong()).atStartOfDay()
+                    else -> timestamp.toLocalDate().atStartOfDay()
                 }
-
-                else -> timestamp.toLocalDate().atStartOfDay()
+                val (views, visitors) = buckets.getOrPut(bucket) { LongArray(1) to HashSet() }
+                views[0]++
+                visitors.add(event[Events.visitorHash])
             }
-        }
 
-        // Create time series points
-        grouped.map { (timestamp, groupedEvents) ->
+        buckets.map { (timestamp, counts) ->
             TimeSeriesPoint(
                 timestamp = timestamp.toString(),
-                views = groupedEvents.size.toLong(),
-                uniqueVisitors = groupedEvents.map { it[Events.visitorHash] }.distinct().size.toLong()
+                views = counts.first[0],
+                uniqueVisitors = counts.second.size.toLong()
             )
         }.sortedBy { it.timestamp }
     }
@@ -135,28 +175,67 @@ internal fun topWithOther(groups: List<StatEntry>): List<StatEntry> {
     return if (rest > 0) groups.take(TOP_ROWS) + StatEntry(OTHER_LABEL, rest) else groups.take(TOP_ROWS)
 }
 
+/** What a report needs to know about one session, gathered while passing over its events once. */
+private class SessionSummary(firstEvent: LocalDateTime, val firstPath: String) {
+    var first = firstEvent
+    var last = firstEvent
+    var severalPaths = false
+    var heartbeat = false
+    var custom = false
+    var entryAt: LocalDateTime? = null
+    var entryPath: String? = null
+    var exitAt: LocalDateTime? = null
+    var exitPath: String? = null
+
+    fun add(type: String, path: String, at: LocalDateTime) {
+        if (at < first) first = at
+        if (at > last) last = at
+        if (path != firstPath) severalPaths = true
+        when (type) {
+            "heartbeat" -> heartbeat = true
+            "custom" -> custom = true
+            "pageview" -> {
+                if (entryAt.let { it == null || at < it }) { entryAt = at; entryPath = path }
+                if (exitAt.let { it == null || at > it }) { exitAt = at; exitPath = path }
+            }
+        }
+    }
+
+    /** Seconds from the session's first event to its last: 0 for a single event, whatever the tracker's heartbeat interval. */
+    val seconds: Long get() = Duration.between(first, last).seconds
+
+    /** One page and no heartbeat: the visitor left within the first heartbeat interval. */
+    val bounced: Boolean get() = !severalPaths && !heartbeat
+}
+
+/**
+ * One summary per session of the events that match [where]. Reads four columns a batch at a time and keeps one
+ * small object per session, not the events. Must be called within an existing transaction.
+ */
+private fun summarizeSessions(where: Op<Boolean>): Collection<SessionSummary> {
+    val sessions = HashMap<String, SessionSummary>()
+    Events.select(Events.sessionId, Events.eventType, Events.path, Events.timestamp)
+        .where { where }
+        .fetchSize(FETCH_ROWS)
+        .forEach { event ->
+            val at = event[Events.timestamp]
+            val path = event[Events.path]
+            val type = event[Events.eventType]
+            sessions.getOrPut(event[Events.sessionId]) { SessionSummary(at, path) }.add(type, path, at)
+        }
+    return sessions.values
+}
+
+private fun bounceRateOf(sessions: Collection<SessionSummary>): Double =
+    if (sessions.isEmpty()) 0.0 else sessions.count { it.bounced }.toDouble() / sessions.size * 100.0
+
 /**
  * Calculate bounce rate for a project within a time range.
  * A bounced session = only 1 unique page viewed AND no heartbeat events (left within 30s).
  * Must be called within an existing transaction.
  */
-fun calculateBounceRate(id: UUID, start: LocalDateTime, end: LocalDateTime): Double {
-    val events = Events.selectAll().where {
-        (Events.projectId eq id) and (Events.timestamp greaterEq start) and (Events.timestamp lessEq end)
-    }.toList()
-
-    // Group events by session
-    val sessions = events.groupBy { it[Events.sessionId] }
-    if (sessions.isEmpty()) return 0.0
-
-    val bouncedSessions = sessions.count { (_, sessionEvents) ->
-        val uniquePages = sessionEvents.map { it[Events.path] }.distinct().size
-        val hasHeartbeat = sessionEvents.any { it[Events.eventType] == "heartbeat" }
-        uniquePages == 1 && !hasHeartbeat
-    }
-
-    return (bouncedSessions.toDouble() / sessions.size) * 100.0
-}
+fun calculateBounceRate(id: UUID, start: LocalDateTime, end: LocalDateTime): Double =
+    bounceRateOf(summarizeSessions(inPeriod(id, start, end, null)))
 
 /**
  * Generate a comprehensive project report for the given time window.
@@ -170,26 +249,28 @@ fun calculateBounceRate(id: UUID, start: LocalDateTime, end: LocalDateTime): Dou
  * The helper `getBreakdown(col)` produces a generic top-10 bar-chart
  * breakdown for any column (path, browser, OS, device, referrer, country).
  *
- * Session-level metrics (avg duration, entry/exit pages, conversion rate)
- * are computed by grouping the full event list by `sessionId` in memory.
+ * Session-level metrics (bounce rate, avg duration, entry/exit pages, conversion rate)
+ * come from one pass over four columns that keeps a small summary per session ([summarizeSessions]),
+ * so the events themselves are never held in memory.
  *
  * @param id    Project UUID.
  * @param start Inclusive start of the reporting window.
  * @param end   Inclusive end of the reporting window.
+ * @param only  Narrows every number to matching events, see [reportScope]; null for all traffic.
  * @return A fully populated [ProjectReport] ready for JSON serialization.
  */
-fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectReport {
+fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime, only: Op<Boolean>? = null): ProjectReport {
     return transaction {
-        val baseQuery = Events.selectAll().where {
-            (Events.projectId eq id) and (Events.timestamp greaterEq start) and (Events.timestamp lessEq end)
-        }
+        val inScope = inPeriod(id, start, end, only)
+        val baseQuery = Events.selectAll().where { inScope }
 
         // View-based metrics count page views only: heartbeats, custom, scroll, outbound and
         // download events are not visits. Session metrics below still use every event.
         val pageViews = baseQuery.copy().andWhere { Events.eventType eq "pageview" }
         val totalViews = pageViews.count()
 
-        val uniqueVisitors = baseQuery.copy()
+        // A visitor is someone with a page view, like the views they are shown next to
+        val uniqueVisitors = pageViews.copy()
             .adjustSelect { this.select(Events.visitorHash) }
             .withDistinct()
             .count()
@@ -210,10 +291,7 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
         // AI-assistant referrals: page views only, grouped by referrer and folded per assistant
         val referrerCountCol = Events.referrer.count()
         val referrerCounts = Events.select(Events.referrer, referrerCountCol).where {
-            (Events.projectId eq id) and
-            (Events.timestamp greaterEq start) and
-            (Events.timestamp lessEq end) and
-            (Events.eventType eq "pageview") and
+            inScope and (Events.eventType eq "pageview") and
             Events.referrer.isNotNull()
         }.groupBy(Events.referrer).map { it[Events.referrer] to it[referrerCountCol] }
         val referredVisits = referrerCounts.sumOf { it.second }
@@ -223,17 +301,13 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
             .map { (assistant, counts) -> StatEntry(assistant, counts.sum()) }
             .sortedByDescending { it.value }
 
-        val activityHeatmap = generateActivityHeatmap(id, start, end)
+        val activityHeatmap = generateActivityHeatmap(id, start, end, only)
         val peakTimeAnalysis = analyzePeakTimes(activityHeatmap)
-        val bounceRate = calculateBounceRate(id, start, end)
 
         // Custom events breakdown (separate query since it filters by eventType)
         val customEventsCountCol = Events.eventName.count()
         val customEvents = Events.select(Events.eventName, customEventsCountCol).where {
-            (Events.projectId eq id) and
-            (Events.timestamp greaterEq start) and
-            (Events.timestamp lessEq end) and
-            (Events.eventType eq "custom") and
+            inScope and (Events.eventType eq "custom") and
             Events.eventName.isNotNull()
         }.groupBy(Events.eventName)
             .orderBy(customEventsCountCol, SortOrder.DESC)
@@ -248,54 +322,31 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
         // Scroll depth distribution
         val scrollDepthCountCol = Events.scrollDepth.count()
         val scrollDepthDistribution = Events.select(Events.scrollDepth, scrollDepthCountCol).where {
-            (Events.projectId eq id) and
-            (Events.timestamp greaterEq start) and
-            (Events.timestamp lessEq end) and
-            (Events.eventType eq "scroll") and
+            inScope and (Events.eventType eq "scroll") and
             Events.scrollDepth.isNotNull()
         }.groupBy(Events.scrollDepth)
             .orderBy(Events.scrollDepth, SortOrder.ASC)
             .map { StatEntry("${it[Events.scrollDepth]}%", it[scrollDepthCountCol]) }
 
-        // Session metrics: count, duration, entry/exit pages, conversion rate
-        val allEvents = baseQuery.copy().toList()
-        val sessions = allEvents.groupBy { it[Events.sessionId] }
+        // Session metrics: count, bounce rate, duration, entry/exit pages, conversion rate
+        val sessions = summarizeSessions(inScope)
         val totalSessions = sessions.size.toLong()
+        val bounceRate = bounceRateOf(sessions)
+        val avgSessionDuration = if (sessions.isNotEmpty()) sessions.map { it.seconds }.average() else 0.0
 
-        val avgSessionDuration = if (sessions.isNotEmpty()) {
-            sessions.values.map { sessionEvents ->
-                val heartbeats = sessionEvents.count { it[Events.eventType] == "heartbeat" }
-                (heartbeats * 30).toLong() // 30s heartbeat interval
-            }.average()
-        } else 0.0
-
-        // Entry pages: first pageview per session
-        val entryPages = sessions.values.mapNotNull { sessionEvents ->
-            sessionEvents.filter { it[Events.eventType] == "pageview" }
-                .minByOrNull { it[Events.timestamp] }
-                ?.get(Events.path)
-        }.groupingBy { it }.eachCount()
+        fun topPaths(paths: List<String>) = paths.groupingBy { it }.eachCount()
             .entries.sortedByDescending { it.value }
-            .take(10)
+            .take(TOP_ROWS)
             .map { StatEntry(it.key, it.value.toLong()) }
 
-        // Exit pages: last pageview per session
-        val exitPages = sessions.values.mapNotNull { sessionEvents ->
-            sessionEvents.filter { it[Events.eventType] == "pageview" }
-                .maxByOrNull { it[Events.timestamp] }
-                ?.get(Events.path)
-        }.groupingBy { it }.eachCount()
-            .entries.sortedByDescending { it.value }
-            .take(10)
-            .map { StatEntry(it.key, it.value.toLong()) }
+        // Entry and exit pages: the first and last page view of each session
+        val entryPages = topPaths(sessions.mapNotNull { it.entryPath })
+        val exitPages = topPaths(sessions.mapNotNull { it.exitPath })
 
         // Outbound links
         val outboundCountCol = Events.targetUrl.count()
         val outboundLinks = Events.select(Events.targetUrl, outboundCountCol).where {
-            (Events.projectId eq id) and
-            (Events.timestamp greaterEq start) and
-            (Events.timestamp lessEq end) and
-            (Events.eventType eq "outbound") and
+            inScope and (Events.eventType eq "outbound") and
             Events.targetUrl.isNotNull()
         }.groupBy(Events.targetUrl)
             .orderBy(outboundCountCol, SortOrder.DESC)
@@ -305,10 +356,7 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
         // File downloads
         val downloadCountCol = Events.targetUrl.count()
         val fileDownloads = Events.select(Events.targetUrl, downloadCountCol).where {
-            (Events.projectId eq id) and
-            (Events.timestamp greaterEq start) and
-            (Events.timestamp lessEq end) and
-            (Events.eventType eq "download") and
+            inScope and (Events.eventType eq "download") and
             Events.targetUrl.isNotNull()
         }.groupBy(Events.targetUrl)
             .orderBy(downloadCountCol, SortOrder.DESC)
@@ -326,9 +374,7 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
             .map { StatEntry("${it[Events.region]}, ${it[Events.country] ?: "Unknown"}", it[regionCountCol]) }
 
         // Overall conversion rate: sessions with at least one custom event / total sessions
-        val sessionsWithConversion = sessions.count { (_, events) ->
-            events.any { it[Events.eventType] == "custom" }
-        }
+        val sessionsWithConversion = sessions.count { it.custom }
         val conversionRate = if (totalSessions > 0) {
             (sessionsWithConversion.toDouble() / totalSessions) * 100.0
         } else 0.0
@@ -397,32 +443,24 @@ fun getCountryRegions(id: UUID, country: String, start: LocalDateTime, end: Loca
 /**
  * Generate activity heatmap data (7 days × 24 hours) for the page views from [cutoff] to [end]
  */
-fun generateActivityHeatmap(projectId: UUID, cutoff: LocalDateTime, end: LocalDateTime = LocalDateTime.now()): List<ActivityCell> {
+fun generateActivityHeatmap(
+    projectId: UUID,
+    cutoff: LocalDateTime,
+    end: LocalDateTime = LocalDateTime.now(),
+    only: Op<Boolean>? = null
+): List<ActivityCell> {
     return transaction {
-        val events = Events.selectAll()
-            .where {
-                (Events.projectId eq projectId) and (Events.timestamp greaterEq cutoff) and
-                    (Events.timestamp lessEq end) and (Events.eventType eq "pageview")
+        // Count by day of week (0=Sunday ... 6=Saturday) and hour, reading only the timestamps
+        val counts = HashMap<Pair<Int, Int>, Long>()
+        Events.select(Events.timestamp)
+            .where { inPeriod(projectId, cutoff, end, only) and (Events.eventType eq "pageview") }
+            .fetchSize(FETCH_ROWS)
+            .forEach { event ->
+                val timestamp = event[Events.timestamp]
+                counts.merge(Pair(timestamp.dayOfWeek.value % 7, timestamp.hour), 1L, Long::plus)
             }
-            .toList()
 
-        // Group by day of week and hour
-        val grouped = events.groupBy { event ->
-            val timestamp = event[Events.timestamp]
-            val dayOfWeek = timestamp.dayOfWeek.value % 7  // 0=Sunday, 1=Monday, ..., 6=Saturday
-            val hour = timestamp.hour
-            Pair(dayOfWeek, hour)
-        }
-
-        // Create activity cells
-        grouped.map { entry ->
-            val (day, hour) = entry.key
-            ActivityCell(
-                dayOfWeek = day,
-                hourOfDay = hour,
-                count = entry.value.size.toLong()
-            )
-        }
+        counts.map { (cell, count) -> ActivityCell(dayOfWeek = cell.first, hourOfDay = cell.second, count = count) }
     }
 }
 
@@ -467,19 +505,17 @@ fun generateContributionCalendar(projectId: UUID): ContributionCalendar {
         val endDate = LocalDateTime.now()
         val startDate = endDate.minusDays(365)
 
-        val events = Events.selectAll()
+        // Views and the visitors seen per date, reading two columns a batch at a time
+        val perDay = HashMap<java.time.LocalDate, Pair<LongArray, HashSet<String>>>()
+        Events.select(Events.timestamp, Events.visitorHash)
             .where { (Events.projectId eq projectId) and (Events.timestamp greaterEq startDate) and (Events.eventType eq "pageview") }
-            .toList()
-
-        // Group by date
-        val dailyData = events.groupBy { it[Events.timestamp].toLocalDate() }
-            .map { (date, dayEvents) ->
-                Triple(
-                    date,
-                    dayEvents.size.toLong(),
-                    dayEvents.map { it[Events.visitorHash] }.distinct().size.toLong()
-                )
+            .fetchSize(FETCH_ROWS)
+            .forEach { event ->
+                val (views, visitors) = perDay.getOrPut(event[Events.timestamp].toLocalDate()) { LongArray(1) to HashSet() }
+                views[0]++
+                visitors.add(event[Events.visitorHash])
             }
+        val dailyData = perDay.map { (date, counts) -> Triple(date, counts.first[0], counts.second.size.toLong()) }
 
         val maxVisits = dailyData.maxOfOrNull { it.second } ?: 1L
 

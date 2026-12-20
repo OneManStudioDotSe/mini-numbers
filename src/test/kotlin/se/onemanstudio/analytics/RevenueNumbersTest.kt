@@ -264,4 +264,16 @@ class RevenueNumbersTest {
         assertEquals(50.0, bySource.getValue("google.com").conversionRate)
         assertEquals(100.0, bySource.getValue("utm:newsletter").conversionRate)
     }
+
+    @Test
+    fun `two buyers who came without a page view in the period do not make a source convert at 200 percent`() {
+        // Purchases whose sessions began before the period: no page view of theirs is in it
+        event("old-visit-1", "purchase", """{"revenue":10}""")
+        event("old-visit-2", "purchase", """{"revenue":10}""")
+
+        val direct = RevenueAnalysisUtils.calculateRevenueAttribution(project, weekStart, now).single()
+
+        assertEquals("Direct", direct.source)
+        assertEquals(100.0, direct.conversionRate)
+    }
 }

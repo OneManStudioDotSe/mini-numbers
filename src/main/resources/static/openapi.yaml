@@ -519,8 +519,15 @@ paths:
         - name: filter
           in: query
           schema: { type: string, enum: ['24h', '3d', '7d', '30d', '365d'], default: '7d' }
+        - name: dimension
+          in: query
+          description: With value, narrows every number of the report to one country, device, browser or operating system.
+          schema: { type: string, enum: [country, device, browser, os] }
+        - name: value
+          in: query
+          schema: { type: string }
       responses:
-        '200': { description: Comparison report with time series }
+        '200': { description: Comparison report with time series. A narrowed report adds filterOptions, the values of all traffic for each dimension. }
 
   /admin/projects/{id}/calendar:
     get:

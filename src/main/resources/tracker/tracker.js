@@ -122,16 +122,18 @@
         if (extra) { for (var k in extra) payload[k] = extra[k]; }
         // sendBeacon returns true even with no network (the browser then drops the request),
         // so queue explicitly while offline and only fall back on a refused beacon otherwise.
-        if (navigator.onLine === false) { queuePush(payload); return; }
+        // A heartbeat is not worth replaying later, and would fill the queue ahead of page views.
+        var keep = type !== 'heartbeat';
+        if (navigator.onLine === false) { if (keep) queuePush(payload); return; }
         var sent = navigator.sendBeacon(endpoint + '?key=' + key, JSON.stringify(payload));
-        if (!sent) queuePush(payload);
+        if (!sent && keep) queuePush(payload);
     }
 
     // Initial pageview
     send('pageview');
 
-    // Heartbeat (pauses when tab is hidden)
-    var hb = setInterval(function() { send('heartbeat'); }, heartbeatInterval);
+    // Heartbeat (pauses when tab is hidden, and does not start in a tab opened in the background)
+    var hb = document.hidden ? null : setInterval(function() { send('heartbeat'); }, heartbeatInterval);
 
     document.addEventListener('visibilitychange', function() {
         if (document.hidden) {

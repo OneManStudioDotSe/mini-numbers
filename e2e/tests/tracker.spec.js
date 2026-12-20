@@ -86,6 +86,33 @@ test.describe('tracker.js on a tracked site', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('mn_queue'))).toBeNull();
   });
 
+  test('heartbeats are not kept while offline, so they cannot fill the queue ahead of page views (audit #30)', async ({ page, context }) => {
+    await serveTrackedSite(page, project.apiKey);
+    await page.goto('http://tracked.test/');
+    await waitForEvents(api, project.id, e => e.some(x => x.eventType === 'pageview'));
+    await context.setOffline(true);
+    await page.waitForTimeout(5000); // two heartbeats at the test's 2-second interval
+    await page.evaluate(() => MiniNumbers.track('offline-click'));
+    const queued = await page.evaluate(() => JSON.parse(localStorage.getItem('mn_queue') || '[]').map(e => e.type));
+    expect(queued).toEqual(['custom']);
+    await context.setOffline(false);
+  });
+
+  test('a tab opened in the background sends no heartbeat until it is shown (audit #31)', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__hidden = true;
+      Object.defineProperty(document, 'hidden', { get: () => window.__hidden });
+    });
+    await serveTrackedSite(page, project.apiKey);
+    await page.goto('http://tracked.test/');
+    await waitForEvents(api, project.id, e => e.some(x => x.eventType === 'pageview'));
+    await page.waitForTimeout(5000);
+    expect((await rawEvents(api, project.id)).filter(x => x.eventType === 'heartbeat')).toHaveLength(0);
+    await page.evaluate(() => { window.__hidden = false; document.dispatchEvent(new Event('visibilitychange')); });
+    const events = await waitForEvents(api, project.id, e => e.some(x => x.eventType === 'heartbeat'), 40);
+    expect(events.some(x => x.eventType === 'heartbeat')).toBe(true);
+  });
+
   test('detects outbound links and file downloads', async ({ page }) => {
     await serveTrackedSite(page, project.apiKey,
       '<a id="out" href="https://other.example.com/x?token=secret#part">out</a> <a id="dl" href="/files/report.pdf?sig=abc">pdf</a>');

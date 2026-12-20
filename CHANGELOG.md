@@ -29,8 +29,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The globe on phones and tablets.** One finger now scrolls the page past the globe, as everywhere else on the
   page, and a short hint says to use two fingers; two fingers turn the globe and pinch to zoom. A tap on a place
   still zooms in on it.
-- **The Filter by note says what it does.** It narrows one chart; the note now names that chart and says every
-  other number shows all traffic.
+- **Filter by narrows the whole report.** Choosing a country, device, browser (an app's version) or operating
+  system now narrows every number and chart of the report: views, visitors, sessions, bounce rate, pages, sources
+  and the activity grid. Conversions, revenue, the calendar and Real-Time still show all traffic, and the note says
+  so. A referrer still narrows only its own chart, because a referrer is stored on a visit's first page view only.
+- **A visitor is someone with a page view.** Unique visitors counted anyone who sent any event; it now counts
+  visitors with at least one page view in the period, like the views beside it. The number can read slightly lower.
+- **Session length is measured, not estimated.** Average session duration was the number of heartbeats times 30
+  seconds, which was wrong for a site with another `data-heartbeat-interval`. It is now the time from a session's
+  first event to its last. Expect a different number than before.
+- **Widgets say which period they count.** "views this month" was the last 30 days; it now reads "views in the
+  last 30 days", and the same for 24 hours, 3, 7 and 365 days.
+- **Email reports: "Configured", not "Connected".** The label only ever meant the mail settings are present.
 
 ### Removed
 
@@ -44,6 +54,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Reports on large sites use far less memory.** A report loaded every event of its period into memory, several
+  times over. It now reads only the columns it needs, a batch at a time, and keeps a small summary per session.
+- **The globe counts page views.** It counted every event with a location, heartbeats included.
+- **Sparklines count empty days.** The small charts on Total page views and Unique visitors skipped hours, days and
+  weeks without visits, as Views over time once did.
+- **From nothing to something reads "New"**, where it read "▲ 100.0%" whatever the growth.
+- **Revenue sources cannot convert at more than 100%.** A purchase in a visit that began before the period divided
+  by a session count that left that visit out. The list also no longer fails on a very large number of buying visits.
+- **One typo after a lockout does not lock again.** When a 15-minute lockout ended, the failed-attempt count was
+  kept, so the next wrong password locked the account at once.
+- **A reactivated user's old session stays ended.** Switching an account off and on again let a session from
+  before work once more.
+- **Paged lists answer.** `?page=&limit=` on the projects, goals, funnels and segments lists failed with a server
+  error on every request; they now answer `{data, total, page, limit, totalPages}`, and a `limit` of 0 or a negative
+  `page` is corrected instead of failing.
+- **Editing a goal is checked like creating one.** An edit could set a blank name or an unknown type.
+- **The tracker keeps page views while offline.** Heartbeats filled the 20-event offline queue, so later page
+  views were dropped. Heartbeats are no longer queued.
+- **A tab opened in the background sends no heartbeats** until it is shown.
+- **The Real-Time demo toggle stays on.** The simulated feed was replaced by the real one within 5 seconds.
+- **A failed load of goals or funnels says so**, where it read "no goals yet".
+- **Setup works better with a screen reader.** Every field has a name, field errors are announced, and the error
+  dialog takes the focus, closes with Escape and gives the focus back.
 - **A segment's views count page views.** A segment's Views and its top pages counted every event, including the
   heartbeat each open page sends every 30 seconds, scrolls, clicks and custom events, so they read too high. They
   now count page views (screen views for apps); the number of matching events is unchanged.

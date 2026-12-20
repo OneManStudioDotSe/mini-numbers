@@ -321,9 +321,23 @@ const SetupWizard = {
         setTimeout(tick, 1000);
     },
 
+    // The error dialog takes the focus, and gives it back to where it was when closed (button, Enter or Escape)
     showError(msg) {
+        const modal = document.getElementById('error-modal');
+        const close = document.getElementById('error-close');
+        const before = document.activeElement;
         document.getElementById('error-message').textContent = msg;
-        document.getElementById('error-modal').style.display = 'flex';
+        modal.style.display = 'flex';
+        close.focus();
+        const done = (e) => {
+            if (e.type === 'keydown' && e.key !== 'Escape') return;
+            modal.style.display = 'none';
+            close.removeEventListener('click', done);
+            modal.removeEventListener('keydown', done);
+            if (before && before.focus) before.focus();
+        };
+        close.addEventListener('click', done);
+        modal.addEventListener('keydown', done);
     },
 
     /** 20 characters from an alphabet without look-alikes (no 0/O, 1/l/I), drawn without modulo bias. */

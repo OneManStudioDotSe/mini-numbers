@@ -67,6 +67,7 @@ fun verifyCredentials(
         logger.warn("Login attempt for locked-out username: $username (${remainingSeconds}s remaining)")
         return false
     }
+    clearLapsedLockout(attempt, now)
 
     // Try database-backed authentication first (RBAC-aware)
     val dbUser = try {
@@ -208,6 +209,17 @@ fun cutOffSessions(username: String) {
     transaction {
         Users.update({ Users.username eq username }) { it[sessionsValidFrom] = System.currentTimeMillis() }
         RefreshTokens.deleteWhere { RefreshTokens.username eq username }
+    }
+}
+
+/**
+ * A lockout that has ended starts the count again, so one typo afterwards is the first failure and not the sixth.
+ */
+internal fun clearLapsedLockout(attempt: LoginAttempt, now: Long) {
+    val lockoutUntil = attempt.lockoutUntil.get()
+    if (lockoutUntil in 1..now) {
+        attempt.failedAttempts.set(0)
+        attempt.lockoutUntil.set(0)
     }
 }
 

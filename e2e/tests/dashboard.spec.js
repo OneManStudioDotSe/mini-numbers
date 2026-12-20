@@ -1167,8 +1167,10 @@ test.describe('dashboard', () => {
     await expect.poll(shown).toEqual([top]);
     const thirty = reportOf(site.id, '30d');
     await page.selectOption('#time-filter', '30d');
-    const month = (await (await thirty).json()).current;
-    await expect.poll(values).toEqual(listed(month));
+    // The report is narrowed to that browser on the server, and brings the values of all traffic to choose from
+    const month = await (await thirty).json();
+    expect(month.current.browsers.map(b => b.label)).toEqual([top]);
+    await expect.poll(values).toEqual(listed(month.filterOptions));
     expect(await page.inputValue('#filter-value')).toBe(top);
     await expect.poll(shown).toEqual([top]);
     await expect(page.locator('.filter-warning')).toBeVisible();
@@ -1176,7 +1178,7 @@ test.describe('dashboard', () => {
     // Another project without that value: its own values are listed, and nothing is filtered
     const appReport = reportOf(app.id, '30d');
     await page.locator('.project-menu__item', { hasText: app.name }).click();
-    const versions = (await (await appReport).json()).current;
+    const versions = (await (await appReport).json()).filterOptions;
     await expect.poll(values).toEqual(listed(versions));
     expect(await page.inputValue('#filter-dimension')).toBe('browser');
     expect(await page.inputValue('#filter-value')).toBe('');

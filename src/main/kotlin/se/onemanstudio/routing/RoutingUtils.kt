@@ -25,9 +25,13 @@ fun safeParseUUID(value: String?): UUID? {
  */
 fun computeGlobeData(projectId: UUID, cutoff: LocalDateTime): GlobeData {
     return transaction {
-        val events = Events.selectAll().where {
+        // Page views only, like the report: a heartbeat every 30 seconds is not a visit
+        val events = Events.select(
+            Events.latitude, Events.longitude, Events.city, Events.country, Events.timestamp, Events.visitorHash
+        ).where {
             (Events.projectId eq projectId) and
                     (Events.timestamp greaterEq cutoff) and
+                    (Events.eventType eq "pageview") and
                     (Events.latitude.isNotNull()) and
                     (Events.longitude.isNotNull())
         }.toList()

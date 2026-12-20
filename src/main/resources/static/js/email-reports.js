@@ -121,7 +121,7 @@ const EmailReportsManager = {
     const smtpIndicator = document.getElementById('smtp-status-indicator');
     if (smtpIndicator && smtpStatus) {
       if (smtpStatus.configured) {
-        smtpIndicator.innerHTML = `<span class="text-success"><i class="ri-check-line"></i> Connected (${smtpStatus.host})</span>`;
+        smtpIndicator.innerHTML = `<span class="text-success"><i class="ri-check-line"></i> Configured (${smtpStatus.host})</span>`;
       } else {
         smtpIndicator.innerHTML = `<span class="text-warning"><i class="ri-alert-line"></i> Not configured</span>`;
       }

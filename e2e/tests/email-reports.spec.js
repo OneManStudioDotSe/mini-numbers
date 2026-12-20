@@ -29,7 +29,7 @@ test.describe('email reports', () => {
     await page.click('#manage-email-reports-btn');
     const modal = page.locator('#email-reports-modal');
     await expect(modal).toHaveClass(/show/);
-    await expect(modal.locator('#smtp-status-indicator')).toContainText('Connected (127.0.0.1)');
+    await expect(modal.locator('#smtp-status-indicator')).toContainText('Configured (127.0.0.1)');
     await expect(modal.locator('#email-reports-table-body')).toContainText('No email reports yet');
 
     // Create: a weekly report to one address, with its own subject

@@ -210,6 +210,7 @@ class AuthHardeningTest {
         assertEquals(0L, refreshTokensFor(username), "refresh tokens revoked")
 
         assertEquals(HttpStatusCode.OK, admin.setActive(userId, true))
+        assertEquals(HttpStatusCode.Unauthorized, viewer.get("/admin/projects").status, "the old session stays ended")
         assertEquals(HttpStatusCode.OK, viewer.login(username, "viewerpass123").status, "login works again")
     }
 

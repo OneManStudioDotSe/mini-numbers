@@ -10,5 +10,7 @@ import kotlinx.serialization.Serializable
 data class ComparisonReport(
     val current: ProjectReport,
     val previous: ProjectReport,
-    val timeSeries: List<TimeSeriesPoint>
+    val timeSeries: List<TimeSeriesPoint>,
+    /** Only on a report narrowed with Filter by: the values to choose from, counted over all traffic (see filterOptions). */
+    val filterOptions: Map<String, List<se.onemanstudio.api.models.StatEntry>>? = null
 )

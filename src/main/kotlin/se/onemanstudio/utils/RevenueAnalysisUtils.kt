@@ -23,6 +23,13 @@ import kotlin.math.abs
 import kotlin.collections.iterator
 
 /**
+ * Buying sessions as a share of a source's sessions. A buying session without a page view in the period is
+ * missing from [sessions], so it is counted in: the share never passes 100%.
+ */
+internal fun conversionRate(buyingSessions: Int, sessions: Int): Double =
+    if (buyingSessions == 0) 0.0 else buyingSessions * 100.0 / maxOf(sessions, buyingSessions)
+
+/**
  * Revenue analytics engine.
  *
  * Revenue is extracted from custom event properties JSON. On the client the
@@ -200,21 +207,11 @@ object RevenueAnalysisUtils {
 
             if (revenueEvents.isEmpty()) return@transaction emptyList()
 
-            val revenueSessions = revenueEvents.map { it.first }.toSet()
-
-            // Get referrer for each revenue-generating session (from the first pageview)
-            val sessionSources = Events.selectAll().where {
-                (Events.projectId eq projectId) and
-                (Events.timestamp greaterEq start) and
-                (Events.timestamp lessEq end) and
-                (Events.eventType eq "pageview") and
-                (Events.sessionId inList revenueSessions)
-            }.toList()
-                .groupBy { it[Events.sessionId] }
-                .mapValues { (_, rows) -> resolveSessionSource(rows) }
-
-            // Total sessions in period for conversion rate
-            val totalSessionsBySource = Events.selectAll().where {
+            // Each session's source, from its first page view in the period. One query for every session: it gives
+            // the source of the buying sessions and the session totals the conversion rate divides by
+            val sessionSources = Events.select(
+                Events.sessionId, Events.timestamp, Events.referrer, Events.utmSource, Events.utmCampaign
+            ).where {
                 (Events.projectId eq projectId) and
                 (Events.timestamp greaterEq start) and
                 (Events.timestamp lessEq end) and
@@ -222,7 +219,7 @@ object RevenueAnalysisUtils {
             }.toList()
                 .groupBy { it[Events.sessionId] }
                 .mapValues { (_, rows) -> resolveSessionSource(rows) }
-                .values.groupBy { it }.mapValues { it.value.size }
+            val totalSessionsBySource = sessionSources.values.groupingBy { it }.eachCount()
 
             // Map revenue events to a source and currency; a session with several purchases counts once as a converting session
             val eventsBySource = revenueEvents.groupBy { (sessionId, amount) ->
@@ -233,7 +230,6 @@ object RevenueAnalysisUtils {
                 val (source, currency) = key
                 val amounts = events.map { it.second }
                 val buyingSessions = events.filter { it.second.value >= 0 }.map { it.first }.toSet().size
-                val totalSessions = totalSessionsBySource[source] ?: 1
                 RevenueAttribution(
                     source = source,
                     currency = currency,
@@ -241,7 +237,7 @@ object RevenueAnalysisUtils {
                     refunds = cents(amounts.refunded()),
                     transactions = amounts.sales().size.toLong(),
                     avgValue = cents(amounts.salesAverage()),
-                    conversionRate = cents(buyingSessions.toDouble() / totalSessions * 100.0)
+                    conversionRate = cents(conversionRate(buyingSessions, totalSessionsBySource[source] ?: 0))
                 )
             }.sortedByDescending { it.revenue }
                 .take(20)
