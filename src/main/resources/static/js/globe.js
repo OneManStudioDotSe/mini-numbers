@@ -1,165 +1,492 @@
 /**
- * 3D Globe Visualization
- * Interactive 3D earth using Globe.gl for visitor location display
+ * Globe of visitor locations: a d3-geo vector globe on a canvas that unfolds into a flat map.
+ * Drawn at the screen's real resolution, so it stays sharp at any zoom; markers and labels are sized in screen pixels,
+ * so zooming spreads places apart without blowing them up.
  */
 
 const GlobeManager = {
   instance: null,
   loaded: false,
-  loading: false,
+  loading: null,
   pollInterval: null,
   currentRange: 'realtime',
   container: null,
   idleTimer: null,
   resizeObserver: null,
+  /** What the last frame drew ({ mode, alpha, zoom, rotate, markers, labels }); the e2e tests read it */
+  lastFrame: null,
 
-  /**
-   * Lazy-load Globe.gl library from CDN
-   * @returns {Promise} Resolves when library is loaded
-   */
-  async loadLibrary() {
-    if (this.loaded) return;
-    if (this.loading) {
-      return new Promise((resolve) => {
-        const check = setInterval(() => {
-          if (this.loaded) { clearInterval(check); resolve(); }
-        }, 100);
-      });
-    }
+  // Pinned with SRI: an unpinned CDN script could change under us (update version and hash together).
+  // d3-geo's browser build takes d3-array from the same global, so the order matters.
+  SCRIPTS: [
+    { src: 'https://cdn.jsdelivr.net/npm/d3-array@3.2.5/dist/d3-array.min.js', integrity: 'sha384-BQcSBHiQX+gXE8wzG8NneokXdVCXRZO4OoJJ9613PsDlz2l/6IEE+M+CJchnXowh' },
+    { src: 'https://cdn.jsdelivr.net/npm/d3-geo@3.1.2/dist/d3-geo.min.js', integrity: 'sha384-dmE+Pdk7NZQ/5NXfVkXAaMoLjFU2VFp0AxoKiYKNVG0xoH9ziBwCHKBTDuDo5kqc' },
+    { src: 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js', integrity: 'sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67' },
+  ],
+  // world-atlas 2.0.2 (ISC, see data/world/LICENSE): the coarse map for the whole globe, the fine one once zoomed in
+  MAPS: { coarse: '/admin-panel/data/world/countries-110m.json', fine: '/admin-panel/data/world/countries-50m.json' },
+  FINE_ZOOM: 2,
+  // The fine map takes about 25 ms to draw, too slow for every frame: it is drawn once the globe has been still this long
+  SETTLE_MS: 200,
+  MAX_ZOOM: 8,
+  LABEL_SIZE: 12,
+  UNFOLD_MS: 1200,
+  SPIN_DEG_PER_MS: 0.004,
+  // Natural Earth's x scale at the equator; sets how far the clip may open while the globe unfolds (see clipAngle)
+  NATURAL_EARTH_K: 0.8707,
 
-    this.loading = true;
+  maps: {},
+  data: [],
+  view: { rotate: [-10, -25], zoom: 1, alpha: 0, panY: 0 },
+  spinning: true,
+  animation: null,
+  raf: null,
+  lastTime: null,
+  lastMove: 0,
+  settleTimer: null,
+  colors: null,
+  // The map is drawn on this hidden canvas and only again when the view changes; each frame copies it and adds the markers
+  base: null,
+  baseKey: null,
+
+  loadScript({ src, integrity }) {
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      // Pinned with SRI: an unpinned CDN script could change under us (update both together)
-      script.src = 'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js';
-      script.integrity = 'sha384-1uolMBZ25k3zJcNwCLEv49+L+m2dZudqAzsoSAJfQTzDCSBxJzrMuZ2dkp/5JKiT';
+      script.src = src;
+      script.integrity = integrity;
       script.crossOrigin = 'anonymous';
-      script.onload = () => {
-        this.loaded = true;
-        this.loading = false;
-        resolve();
-      };
-      script.onerror = () => {
-        this.loading = false;
-        reject(new Error('Failed to load Globe.gl library'));
-      };
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(`Failed to load ${src}`));
       document.head.appendChild(script);
     });
   },
 
+  async loadMap(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Failed to load ${url}`);
+    const topo = await response.json();
+    return {
+      land: topojson.feature(topo, topo.objects.land),
+      borders: topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b),
+    };
+  },
+
   /**
-   * Initialize the 3D globe in a container
+   * Load d3-geo, topojson-client and the coarse map once
+   * @returns {Promise} Resolves when the globe can draw
+   */
+  loadLibrary() {
+    if (this.loaded) return Promise.resolve();
+    if (!this.loading) {
+      this.loading = (async () => {
+        for (const script of this.SCRIPTS) await this.loadScript(script);
+        this.maps.coarse = await this.loadMap(this.MAPS.coarse);
+        this.loaded = true;
+      })().catch((error) => {
+        this.loading = null;
+        throw error;
+      });
+    }
+    return this.loading;
+  },
+
+  get reducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  },
+
+  /**
+   * Initialize the globe in a container
    * @param {string} containerId - DOM element ID for the globe canvas
    * @param {Array} data - Initial visitor data array
    */
   async init(containerId, data) {
+    this.container = document.getElementById(containerId);
+    if (!this.container) return;
     try {
       await this.loadLibrary();
     } catch (e) {
-      const container = document.getElementById(containerId);
-      if (container) {
-        container.innerHTML = `
-          <div class="empty-state">
-            <div class="empty-state__icon"><i class="ri-earth-line"></i></div>
-            <div class="empty-state__message">Failed to load 3D globe</div>
-            <div class="empty-state__suggestion">Check your internet connection or use Chart view</div>
-          </div>`;
-      }
-      return;
-    }
-
-    this.container = document.getElementById(containerId);
-    if (!this.container) return;
-
-    // Check WebGL support
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-    if (!gl) {
       this.container.innerHTML = `
         <div class="empty-state">
           <div class="empty-state__icon"><i class="ri-earth-line"></i></div>
-          <div class="empty-state__message">3D globe requires WebGL</div>
-          <div class="empty-state__suggestion">Your browser doesn't support WebGL. Use Chart view instead.</div>
+          <div class="empty-state__message">Failed to load the globe</div>
+          <div class="empty-state__suggestion">Check your internet connection or use Chart view</div>
         </div>`;
       return;
     }
 
-    // Clear container
     this.container.innerHTML = '';
+    this.canvas = document.createElement('canvas');
+    this.canvas.setAttribute('role', 'img');
+    this.container.appendChild(this.canvas);
+    this.ctx = this.canvas.getContext('2d');
+    this.base = document.createElement('canvas');
+    this.baseCtx = this.base.getContext('2d');
 
-    const isDark = ThemeManager.isDark();
-    const width = this.container.offsetWidth;
-    const height = this.container.offsetHeight || 400;
-
-    this.instance = Globe()(this.container)
-      .width(width)
-      .height(height)
-      .globeImageUrl(isDark
-        ? 'https://cdn.jsdelivr.net/npm/three-globe@2.45.6/example/img/earth-night.jpg'
-        : 'https://cdn.jsdelivr.net/npm/three-globe@2.45.6/example/img/earth-blue-marble.jpg')
-      .backgroundColor(Utils.token('--globe-bg'))
-      .showAtmosphere(true)
-      .atmosphereColor(Utils.token('--globe-atmosphere'))
-      .atmosphereAltitude(0.2)
-      // Rings layer — pulsing ripple animations at visitor locations
-      .ringsData(data || [])
-      .ringLat(d => d.lat)
-      .ringLng(d => d.lng)
-      .ringColor(() => (t) => `rgba(${Utils.token('--globe-ring-rgb')}, ${1 - t})`)
-      .ringMaxRadius(d => 2 + Math.min(d.count, 10) * 0.3)
-      .ringPropagationSpeed(2)
-      .ringRepeatPeriod(1500)
-      // Points layer — persistent 3D markers rising from surface
-      .pointsData(data || [])
-      .pointLat(d => d.lat)
-      .pointLng(d => d.lng)
-      .pointAltitude(d => Math.min(d.count * 0.008, 0.25))
-      .pointRadius(d => 0.25 + Math.min(d.count * 0.04, 0.6))
-      .pointColor(() => Utils.token('--globe-point'))
-      // Labels layer — city/country name floating above each bar
-      .labelsData(data || [])
-      .labelLat(d => d.lat)
-      .labelLng(d => d.lng)
-      .labelText(d => `${d.city || d.country || 'Unknown'} (${d.count})`)
-      .labelSize(d => 0.4 + Math.min(d.count * 0.05, 0.4))
-      .labelColor(() => Utils.token('--globe-label'))
-      .labelDotRadius(0)
-      .labelAltitude(d => Math.min(d.count * 0.008, 0.25) + 0.02)
-      .labelResolution(2);
-
-    // Auto-rotate
-    const controls = this.instance.controls();
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.5;
-    controls.enableDamping = true;
-
-    // Pause rotation on interaction, resume after 3 seconds idle
-    const pauseRotation = () => {
-      controls.autoRotate = false;
-      clearTimeout(this.idleTimer);
-    };
-    const resumeRotation = () => {
-      this.idleTimer = setTimeout(() => {
-        controls.autoRotate = true;
-      }, 3000);
-    };
-
-    this.container.addEventListener('mousedown', pauseRotation);
-    this.container.addEventListener('mouseup', resumeRotation);
-    this.container.addEventListener('touchstart', pauseRotation);
-    this.container.addEventListener('touchend', resumeRotation);
-
-    // Responsive sizing
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.instance && this.container.offsetWidth > 0) {
-        this.instance.width(this.container.offsetWidth);
-        this.instance.height(this.container.offsetHeight || 400);
-      }
+    // One raw projection that blends the globe (alpha 0) into Natural Earth (alpha 1)
+    this.mutate = d3.geoProjectionMutator((t) => (x, y) => {
+      const a = d3.geoOrthographicRaw(x, y);
+      const b = d3.geoNaturalEarth1Raw(x, y);
+      return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
     });
-    this.resizeObserver.observe(this.container);
+    this.projection = this.mutate(0).precision(0.3);
+    this.graticule = d3.geoGraticule10();
+    this.view = { rotate: [-10, -25], zoom: 1, alpha: 0, panY: 0 };
+    this.spinning = !this.reducedMotion;
+    this.readColors();
+    this.bindInteraction();
+    this.bindUnfold();
 
-    return this.instance;
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(this.container);
+    this.resize();
+
+    this.instance = { canvas: this.canvas };
+    this.update(data || []);
   },
+
+  readColors() {
+    this.colors = {
+      ocean: Utils.token('--globe-ocean'),
+      land: Utils.token('--globe-land'),
+      border: Utils.token('--globe-border'),
+      graticule: Utils.token('--globe-graticule'),
+      accentRgb: Utils.token('--globe-ring-rgb'),
+      point: Utils.token('--globe-point'),
+      label: Utils.token('--globe-label'),
+      halo: Utils.token('--globe-label-halo'),
+      font: Utils.token('--font-family-base'),
+    };
+    this.baseKey = null;
+  },
+
+  resize() {
+    if (!this.canvas) return;
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight || 500;
+    if (!w) return;
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = this.base.width = Math.round(w * dpr);
+    this.canvas.height = this.base.height = Math.round(h * dpr);
+    this.baseKey = null;
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
+    const fit = (projection) => projection.fitExtent([[12, 12], [w - 12, h - 12]], { type: 'Sphere' }).scale();
+    this.size = { w, h, dpr, globeScale: fit(d3.geoOrthographic()), flatScale: fit(d3.geoNaturalEarth1()) };
+    this.requestDraw();
+  },
+
+  /**
+   * The clip around the centre of view: 90° shows one hemisphere; as the globe unfolds it opens only as far as the
+   * blended projection still runs left to right, so the far side never folds over the near one; null cuts at the
+   * antimeridian once the whole world fits
+   */
+  clipAngle(alpha) {
+    if (alpha <= 0) return 90;
+    const k = (alpha * this.NATURAL_EARTH_K) / (1 - alpha);
+    return k >= 1 ? null : (Math.acos(-k) * 180) / Math.PI;
+  },
+
+  // ---- Interaction ----
+
+  /**
+   * Stop spinning while someone handles the globe; spin again 3 s after the last touch, unless zoomed in on a place
+   * (it would turn away from it, and the fine map is too slow to draw every frame)
+   */
+  hold() {
+    this.spinning = false;
+    this.lastMove = performance.now();
+    clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => this.requestDraw(), this.SETTLE_MS + 20); // the fine map, once still
+    clearTimeout(this.idleTimer);
+    this.idleTimer = setTimeout(() => {
+      if (this.view.alpha === 0 && this.view.zoom <= this.FINE_ZOOM && !this.reducedMotion) {
+        this.spinning = true;
+        this.requestDraw();
+      }
+    }, 3000);
+  },
+
+  setZoom(zoom) {
+    this.view.zoom = Math.max(1, Math.min(this.MAX_ZOOM, zoom));
+    if (this.view.zoom > this.FINE_ZOOM && !this.maps.fine && !this.loadingFine) {
+      this.loadingFine = this.loadMap(this.MAPS.fine)
+        .then((map) => { this.maps.fine = map; this.requestDraw(); })
+        .catch(() => { this.loadingFine = null; });
+    }
+    this.clampPan();
+    this.requestDraw();
+  },
+
+  /** On the flat map you can move up and down once it is taller than the card */
+  clampPan() {
+    if (this.view.alpha < 1) return;
+    const mapHeight = 3.104 * this.size.flatScale * this.view.zoom; // Natural Earth is about 3.104 units tall
+    const max = Math.max(0, (mapHeight - this.size.h) / 2);
+    this.view.panY = Math.max(-max, Math.min(max, this.view.panY));
+  },
+
+  bindInteraction() {
+    const pointers = new Map();
+    let pinch = null;
+
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (this.animation) return;
+      this.canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.hold();
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      const last = pointers.get(e.pointerId);
+      if (!last) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch) this.setZoom(this.view.zoom * (distance / pinch));
+        pinch = distance;
+        return;
+      }
+      const dx = e.clientX - last.x;
+      const dy = e.clientY - last.y;
+      const degPerPx = 0.25 / this.view.zoom;
+      this.view.rotate[0] += dx * degPerPx;
+      if (this.view.alpha === 0) {
+        this.view.rotate[1] = Math.max(-80, Math.min(80, this.view.rotate[1] - dy * degPerPx));
+      } else {
+        this.view.panY += dy;
+        this.clampPan();
+      }
+      this.hold();
+      this.requestDraw();
+    });
+    const release = (e) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = null;
+    };
+    this.canvas.addEventListener('pointerup', release);
+    this.canvas.addEventListener('pointercancel', release);
+    this.canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (this.animation) return;
+      this.hold();
+      this.setZoom(this.view.zoom * Math.exp(-e.deltaY * 0.002));
+    }, { passive: false });
+  },
+
+  /** Face a place and hold still for a moment */
+  lookAt(lng, lat) {
+    this.view.rotate = [-lng, this.view.alpha === 0 ? -lat : 0];
+    this.hold();
+    this.requestDraw();
+  },
+
+  // ---- Unfold ----
+
+  bindUnfold() {
+    const button = document.getElementById('globe-unfold-btn');
+    if (button) button.onclick = () => this.toggleUnfold();
+    this.setUnfoldControls(false);
+  },
+
+  setUnfoldControls(flat) {
+    const button = document.getElementById('globe-unfold-btn');
+    const pill = document.getElementById('globe-flat-pill');
+    if (button) {
+      button.innerHTML = flat
+        ? '<i class="ri-earth-line" aria-hidden="true"></i><span>Fold back</span>'
+        : '<i class="ri-map-2-line" aria-hidden="true"></i><span>Unfold</span>';
+      button.title = flat ? 'Fold the map back into a globe' : "Unfold the world. Flat-earthers, you're welcome.";
+    }
+    if (pill) pill.hidden = !flat;
+  },
+
+  toggleUnfold() {
+    if (!this.instance || this.animation) return;
+    const unfold = this.view.alpha === 0;
+    this.spinning = false;
+    clearTimeout(this.idleTimer);
+    this.setUnfoldControls(unfold);
+
+    // The globe turns to face the equator (and Greenwich when unfolding) while it opens; the zoom goes back to fit
+    const from = { ...this.view, rotate: [...this.view.rotate] };
+    const turn = unfold ? (((-from.rotate[0] + 540) % 360) - 180) : 0; // shortest way to 0°
+    const to = { alpha: unfold ? 1 : 0, zoom: 1, panY: 0, rotate: [from.rotate[0] + turn, 0] };
+
+    if (this.reducedMotion) {
+      this.view = { ...to };
+      this.draw();
+      return;
+    }
+    this.animation = { from, to, start: null };
+    this.requestDraw();
+  },
+
+  stepAnimation(now) {
+    const { from, to } = this.animation;
+    if (this.animation.start === null) this.animation.start = now;
+    const t = Math.min(1, (now - this.animation.start) / this.UNFOLD_MS);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
+    const mix = (a, b) => a + (b - a) * e;
+    this.view = {
+      alpha: t === 1 ? to.alpha : mix(from.alpha, to.alpha),
+      zoom: mix(from.zoom, to.zoom),
+      panY: mix(from.panY, to.panY),
+      rotate: [mix(from.rotate[0], to.rotate[0]), mix(from.rotate[1], to.rotate[1])],
+    };
+    if (t === 1) {
+      this.animation = null;
+      if (this.view.alpha === 0 && !this.reducedMotion) this.hold(); // spin again after a moment
+    }
+  },
+
+  // ---- Drawing ----
+
+  requestDraw() {
+    if (!this.raf && this.canvas) this.raf = requestAnimationFrame((now) => this.frame(now));
+  },
+
+  frame(now) {
+    this.raf = null;
+    const dt = this.lastTime === null ? 0 : Math.min(now - this.lastTime, 100);
+    this.lastTime = now;
+    if (!this.size || this.container.offsetParent === null) { this.lastTime = null; return; } // hidden: wait
+    if (this.animation) this.stepAnimation(now);
+    else if (this.spinning && this.view.alpha === 0) this.view.rotate[0] += dt * this.SPIN_DEG_PER_MS;
+    this.draw(now);
+    const ringing = this.currentRange === 'realtime' && this.data.length > 0 && !this.reducedMotion;
+    if (this.animation || (this.spinning && this.view.alpha === 0) || ringing) this.requestDraw();
+    else this.lastTime = null;
+  },
+
+  /** Ocean, graticule, land and borders, with the rim glow, on the hidden canvas */
+  drawMap(projection, map) {
+    const ctx = this.baseCtx;
+    const { w, h, dpr } = this.size;
+    const { alpha, panY } = this.view;
+    const c = this.colors;
+    const path = d3.geoPath(projection, ctx);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // A soft rim of the accent around the globe; it is round, so it fades out while the globe is still nearly round
+    const fade = Math.max(0, 1 - alpha * 4);
+    if (fade > 0) {
+      const r = projection.scale();
+      const glow = ctx.createRadialGradient(w / 2, h / 2 + panY, r * 0.98, w / 2, h / 2 + panY, r * 1.12);
+      glow.addColorStop(0, `rgba(${c.accentRgb}, ${0.16 * fade})`);
+      glow.addColorStop(1, `rgba(${c.accentRgb}, 0)`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = c.ocean; ctx.fill();
+    ctx.beginPath(); path(this.graticule); ctx.strokeStyle = c.graticule; ctx.lineWidth = 0.5; ctx.stroke();
+    ctx.beginPath(); path(map.land); ctx.fillStyle = c.land; ctx.fill();
+    ctx.beginPath(); path(map.borders); ctx.strokeStyle = c.border; ctx.lineWidth = 0.6; ctx.stroke();
+  },
+
+  draw(now = performance.now()) {
+    if (!this.size) return;
+    const { ctx } = this;
+    const { w, h, dpr, globeScale, flatScale } = this.size;
+    const { alpha, zoom, rotate, panY } = this.view;
+    const c = this.colors;
+
+    this.mutate(alpha);
+    // The circle limits how far round the globe you see. While it unfolds the view reaches past the far side, so the
+    // meridian behind is cut as well (the flat map splits there); without that the outline jumps across the card
+    const clip = this.clipAngle(alpha);
+    const circle = clip === null ? null : d3.geoClipCircle((clip * Math.PI) / 180);
+    const preclip = !circle ? d3.geoClipAntimeridian : alpha === 0 ? circle : (stream) => circle(d3.geoClipAntimeridian(stream));
+    const projection = this.projection
+      .scale(((1 - alpha) * globeScale + alpha * flatScale) * zoom)
+      .translate([w / 2, h / 2 + panY])
+      .rotate([rotate[0], rotate[1]])
+      .preclip(preclip)
+      .clipExtent([[-2, -2], [w + 2, h + 2]]); // zoomed in, most of the world is off the card: don't paint it
+
+    // The coarse map while anything moves, the fine one once zoomed in and still
+    const moving = this.animation || (this.spinning && alpha === 0) || now - this.lastMove < this.SETTLE_MS;
+    const fine = zoom > this.FINE_ZOOM && !!this.maps.fine && !moving;
+    const key = [alpha, zoom, rotate[0], rotate[1], panY, fine].join();
+    if (key !== this.baseKey) {
+      this.drawMap(projection, fine ? this.maps.fine : this.maps.coarse);
+      this.baseKey = key;
+    }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.drawImage(this.base, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Visitors: sized in screen pixels, busiest first; those on the far side of the globe are skipped
+    const centre = [-rotate[0], -rotate[1]];
+    const limit = clip === null ? Infinity : (clip * Math.PI) / 180;
+    const markers = [];
+    for (const d of this.data) {
+      if (d3.geoDistance([d.lng, d.lat], centre) > limit) continue;
+      const [x, y] = projection([d.lng, d.lat]);
+      markers.push({ d, x, y, r: Math.min(3 + Math.sqrt(d.count), 12) });
+    }
+
+    const ringing = this.currentRange === 'realtime' && !this.reducedMotion;
+    markers.forEach((m, i) => {
+      if (ringing) {
+        const phase = ((now / 1500) + i * 0.17) % 1;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r + phase * 14, 0, 2 * Math.PI);
+        ctx.strokeStyle = `rgba(${c.accentRgb}, ${0.6 * (1 - phase)})`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, 2 * Math.PI);
+      ctx.fillStyle = c.point;
+      ctx.globalAlpha = 0.85;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    // Labels at a fixed size, busiest first; each tries the right, left, top and bottom of its marker and is left out
+    // when every side would cover a marker or a label already placed (zooming in makes room)
+    ctx.font = `600 ${this.LABEL_SIZE}px ${c.font}`;
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    const placed = markers.map((m) => ({ x: m.x - m.r, y: m.y - m.r, w: 2 * m.r, h: 2 * m.r }));
+    const labels = [];
+    for (const m of markers) {
+      const text = `${m.d.city || m.d.country || 'Unknown'} (${m.d.count})`;
+      const tw = ctx.measureText(text).width;
+      const th = this.LABEL_SIZE + 4;
+      const gap = m.r + 4;
+      const spots = [
+        [m.x + gap, m.y - th / 2], [m.x - gap - tw, m.y - th / 2],
+        [m.x - tw / 2, m.y - gap - th], [m.x - tw / 2, m.y + gap],
+      ];
+      const spot = spots.find(([x, y]) => !placed.some((p) => x < p.x + p.w && x + tw > p.x && y < p.y + p.h && y + th > p.y));
+      if (!spot) continue;
+      const [x, y] = spot;
+      placed.push({ x: x - 6, y, w: tw + 12, h: th }); // a gap, so two labels on one line don't read as one
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = c.halo;
+      ctx.strokeText(text, x, y + th / 2);
+      ctx.fillStyle = c.label;
+      ctx.fillText(text, x, y + th / 2);
+      labels.push({ text, x: Math.round(x), y: Math.round(y), size: this.LABEL_SIZE });
+    }
+
+    this.lastFrame = {
+      mode: alpha === 1 ? 'flat' : alpha === 0 ? 'globe' : 'unfolding',
+      map: fine ? 'fine' : 'coarse',
+      alpha,
+      zoom,
+      rotate: [rotate[0], rotate[1]],
+      markers: markers.map((m) => ({ key: m.d.city || m.d.country, x: m.x, y: m.y, r: m.r })),
+      labels,
+    };
+  },
+
+  // ---- Data ----
 
   /**
    * Update globe with new visitor data
@@ -167,11 +494,12 @@ const GlobeManager = {
    */
   update(data) {
     if (!this.instance) return;
-
-    this.instance
-      .ringsData(data)
-      .pointsData(data)
-      .labelsData(data);
+    this.data = [...data].sort((a, b) => b.count - a.count);
+    const places = this.data.slice(0, 10).map((d) => `${d.city || d.country || 'Unknown'} ${d.count}`);
+    this.canvas.setAttribute('aria-label', places.length
+      ? `Visitors by place: ${places.join(', ')}`
+      : 'Globe of visitor locations; no visitors in this period');
+    this.requestDraw();
   },
 
   /**
@@ -225,21 +553,12 @@ const GlobeManager = {
   },
 
   /**
-   * Handle theme change — update globe textures and colors
+   * Handle theme change: read the globe's colours again and redraw
    */
   updateTheme() {
     if (!this.instance) return;
-    const isDark = ThemeManager.isDark();
-
-    this.instance
-      .globeImageUrl(isDark
-        ? 'https://cdn.jsdelivr.net/npm/three-globe@2.45.6/example/img/earth-night.jpg'
-        : 'https://cdn.jsdelivr.net/npm/three-globe@2.45.6/example/img/earth-blue-marble.jpg')
-      .backgroundColor(Utils.token('--globe-bg'))
-      .atmosphereColor(Utils.token('--globe-atmosphere'))
-      .ringColor(() => (t) => `rgba(${Utils.token('--globe-ring-rgb')}, ${1 - t})`)
-      .pointColor(() => Utils.token('--globe-point'))
-      .labelColor(() => Utils.token('--globe-label'));
+    this.readColors();
+    this.requestDraw();
   },
 
   /**
@@ -282,6 +601,11 @@ const GlobeManager = {
   destroy() {
     this.stopPolling();
     clearTimeout(this.idleTimer);
+    clearTimeout(this.settleTimer);
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = null;
+    this.lastTime = null;
+    this.animation = null;
 
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
@@ -289,12 +613,14 @@ const GlobeManager = {
     }
 
     if (this.instance) {
-      // Globe.gl renders into a canvas inside the container
-      // Clear the container to dispose of the WebGL context
-      if (this.container) {
-        this.container.innerHTML = '';
-      }
+      if (this.container) this.container.innerHTML = '';
       this.instance = null;
+      this.canvas = null;
+      this.base = null;
+      this.baseKey = null;
+      this.size = null;
+      this.lastFrame = null;
+      this.setUnfoldControls(false);
     }
   }
 };

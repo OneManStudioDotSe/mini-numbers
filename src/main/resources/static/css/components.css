@@ -962,6 +962,56 @@ tbody tr:nth-child(even):hover td {
   height: 100%;
 }
 
+.globe-canvas canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none; /* drag and pinch turn and zoom the globe, not the page */
+}
+
+.globe-canvas canvas:active {
+  cursor: grabbing;
+}
+
+/* Bottom corners, clear of the range selector at the top even on a phone */
+.globe-unfold {
+  position: absolute;
+  right: var(--spacing-sm);
+  bottom: var(--spacing-sm);
+  z-index: var(--z-index-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-md);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.globe-unfold:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.globe-flat-pill {
+  position: absolute;
+  left: var(--spacing-sm);
+  bottom: var(--spacing-sm);
+  z-index: var(--z-index-raised);
+  padding: 2px var(--spacing-sm);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  pointer-events: none;
+}
+
+.globe-flat-pill[hidden] { display: none; }
+
 .globe-range-selector {
   display: flex;
   gap: var(--spacing-xs);

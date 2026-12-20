@@ -72,6 +72,31 @@ test.describe('accessibility (axe, WCAG 2 A/AA, serious and critical only)', () 
     }
   });
 
+  test('globe card, as a globe and unfolded, light and dark', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // a still globe and an instant unfold, so nothing is mid-animation
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `a11y globe ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 50, timeScope: 7 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.click('[aria-controls="section-audience-content"]');
+    await page.locator('#geo-view-toggle [data-view="globe"]').click();
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame?.mode), { timeout: 20_000 }).toBe('globe');
+    for (const theme of ['light', 'dark']) {
+      if (theme === 'dark') {
+        await page.click('#theme-toggle');
+        await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('dark');
+        await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition));
+      }
+      expect(await seriousViolations(page, '#globe-container'), `${theme} theme, globe`).toEqual([]);
+      await page.click('#globe-unfold-btn');
+      await expect(page.locator('#globe-flat-pill')).toBeVisible();
+      expect(await seriousViolations(page, '#globe-container'), `${theme} theme, flat`).toEqual([]);
+      await page.click('#globe-unfold-btn');
+    }
+  });
+
   test('snackbars of every type, light and dark', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaApi(page.request);

@@ -242,12 +242,15 @@
   --heatmap-purple-rgb: 139, 92, 246;
   --heatmap-orange-rgb: 249, 115, 22;
 
-  /* Globe (read by globe.js) */
-  --globe-bg: #f4f4f5;
-  --globe-atmosphere: #c9340f;
-  --globe-ring-rgb: 201, 52, 15;
+  /* Globe (read by globe.js; the canvas is transparent and shows the card) */
+  --globe-ocean: #f1f1f4;
+  --globe-land: #d6d6dd;
+  --globe-border: #ffffff;
+  --globe-graticule: rgba(21, 21, 23, 0.06);
+  --globe-ring-rgb: 201, 52, 15;   /* rings and the rim glow */
   --globe-point: #c9340f;
   --globe-label: #151517;
+  --globe-label-halo: #ffffff;
 
   /* ============================================
      Z-INDEX SCALE

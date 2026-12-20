@@ -85,11 +85,14 @@
   --heatmap-orange-rgb: 251, 146, 60;
 
   /* Globe */
-  --globe-bg: #0e0e0f;
-  --globe-atmosphere: #ff6e52;
+  --globe-ocean: #111113;
+  --globe-land: #2e2e33;
+  --globe-border: #19191b;
+  --globe-graticule: rgba(255, 255, 255, 0.04);
   --globe-ring-rgb: 255, 110, 82;
   --globe-point: #ff6e52;
   --globe-label: #f5f5f6;
+  --globe-label-halo: #0e0e0f;
 
   /* Graphite and ember */
   --color-on-primary: #190a06;

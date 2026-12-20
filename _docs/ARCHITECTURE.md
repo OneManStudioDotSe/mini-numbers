@@ -162,7 +162,7 @@ mini-numbers/
 │   ├── setup/                            # First-run setup page (wizard.html, js/wizard.js, css/wizard.css)
 │   ├── tracker/tracker.js / tracker.min.js
 │   ├── widget/widget.js                  # Embeddable widget script (widgets lab)
-│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml; the build adds CHANGELOG.md
+│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml, data/world/ (the globe's maps); the build adds CHANGELOG.md
 ├── src/test/kotlin/                      # JVM tests (unit + Ktor test-host integration)
 ├── deploy/mini-numbers.service           # systemd unit for JAR installs (127.0.0.1:8080 behind Caddy/nginx)
 ├── scripts/smoke.sh                      # post-deploy smoke test (bash + curl); _docs/GO-LIVE.md is the checklist around it
@@ -467,7 +467,7 @@ The admin panel, login page and first-run setup page share `static/css/`. **Ever
   by `static/js/*.js` is the same, except for values computed from data (a bar's width, a grid position).
   One-off looks are classes at the end of `components.css` ("Shared pieces", then utilities such as `.mb-md`
   and `.text-muted`, placed last so they win over a component's own value).
-- Canvas and WebGL code cannot use `var()`, so `charts.js` and `globe.js` read tokens with `Utils.token(name)`
+- Canvas code cannot use `var()`, so `charts.js` and `globe.js` read tokens with `Utils.token(name)`
   (chart palette, tooltip, heatmap schemes `--heatmap-<scheme>-rgb`, `--globe-*`). The canvas font is set once from
   `--font-family-base`. "Views over time" is `ChartManager.createTimeSeriesChart`: a Chart.js line chart in the
   sparklines' style. The server's time series skips empty buckets, so `fillTimeSeries` adds them as zeros first.
@@ -535,6 +535,41 @@ A container with `role="list"` may hold only `role="listitem"` children, or scre
 the list around the items only: `SegmentsManager.renderSegments()` puts a `<div role="list">` inside `#segments-list`
 when there are segments, and the "No segments yet" note and the first "Loading..." sit outside any list.
 `a11y.spec.js` scans the dashboard of a new project without segments in both themes.
+
+### Globe
+
+`static/js/globe.js` `GlobeManager` draws the Geographic distribution globe with d3-geo on a 2D canvas sized to the
+card × `devicePixelRatio` (a ResizeObserver keeps it in step); `map.js` and `admin.js` only call `init`,
+`startPolling`, `stopPolling` and `destroy`, and the `/globe` endpoint and range selector are unchanged.
+
+- **Scripts and data.** `loadLibrary()` loads d3-array 3.2.5, d3-geo 3.1.2 and topojson-client 3.1.0 from jsDelivr
+  (pinned, SRI, in that order: d3-geo's browser build takes d3-array from the same global), then
+  `static/data/world/countries-110m.json`. `countries-50m.json` loads the first time the zoom passes 2×. Both are
+  world-atlas 2.0.2 (ISC; its `LICENSE` sits next to them), drawn as one land shape and one mesh of inner borders.
+- **Unfold.** One raw projection blends `geoOrthographicRaw` (alpha 0) into `geoNaturalEarth1Raw` (alpha 1) through
+  `d3.geoProjectionMutator`. While it unfolds, the clip circle opens only as far as the blend still runs left to
+  right (`clipAngle(alpha)`), so the far side never folds over the near one. Past 90° the view reaches round the
+  back, so the preclip chains the circle with `d3.geoClipAntimeridian`, cutting the meridian behind (where the flat
+  map splits); without it the outline jumps across the card and only a band of ocean is filled. The unfold eases for
+  1.2 s and turns to face the equator and Greenwich; the button (`#globe-unfold-btn`) toggles, and
+  `#globe-flat-pill` reads "Flat-earth mode" while flat.
+- **Markers and labels in screen pixels.** A marker's radius is `3 + √count` (12 px at most) at every zoom, and a
+  label is 12 px in the dashboard font with a halo (`--globe-label-halo`). Busiest first, a label tries the right,
+  left, top and bottom of its marker and is left out when every side covers a marker or another label, so zooming in
+  makes room. Places on the far side of the globe are skipped.
+- **Drawing cost.** The map (ocean, graticule, land, borders, rim glow) is drawn on a hidden canvas and again only
+  when the view changes; each frame copies it and adds markers, the real-time rings and labels (under 1 ms when
+  still). The 50m map takes about 25 ms, too slow for every frame, so the 110m map is drawn while anything moves and
+  the 50m map once zoomed past 2× and still for 200 ms (`SETTLE_MS`). For the same reason, and so the place in view
+  stays put, auto-rotation resumes 3 s after the last touch only at 2× or less. `clipExtent` keeps a zoomed map
+  from painting what is off the card. Nothing is drawn while the card is hidden.
+- **Interaction and access.** Drag turns the globe (on the flat map it pans sideways and, once taller than the
+  card, up and down); wheel or pinch zooms 1× to 8×. The canvas is `role="img"` with an `aria-label` listing the
+  ten busiest places. With `prefers-reduced-motion` nothing spins or rings and the unfold is instant.
+- **Tests.** `GlobeManager.lastFrame` records what the last frame drew (mode, alpha, zoom, map, markers, labels).
+  `dashboard.spec.js` checks the backing size against the DPR, that zooming spreads places but keeps marker and
+  label sizes, the fine map once still, unfolding and folding back, the ocean halfway through, and reduced motion;
+  `a11y.spec.js` scans the card as a globe and flat in both themes.
 
 ### Tracker scroll depth
 
@@ -763,8 +798,9 @@ period change.
 - **Headers** (`core/HTTP.kt`): CSP, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, HSTS outside
   development mode. CORS is `anyHost()` without credentials; `/admin` and `/api` additionally check
   `ALLOWED_ORIGINS` (`middleware/AdminCorsGuard.kt`).
-  Third-party sources are limited to `cdn.jsdelivr.net` (Chart.js, chartjs-chart-matrix, Remixicon, globe.gl, all
-  pinned); Plus Jakarta Sans (the interface typeface) and Inter (its fallback) are self-hosted in `assets/fonts/` (both OFL) and declared in `static/css/fonts.css`, which the dashboard, login page and first-run setup page all load.
+  Third-party sources are limited to `cdn.jsdelivr.net` (Chart.js, chartjs-chart-matrix, Remixicon, and d3-array,
+  d3-geo and topojson-client for the globe, all pinned with SRI); the globe's map data is bundled, not fetched from
+  a third party; Plus Jakarta Sans (the interface typeface) and Inter (its fallback) are self-hosted in `assets/fonts/` (both OFL) and declared in `static/css/fonts.css`, which the dashboard, login page and first-run setup page all load.
 - **Input**: every `/collect` field is validated and sanitised (`middleware/InputValidator.kt`); the referrer and the
   target URL must be `http(s)` URLs with no whitespace, quotes, angle brackets or backticks, and `properties` must be
   a JSON object. The path accepts exactly what a browser leaves unencoded (ASCII letters, digits and

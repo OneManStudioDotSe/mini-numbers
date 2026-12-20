@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hovering a project in the sidebar** lightens the row and brightens its icon; the coloured stripe and the small
   shift to the right are gone.
 - **Real-Time rows** start with a small green dot in place of a green stripe.
+- **A sharp new globe that unfolds.** The globe under Geographic distribution is drawn as a map at your screen's
+  full resolution, so it stays sharp when you zoom in, and place names and markers keep their size at every zoom
+  instead of growing with it. Zoomed in, coastlines and borders get more detail, and the globe stops turning so the
+  place you are looking at stays put. **Unfold** turns it into a flat map of the world and back. It no longer needs
+  WebGL, and starts with under 200 KB where the old globe loaded a 1.8 MB library and a photo of the Earth.
 
 ### Fixed
 

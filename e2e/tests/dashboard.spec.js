@@ -601,11 +601,125 @@ test.describe('dashboard', () => {
     await expect.poll(points).toBe(25);
     await expect(page.locator('#geo-title')).toHaveText(`Regions in ${country}`);
 
-    // The globe loads its pinned script (a wrong integrity hash would refuse it)
+    // The globe loads its pinned scripts (a wrong integrity hash would refuse them) and its map, and draws
     await page.locator('#geo-back-btn').dispatchEvent('click');
     await page.locator('#geo-view-toggle [data-view="globe"]').dispatchEvent('click');
-    await expect.poll(() => page.evaluate(() => typeof window.Globe), { timeout: 20_000 }).toBe('function');
+    await expect.poll(() => page.evaluate(() => typeof window.d3?.geoOrthographicRaw), { timeout: 20_000 }).toBe('function');
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame?.mode)).toBe('globe');
     expect(errors).toEqual([]);
+  });
+
+  // The old WebGL globe drew labels and columns in the scene, so zooming in blew them up and blurred the photo
+  test('the globe stays sharp and readable when zoomed, and unfolds into a flat map and back', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `globe ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 50, timeScope: 7 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.click('[aria-controls="section-audience-content"]');
+    await page.locator('#geo-view-toggle [data-view="globe"]').click();
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame?.mode), { timeout: 20_000 }).toBe('globe');
+
+    // Two places in Europe, the globe turned to face them and held still
+    await page.evaluate(() => {
+      GlobeManager.stopPolling(); // so live data cannot replace them
+      GlobeManager.update([
+        { lat: 51.5074, lng: -0.1278, city: 'London', country: 'United Kingdom', count: 8 },
+        { lat: 48.8566, lng: 2.3522, city: 'Paris', country: 'France', count: 9 },
+      ]);
+      GlobeManager.lookAt(1, 50);
+    });
+    const frame = () => page.evaluate(() => GlobeManager.lastFrame);
+    await expect.poll(async () => (await frame()).labels.length).toBe(2);
+
+    // Drawn at the screen's real resolution
+    const canvas = await page.locator('#globe-canvas canvas').evaluate(c => ({ w: c.width, cw: c.clientWidth, h: c.height, ch: c.clientHeight, dpr: devicePixelRatio }));
+    expect(canvas.w).toBe(Math.round(canvas.cw * canvas.dpr));
+    expect(canvas.h).toBe(Math.round(canvas.ch * canvas.dpr));
+    await expect(page.locator('#globe-canvas canvas')).toHaveAttribute('aria-label', /Paris 9, London 8/);
+
+    // Zooming in spreads the places apart but leaves markers and labels at the same size
+    await page.locator('#globe-canvas canvas').scrollIntoViewIfNeeded();
+    const before = await frame();
+    const box = await page.locator('#globe-canvas canvas').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < 7; i++) await page.mouse.wheel(0, -100);
+    await expect.poll(async () => (await frame()).zoom).toBeGreaterThan(3.5);
+    // Once still, the detailed coastlines and borders replace the coarse ones
+    expect(before.map).toBe('coarse');
+    await expect.poll(async () => (await frame()).map).toBe('fine');
+    const after = await frame();
+    const spread = f => Math.hypot(f.markers[0].x - f.markers[1].x, f.markers[0].y - f.markers[1].y);
+    expect(spread(after)).toBeGreaterThan(spread(before) * 3);
+    expect(after.markers.map(m => m.r)).toEqual(before.markers.map(m => m.r));
+    expect(after.labels.map(l => l.size)).toEqual(before.labels.map(l => l.size));
+
+    // Unfold into a flat map, with the hint, and fold back
+    const unfold = page.locator('#globe-unfold-btn');
+    await expect(unfold).toHaveText('Unfold');
+    await expect(unfold).toHaveAttribute('title', /Flat-earthers/);
+    await unfold.click();
+    await expect.poll(async () => (await frame()).alpha).toBe(1);
+    expect((await frame()).mode).toBe('flat');
+    await expect(page.locator('#globe-flat-pill')).toHaveText('Flat-earth mode');
+    await expect(unfold).toHaveText('Fold back');
+    await unfold.click();
+    await expect.poll(async () => (await frame()).alpha).toBe(0);
+    expect((await frame()).mode).toBe('globe');
+    await expect(page.locator('#globe-flat-pill')).toBeHidden();
+  });
+
+  // Halfway, the view reaches past the far side; the outline used to jump across the card and fill only a band
+  test('halfway through unfolding, the ocean fills the whole map', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `globe half ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 50, timeScope: 7 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.click('[aria-controls="section-audience-content"]');
+    await page.locator('#geo-view-toggle [data-view="globe"]').click();
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame?.mode), { timeout: 20_000 }).toBe('globe');
+    await page.evaluate(() => {
+      GlobeManager.stopPolling();
+      GlobeManager.update([]);
+      clearTimeout(GlobeManager.idleTimer);
+      GlobeManager.spinning = false;
+      GlobeManager.view = { alpha: 0.5, zoom: 1, panY: 0, rotate: [-10, -5] };
+      GlobeManager.requestDraw();
+    });
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame.mode)).toBe('unfolding');
+    // Open sea in the middle of a graticule cell, north and south of where the band ended
+    const pixels = await page.evaluate(() => [[-35, 45], [-25, -45]].map(([lng, lat]) => {
+      const [x, y] = GlobeManager.projection([lng, lat]);
+      const dpr = GlobeManager.size.dpr;
+      return [...GlobeManager.canvas.getContext('2d').getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data];
+    }));
+    const ocean = await page.evaluate(() => Utils.token('--globe-ocean').match(/\w\w/g).map(h => parseInt(h, 16)));
+    for (const [r, g, b, a] of pixels) {
+      expect(a, 'drawn, not see-through').toBe(255);
+      expect(Math.max(Math.abs(r - ocean[0]), Math.abs(g - ocean[1]), Math.abs(b - ocean[2])), 'the ocean colour').toBeLessThanOrEqual(3);
+    }
+  });
+
+  test('with reduced motion the globe holds still and unfolds at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `globe still ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 50, timeScope: 7 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.click('[aria-controls="section-audience-content"]');
+    await page.locator('#geo-view-toggle [data-view="globe"]').click();
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame?.mode), { timeout: 20_000 }).toBe('globe');
+    const rotation = () => page.evaluate(() => GlobeManager.lastFrame.rotate.join());
+    const start = await rotation();
+    await page.waitForTimeout(800);
+    expect(await rotation(), 'no auto-rotation').toBe(start);
+    await page.locator('#globe-unfold-btn').click();
+    expect(await page.evaluate(() => GlobeManager.lastFrame.alpha), 'unfolded in one step').toBe(1);
   });
 
   test('clicking a country lists all of its page views by region, not only the latest visits', async ({ page }) => {
