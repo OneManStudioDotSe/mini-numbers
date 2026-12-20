@@ -469,8 +469,8 @@ The admin panel, login page and first-run setup page share `static/css/`. **Ever
   and `.text-muted`, placed last so they win over a component's own value).
 - Canvas and WebGL code cannot use `var()`, so `charts.js` and `globe.js` read tokens with `Utils.token(name)`
   (chart palette, tooltip, heatmap schemes `--heatmap-<scheme>-rgb`, `--globe-*`). The canvas font is set once from
-  `--font-family-base`. "Views over time" is `ChartManager.createDotMatrixChart`: a Chart.js bar chart with
-  invisible bars and a plugin that draws the dots.
+  `--font-family-base`. "Views over time" is `ChartManager.createTimeSeriesChart`: a Chart.js line chart in the
+  sparklines' style. The server's time series skips empty buckets, so `fillTimeSeries` adds them as zeros first.
 
 Checks (expected: 0 each): `grep -cE '#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]'` on the three rule files, and
 `grep -o 'style="[^"]*"' admin.html | grep -vc 'display: none'`. Spacing (padding, margin, gap) uses the

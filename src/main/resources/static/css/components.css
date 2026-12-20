@@ -86,7 +86,7 @@
   align-items: baseline;
   gap: 0 var(--spacing-xs);
   white-space: nowrap;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
 }
 
@@ -215,7 +215,7 @@
 }
 
 .comparison-period-label {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-normal);
   color: var(--color-text-muted);
 }
@@ -1347,7 +1347,7 @@ tbody tr:nth-child(even):hover td {
 
 .comparison-detail {
   display: block;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-2xs);
   color: var(--color-text-muted);
   font-weight: var(--font-weight-normal);
   margin-top: 2px;
@@ -2383,6 +2383,11 @@ input[readonly] { opacity: 0.7; cursor: default; }
   max-width: 400px;
 }
 
+/* Wide enough that the privacy lists fit without scrolling on a laptop screen */
+.modal-content--privacy {
+  max-width: 600px;
+}
+
 .logout-dialog {
   text-align: center;
   padding: var(--spacing-lg) var(--spacing-md);
@@ -3227,8 +3232,21 @@ tbody tr {
   margin-bottom: var(--spacing-xl);
 }
 .filter-bar__date-range {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+}
+.filter-bar__date-range i { font-size: var(--font-size-2xl); }
+/* The dates, with what they are above them and the period the cards compare against below */
+.filter-bar__date-text { display: flex; flex-direction: column; line-height: var(--line-height-tight); }
+.filter-bar__date-note {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-muted);
+}
+.filter-bar__date-note:empty { display: none; }
+@media (max-width: 768px) {
+  .filter-bar__date-range, .filter-bar__date-range i { font-size: var(--font-size-xl); }
+  .filter-bar__date-text { align-items: center; }
 }
 .filter-bar .select { border-radius: var(--radius-full); }
 

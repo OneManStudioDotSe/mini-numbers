@@ -113,8 +113,12 @@
             <!-- Unified Filter Bar with Date Range -->
             <div class="filter-bar" id="filter-bar">
                 <div class="filter-bar__date-range">
-                    <i class="ri-calendar-line"></i>
-                    <span id="date-range-display">Loading...</span>
+                    <i class="ri-calendar-line" aria-hidden="true"></i>
+                    <div class="filter-bar__date-text">
+                        <span class="filter-bar__date-note" id="date-range-label"></span>
+                        <span class="filter-bar__date-span" id="date-range-display">Loading...</span>
+                        <span class="filter-bar__date-note" id="date-range-previous"></span>
+                    </div>
                 </div>
                 <button type="button" class="privacy-chip" id="privacy-chip" aria-haspopup="dialog" aria-controls="privacy-modal" title="What this instance stores about visitors">
                     <i class="ri-shield-check-line" aria-hidden="true"></i>
@@ -1898,7 +1902,7 @@ SMTP_STARTTLS=true</pre>
 
     <div id="privacy-modal" class="modal" role="dialog" aria-labelledby="privacy-modal-title" aria-modal="true">
         <div class="modal-backdrop"></div>
-        <div class="modal-content modal-content--compact">
+        <div class="modal-content modal-content--privacy">
             <div class="modal-header">
                 <h2 id="privacy-modal-title">What this instance stores</h2>
                 <button class="modal-close" id="close-privacy-modal" aria-label="Close">&times;</button>

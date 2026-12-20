@@ -1346,12 +1346,18 @@ const Dashboard = {
       Utils.dom.showEmptyState(countriesEl.parentElement, { illustration: '/assets/set_3/png/034-web%20optimization.png', message: 'No geographic data', hint: 'Geographic data requires a GeoIP database' });
     }
 
-    // Time series - dot-matrix chart (uses pre-aggregated time series from comparison report)
+    // Time series - line chart (uses pre-aggregated time series from comparison report)
     const timeseriesEl = document.getElementById('chart-timeseries');
     const tsData = this.state.data?.timeSeries;
     if (tsData?.length && timeseriesEl) {
       const timeData = tsData.map(point => ({ timestamp: point.timestamp, count: point.views }));
-      ChartManager.createDotMatrixChart('chart-timeseries', timeData);
+      // The same period and bucket size as the server's (getCurrentPeriod and generateTimeSeries)
+      const filter = this.state.currentFilter;
+      const days = { '3d': 3, '7d': 7, '30d': 30, '365d': 365 }[filter];
+      const from = new Date();
+      if (filter === '24h') from.setHours(from.getHours() - 24); else from.setDate(from.getDate() - (days || 7));
+      const granularity = filter === '24h' ? 'hour' : (days || 7) <= 7 ? 'day' : 'week';
+      ChartManager.createTimeSeriesChart('chart-timeseries', timeData, granularity, from);
     } else if (timeseriesEl) {
       Utils.dom.showEmptyState(timeseriesEl.parentElement, { illustration: '/assets/set_3/png/032-graph%20line.png', message: 'No time series data' });
     }
@@ -3025,6 +3031,15 @@ const Dashboard = {
     };
 
     displayEl.textContent = `${formatDate(start)} — ${formatDate(now)}`;
+
+    // Above the dates, what they are; below them, the period the cards compare against (the same length, just before)
+    const labelEl = document.getElementById('date-range-label');
+    const previousEl = document.getElementById('date-range-previous');
+    if (labelEl) labelEl.textContent = `Showing the ${filterEl.selectedOptions[0].textContent.toLowerCase()}`;
+    if (previousEl) {
+      const previousStart = new Date(start.getTime() - (now.getTime() - start.getTime()));
+      previousEl.textContent = `Compared with ${formatDate(previousStart)} — ${formatDate(start)}`;
+    }
   },
 
   /**

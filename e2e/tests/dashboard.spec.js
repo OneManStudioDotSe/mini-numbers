@@ -532,8 +532,8 @@ test.describe('dashboard', () => {
     await page.evaluate(c => Dashboard.drillDownToCountry(c), country);
     await expect(page.locator('#geo-title')).toHaveText(`Regions in ${country}`);
     await Promise.all([report24h(), page.selectOption('#time-filter', '24h')]);
-    const expected = await page.evaluate(() => Dashboard.state.data.timeSeries.length);
-    await expect.poll(points).toBe(expected);
+    // One point an hour, empty hours included: the last 24 and the current one
+    await expect.poll(points).toBe(25);
     await expect(page.locator('#geo-title')).toHaveText(`Regions in ${country}`);
 
     // The globe loads its pinned script (a wrong integrity hash would refuse it)

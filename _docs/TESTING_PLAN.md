@@ -79,7 +79,7 @@
 - [ ] Countries bar chart renders with data
 - [ ] Countries globe view renders and keeps working after switching project
 - [ ] Country drill-down shows cities
-- [ ] Views-over-time dot-matrix chart renders
+- [ ] Views-over-time line chart renders, with every hour, day or week of the period
 - [ ] Activity heatmap renders with peak highlighting
 - [ ] Contribution calendar renders 365 days
 - [ ] Custom events section appears only when events exist

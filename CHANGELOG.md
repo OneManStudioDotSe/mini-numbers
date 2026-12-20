@@ -5,6 +5,18 @@ All notable changes to Mini Numbers will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **"Views over time" is a line chart** in the style of the stat cards' sparklines: a smooth line with a soft fill,
+  faint gridlines and a tooltip with the full date. It shows every hour, day or week of the period, the empty ones
+  as zero, where the dot-matrix chart left them out, and its dates no longer end in "12 AM".
+- **The date range above the dashboard is larger**, says which period it shows ("Showing the last 7 days") and,
+  under it, which period the cards compare against.
+- **The change from the previous period** on the stat cards is in smaller type.
+- **The privacy dialog is wider**, so its lists fit without scrolling on a laptop screen.
+
 ## [1.4.1] - 2026-12-19
 
 Two fixes: scroll depth is measured correctly on websites, and the User segments card no longer confuses screen

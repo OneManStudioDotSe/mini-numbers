@@ -725,123 +725,111 @@ const ChartManager = {
   },
 
   /**
-   * Create a dot-matrix chart: one column of dots per point in time, the column's height showing its value.
-   * The tallest column carries the accent, with a dashed guide to the axis; hovering moves the accent.
+   * "Views over time": a smooth line with a soft fill, the look of the stat cards' sparklines, with axes and a tooltip.
+   * The server sends only the hours, days or weeks that had views, so the empty ones are added as zeros first.
    * @param {string} id - Canvas element ID
    * @param {Array} data - Array of {timestamp, count} objects
-   * @param {Object} options - Additional options
+   * @param {string} granularity - 'hour', 'day' or 'week': how the server buckets the period
+   * @param {Date} from - The start of the period shown
    * @returns {Chart} Chart instance
    */
-  createDotMatrixChart(id, data, options = {}) {
+  createTimeSeriesChart(id, data, granularity, from) {
     const colors = this.getColors();
-    const labels = data.map((item) => {
-      const date = new Date(item.timestamp);
-      return date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        hour: data.length <= 24 ? '2-digit' : undefined,
-      });
-    });
-    const values = data.map((item) => item.count);
-    const peak = values.indexOf(Math.max(...values));
-    const quiet = Utils.token('--color-bar');
-    const accent = colors.primary;
-
-    // Chart.js lays out invisible bars (axes, tooltips, hover); this draws the dots where the bars would be
-    const dots = {
-      id: 'dotMatrix',
-      afterDatasetsDraw(chart) {
-        const { ctx, chartArea } = chart;
-        const bars = chart.getDatasetMeta(0).data;
-        if (!bars.length) return;
-        const slot = chartArea.width / bars.length;
-        const diameter = Math.max(2, Math.min(16, slot * 0.62));
-        const step = diameter * 1.3;
-        const hovered = chart.getActiveElements()[0]?.index;
-        const lit = hovered ?? peak;
-
-        ctx.save();
-        bars.forEach((bar, i) => {
-          const count = values[i] > 0 ? Math.max(1, Math.round((chartArea.bottom - bar.y) / step)) : 1;
-          ctx.fillStyle = i === lit ? accent : quiet;
-          ctx.globalAlpha = values[i] > 0 ? 1 : 0.4;
-          for (let k = 0; k < count; k++) {
-            ctx.beginPath();
-            ctx.arc(bar.x, chartArea.bottom - diameter / 2 - k * step, diameter / 2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        });
-
-        // Dashed guide from the axis to the top of the lit column
-        const litBar = bars[lit];
-        if (litBar && values[lit] > 0) {
-          const count = Math.max(1, Math.round((chartArea.bottom - litBar.y) / step));
-          const y = chartArea.bottom - diameter / 2 - (count - 1) * step;
-          ctx.globalAlpha = 1;
-          ctx.strokeStyle = accent;
-          ctx.fillStyle = accent;
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.moveTo(chartArea.left, y);
-          ctx.lineTo(litBar.x - diameter, y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.beginPath();
-          ctx.arc(chartArea.left, y, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      },
+    const points = this.fillTimeSeries(data, granularity, from);
+    const day = { month: 'short', day: 'numeric' };
+    const tick = (d) => d.toLocaleString('en-US', granularity === 'hour' ? { hour: 'numeric' } : day);
+    const title = (d) => {
+      if (granularity === 'hour') return d.toLocaleString('en-US', { ...day, hour: 'numeric' });
+      if (granularity === 'week') return `Week of ${d.toLocaleDateString('en-US', day)}`;
+      return d.toLocaleDateString('en-US', { weekday: 'short', ...day });
     };
 
     return this.create(
       id,
-      'bar',
+      'line',
       {
-        labels: labels,
+        labels: points.map((p) => tick(p.date)),
         datasets: [
           {
             label: 'Page views',
-            data: values,
-            backgroundColor: 'transparent',
-            hoverBackgroundColor: 'transparent',
-            borderWidth: 0,
-            barPercentage: 1,
-            categoryPercentage: 1,
+            data: points.map((p) => p.count),
+            borderColor: colors.primary,
+            backgroundColor: colors.chartBg[0],
+            borderWidth: 2,
+            fill: true,
+            cubicInterpolationMode: 'monotone', // smooth, without dipping below zero next to an empty day
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: colors.primary,
+            pointHoverBorderColor: colors.bgSecondary,
+            pointHoverBorderWidth: 2,
           },
         ],
       },
       {
-        interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: { display: false },
-          tooltip: { displayColors: false },
+          tooltip: {
+            displayColors: false,
+            callbacks: { title: (items) => title(points[items[0].dataIndex].date) },
+          },
         },
         scales: {
           x: {
-            grid: {
-              display: false,
-            },
+            grid: { display: false },
+            border: { display: false },
+            ticks: { maxRotation: 0, autoSkipPadding: 16 },
           },
           y: {
             beginAtZero: true,
             grace: '10%',
-            grid: {
-              display: false,
-            },
+            border: { display: false },
+            grid: {},
             ticks: {
               precision: 0,
-              callback: function (value) {
-                return Utils.format.compact(value);
-              },
+              maxTicksLimit: 5,
+              callback: (value) => Utils.format.compact(value),
             },
           },
         },
-        ...options,
-      },
-      [dots]
+      }
     );
+  },
+
+  /**
+   * Every hour, day or week (weeks start on Monday) from `from` to now, with the server's count or 0.
+   * A point outside that span (the server's clock in another time zone) widens it instead of being dropped.
+   */
+  fillTimeSeries(data, granularity, from) {
+    const bucket = (time) => {
+      const d = new Date(time);
+      if (granularity === 'hour') {
+        d.setMinutes(0, 0, 0);
+      } else {
+        d.setHours(0, 0, 0, 0);
+        if (granularity === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      }
+      return d;
+    };
+    const next = (d) => {
+      if (granularity === 'hour') return new Date(d.getTime() + 3600000);
+      const n = new Date(d);
+      n.setDate(n.getDate() + (granularity === 'week' ? 7 : 1));
+      return n;
+    };
+
+    const counts = new Map();
+    data.forEach((p) => {
+      const key = bucket(p.timestamp).getTime();
+      counts.set(key, (counts.get(key) || 0) + p.count);
+    });
+    const known = [...counts.keys()];
+    const last = Math.max(bucket(Date.now()).getTime(), ...known);
+    const points = [];
+    for (let d = bucket(Math.min(from.getTime(), ...known)); d.getTime() <= last; d = next(d)) {
+      points.push({ date: d, count: counts.get(d.getTime()) || 0 });
+    }
+    return points;
   },
 
   /**
