@@ -949,13 +949,6 @@ const GlobeManager = {
   },
 
   /**
-   * Load 10 test markers spread across the world (legacy alias)
-   */
-  showTestMarkers() {
-    this.showDemoMarkers();
-  },
-
-  /**
    * Destroy globe instance and clean up resources
    */
   destroy() {

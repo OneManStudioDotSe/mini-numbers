@@ -932,7 +932,9 @@ test.describe('dashboard', () => {
       await page.mouse.click(box.x + m.x, box.y + m.y);
     };
     const facing = async () => { const [lng, lat] = (await frame()).rotate; return [((-lng % 360) + 540) % 360 - 180, -lat]; };
+    // Wait for a frame drawn after each turn, or a click aims at where a place was
     await page.evaluate(() => GlobeManager.lookAt(10, 25));
+    await expect.poll(async () => (await facing()).map(Math.round)).toEqual([10, 25]);
     await expect.poll(async () => (await frame()).markers.length).toBe(3);
 
     // London and Paris are a few pixels apart on the whole globe: a click on either zooms to between them
@@ -942,6 +944,7 @@ test.describe('dashboard', () => {
 
     // Nairobi stands alone: a click zooms in on it
     await page.evaluate(() => GlobeManager.lookAt(30, 5));
+    await expect.poll(async () => (await facing()).map(Math.round)).toEqual([30, 5]);
     await expect.poll(async () => (await frame()).markers.some(m => m.key === 'Nairobi')).toBe(true);
     await clickPlace('Nairobi');
     await expect.poll(async () => (await frame()).zoom).toBeCloseTo(5, 5);
