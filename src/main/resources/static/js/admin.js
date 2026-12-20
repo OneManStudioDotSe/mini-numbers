@@ -279,6 +279,8 @@ const Dashboard = {
     fill('privacy-stored', stored);
     fill('privacy-never', never);
     fill('privacy-forgotten', forgotten);
+    document.getElementById('privacy-download-btn')?.addEventListener('click', () =>
+      this.downloadPrivacyStatement({ mode, window, retentionDays, stored, never, forgotten }));
 
     const close = () => modal.classList.remove('show');
     chip.addEventListener('click', () => {
@@ -287,6 +289,78 @@ const Dashboard = {
     });
     document.getElementById('close-privacy-modal')?.addEventListener('click', close);
     modal.querySelector('.modal-backdrop')?.addEventListener('click', close);
+  },
+
+  /**
+   * The privacy statement the privacy dialog downloads (a "privacy receipt"): a paragraph a site can paste into its
+   * privacy policy, then the dialog's own lists and what the tracking code keeps in the browser. Like the dialog, it
+   * must be kept in step with what CollectionRouting and tracker.js really store.
+   */
+  privacyStatement({ mode, window, retentionDays, stored, never, forgotten, version, date }) {
+    const every = window.startsWith('1 ') ? `every ${window.slice(2)}` : `every ${window}`; // every day, every 6 hours
+    const place = { STANDARD: 'your country, region and city', STRICT: 'your country' }[mode];
+    const kept = retentionDays > 0 ? `The records are deleted after ${retentionDays} days.` : 'The records are kept until we delete them.';
+    const paragraph = [
+      'We count visits to this site with Mini Numbers, an analytics tool that runs on our own server; the data is not sent to any other company.',
+      'It sets no cookies and stores nothing that identifies you: not your IP address, your name or an ID that follows you around the web.',
+      'For each page you open it records the page\'s address (without anything after "?"), the site that sent you there and any campaign tags in the link.',
+      place ? `It also records ${place} (looked up from your IP address on our server) and your browser, operating system and type of device.` : '',
+      'It notes which links to other sites and which files you open, how far you scroll, and actions this site counts, such as a sign-up.',
+      `To count a visitor once, it keeps a scrambled code made from your IP address and browser details that is replaced ${every}, so after that you cannot be recognised.`,
+      'While you browse, your browser keeps a random ID for the visit, deleted when you close the tab.',
+      kept,
+      'If your browser sends Do Not Track or Global Privacy Control, nothing is recorded.',
+    ].filter(Boolean).join(' ');
+    const items = (list) => list.map(i => `- ${i}`).join('\n');
+    const modeName = `${mode.charAt(0)}${mode.slice(1).toLowerCase()}`;
+    const retention = retentionDays > 0 ? `records deleted after ${retentionDays} days` : 'no retention limit';
+
+    return `# How this site counts visits
+
+Made by Mini Numbers${version ? ` ${version}` : ''} on ${date} from this server's settings: ${modeName} privacy mode, visitor codes replaced ${every}, ${retention}.
+
+## For your privacy policy
+
+${paragraph}
+
+## Stored per page view
+
+${items(stored)}
+
+## Never stored
+
+${items(never)}
+
+## Forgotten after
+
+${items(forgotten)}
+
+## Kept in the visitor's browser
+
+- A random ID for the visit and the visit's campaign tags, in session storage; deleted when the tab closes.
+- Up to 20 page views that could not be sent yet, in local storage; removed once they are sent.
+
+## Before you paste it
+
+- The sentence about Do Not Track and Global Privacy Control holds unless your tracking code has \`data-respect-privacy-signals="false"\`; remove it if yours does.
+- Custom events carry the properties your site gives them: keep names, email addresses and other personal data out of them.
+- This describes the website tracking code. An app sends what its own code sends.
+- Download this again after changing \`PRIVACY_MODE\`, \`HASH_ROTATION_HOURS\` or \`DATA_RETENTION_DAYS\`.
+- This describes what Mini Numbers does. It is not legal advice.
+`;
+  },
+
+  downloadPrivacyStatement(facts) {
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const text = this.privacyStatement({ ...facts, version: WhatsNew.version, date });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    link.download = `privacy-statement-${date}.md`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(link.href);
   },
 
   /**
@@ -984,75 +1058,6 @@ const Dashboard = {
       const el = document.getElementById(id);
       if (el) Utils.dom.showError(el.parentElement, message, () => this.refreshReport(), '/assets/set_3/png/030-research.png');
     });
-  },
-
-  /**
-   * Enhanced Contribution Calendar Loader
-   */
-  async loadContributionCalendar() {
-    const container = document.getElementById('contribution-calendar');
-    if (!container) return;
-
-    try {
-      const data = await Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/calendar`);
-      if (data && data.days?.length) {
-        // Render implementation handled in admin.js elsewhere or via existing logic
-        this.renderContributionCalendar(data);
-      } else {
-        Utils.dom.showEmptyState(container, { illustration: '/assets/set_3/png/010-clipboard.png', message: 'No activity recorded yet' });
-      }
-    } catch (e) {
-      Utils.dom.showError(container, 'Failed to load calendar', () => this.loadContributionCalendar(), '/assets/set_3/png/030-research.png');
-    }
-  },
-
-  /**
-   * Enhanced Goals and Funnels Loader
-   */
-  async loadGoalsAndFunnels() {
-    const goalsContainer = document.getElementById('goals-grid');
-    const funnelsContainer = document.getElementById('funnels-container');
-    
-    try {
-      const [goals, funnels] = await Promise.all([
-        Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/goals/stats?filter=${this.state.currentFilter}`),
-        // Note: Funnels might need a similar stats endpoint or we iterate current funnels
-        Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/funnels`)
-      ]);
-
-      if (goalsContainer) {
-        if (goals.length) this.renderGoals(goals);
-        else Utils.dom.showEmptyState(goalsContainer, { illustration: '/assets/set_3/png/013-economy%20forecast.png', message: 'No goals defined', hint: 'Create goals to track key conversions' });
-      }
-
-      if (funnelsContainer) {
-        if (funnels.length) this.renderFunnels(funnels);
-        else Utils.dom.showEmptyState(funnelsContainer, { illustration: '/assets/set_3/png/011-graph%20fork.png', message: 'No funnels defined', hint: 'Funnels help visualize multi-step journeys' });
-      }
-    } catch (e) {
-      if (goalsContainer) Utils.dom.showError(goalsContainer, 'Failed to load goals', null, '/assets/set_3/png/030-research.png');
-      if (funnelsContainer) Utils.dom.showError(funnelsContainer, 'Failed to load funnels', null, '/assets/set_3/png/030-research.png');
-    }
-  },
-
-  /**
-   * Enhanced Segments Loader
-   */
-  async loadSegments() {
-    const container = document.getElementById('segments-container');
-    if (!container) return;
-
-    try {
-      const segments = await Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/segments`);
-      if (segments.length) {
-        // Assume renderSegments exists in segments.js or admin.js
-        if (typeof SegmentsManager !== 'undefined') SegmentsManager.render(segments);
-      } else {
-        Utils.dom.showEmptyState(container, { illustration: '/assets/set_3/png/007-data%20mining.png', message: 'No segments created', hint: 'Filter your audience into meaningful groups' });
-      }
-    } catch (e) {
-      Utils.dom.showError(container, 'Failed to load segments', null, '/assets/set_3/png/030-research.png');
-    }
   },
 
   /**

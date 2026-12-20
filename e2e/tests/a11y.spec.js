@@ -72,6 +72,39 @@ test.describe('accessibility (axe, WCAG 2 A/AA, serious and critical only)', () 
     }
   });
 
+  test('notes on the views chart and the privacy dialog with its download, light and dark', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `a11y notes ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 50, timeScope: 7 } });
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    expect((await page.request.post(`/admin/projects/${project.id}/annotations`, { data: { date, text: 'Launch' } })).status()).toBe(201);
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await expect(page.locator('#chart-notes .chart-note')).toHaveCount(1);
+    const card = page.locator('.chart-card', { has: page.locator('#chart-timeseries') });
+    for (const theme of ['light', 'dark']) {
+      if (theme === 'dark') {
+        await page.click('#theme-toggle');
+        await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('dark');
+        await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition));
+      }
+      await page.click('#add-note-btn'); // the open form too
+      expect(await seriousViolations(page, '.chart-card:has(#chart-timeseries)'), `notes, ${theme} theme`).toEqual([]);
+      await page.click('#note-cancel');
+      await expect(card.locator('#note-form')).toBeHidden();
+
+      await page.click('#privacy-chip');
+      await expect(page.locator('#privacy-modal')).toHaveClass(/show/);
+      // the dialog fades in; scanned mid-fade, axe measures blended colours (the dashboard behind has endless animations)
+      await page.locator('#privacy-modal').evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+      expect(await seriousViolations(page, '#privacy-modal'), `privacy dialog, ${theme} theme`).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#privacy-modal')).not.toHaveClass(/show/);
+    }
+  });
+
   test('globe card, as a globe and unfolded, light and dark', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // a still globe and an instant unfold, so nothing is mid-animation
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));

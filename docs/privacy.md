@@ -50,7 +50,9 @@ names, email addresses, form contents or page contents.
 Custom event properties are stored as you send them. Don't put personal data such as email addresses in
 `MiniNumbers.track(...)` properties.
 
-The dashboard's privacy chip shows the mode and the forget window your server is actually using.
+The dashboard's privacy chip shows the mode and the forget window your server is actually using. Its dialog can
+download a privacy statement: a paragraph for your site's privacy policy, written from those settings, and the
+details behind it. Read its notes before you paste it; it is not legal advice.
 
 ---
 

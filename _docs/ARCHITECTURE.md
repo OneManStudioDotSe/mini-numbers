@@ -175,7 +175,7 @@ mini-numbers/
 │   ├── mail-catcher.js                   # a plain SMTP server that saves every email, for the email reports spec
 │   ├── helpers.js                        # login, project creation, fake tracked site via request interception
 │   └── tests/                            # one spec per area (auth, dashboard, tracker, wizard (first-run setup), export, funnels,
-│                                         # segments, revenue, email-reports, widgets, annotations, xss, a11y, getting-started);
+│                                         # segments, revenue, email-reports, widgets, annotations, privacy, xss, a11y, getting-started);
 │                                         # screenshots.spec.js regenerates docs/screenshots on demand
 └── samples/                              # Sample apps that post to /collect; not part of the server build
     ├── SPEC.md                           # the one spec all three follow: contract, screens, texts, design tokens
@@ -680,6 +680,14 @@ list lives in code and is extended by editing it. Rendered as the last Overview 
 `#privacy-modal` dialog (stored / never stored / forgotten after). The wording is derived from the
 mode in the dashboard, not from the server, so it must be kept in step with `CollectionRouting`'s
 privacy-mode handling when that changes.
+
+The dialog's **Download privacy statement** (`#privacy-download-btn`) saves `privacy-statement-YYYY-MM-DD.md`, built
+in the browser by `privacyStatement()` from the same mode, window, retention and lists, plus the running version
+(`WhatsNew.version`): a visitor-facing paragraph for a privacy policy, the three lists, what `tracker.js` keeps in
+the browser (`mn_sid` and `mn_utm` in session storage, up to 20 unsent events in `mn_queue` in local storage) and
+notes for the site owner (privacy signals, custom event properties, apps, not legal advice). The same rule applies:
+when collection or the tracker's storage changes, change this text too. `privacy.spec.js` reads the downloaded file
+in Standard mode and, with `/admin/privacy` answered by the test, in Strict and Paranoid.
 
 ### First steps dialog
 

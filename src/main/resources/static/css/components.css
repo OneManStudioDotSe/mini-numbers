@@ -143,6 +143,15 @@
 .privacy-posture__group ul { margin: 0; padding-left: 1.4em; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .privacy-posture__group li { margin: 2px 0; }
 .privacy-posture__footer { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: var(--spacing-md); }
+.privacy-posture__download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin-top: var(--spacing-md);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
 
 /* What's new (whats-new.js): the version at the foot of the sidebar, and the changelog panel */
 .sidebar-version {

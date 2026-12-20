@@ -14,7 +14,8 @@ Pick a project in the sidebar. The bar at the top sets what you're looking at:
   totals and the other charts don't change. **Clear** removes the filter. The filter stays when you change the
   period or project, as long as the new numbers have that value.
 - **Privacy chip** — shows this server's privacy mode and when visitors are forgotten; click it for the
-  full list of what is and isn't stored.
+  full list of what is and isn't stored. **Download privacy statement** there saves a paragraph for your site's
+  privacy policy, written from your server's settings, with the details under it.
 
 The version of Mini Numbers you run is at the foot of the sidebar. Click **What's new** next to it to read what
 changed in this version and the ones before; each version links to its release notes on GitHub. After the server is

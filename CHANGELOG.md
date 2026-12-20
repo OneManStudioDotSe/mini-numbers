@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Notes on the views chart.** Mark a release, a campaign or an outage on the day it happened with Add note on
   Views over time. Each note draws a dashed line on its day (or week), shows in that day's tooltip and is listed
   under the chart. Admins add and delete notes; viewers see them.
+- **A privacy statement to download.** The privacy chip's dialog has Download privacy statement: a Markdown file
+  with a paragraph for your site's privacy policy, written from this server's privacy mode, visitor-code window and
+  retention, followed by what is stored, never stored and forgotten, what the tracking code keeps in the browser,
+  and what to check before you paste it.
 
 ### Changed
 
