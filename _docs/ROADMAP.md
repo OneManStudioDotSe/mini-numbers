@@ -3,7 +3,7 @@
 The one place for what's next: owner actions, milestones, known gaps and feature ideas. What already shipped
 is in [CHANGELOG.md](../CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-12-20.
 
-**Versions:** 1.0.0 (2026-11-22) is the first public release; 1.6.0 (2026-12-20) is the current one and runs on the
+**Versions:** 1.0.0 (2026-11-22) is the first public release; 1.7.0 (2026-12-20) is the current one and runs on the
 owner's server, stats.falieris.com.
 
 **Positioning:** the easiest and most private analytics you can self-host — one program, SQLite built in, every
@@ -44,6 +44,7 @@ feature included. Not a race for feature parity with Plausible, Umami or PostHog
 - [x] **Release 1.4.1** (2026-12-19): the release JAR and the `1.4.1`, `1.4` and `latest` images are published.
 - [x] **Release 1.5.0** (2026-12-20): the release JAR and the `1.5.0`, `1.5` and `latest` images are published.
 - [x] **Release 1.6.0** (2026-12-20): the release JAR and the `1.6.0`, `1.6` and `latest` images are published.
+- [x] **Release 1.7.0** (2026-12-20): the release JAR and the `1.7.0`, `1.7` and `latest` images are published.
 - [x] **Run [GO-LIVE.md](GO-LIVE.md)** on the production server (2026-12-17, with 1.1.0): HTTPS, smoke test, recreated
       containers, nightly backup, firewall and the first real visits. Still to do there: an uptime monitor (GET
       requests; `/health` refuses HEAD).
@@ -106,11 +107,11 @@ S/M/L is a rough size. "Who has it" shows it's expected, not that we should copy
 
 | # | Idea | Size | Who has it | Why it fits |
 |---|------|------|------------|-------------|
-| 1 | **Annotations** — mark releases or campaigns on the views chart | S | Umami, Plausible, Rybbit, Matomo | Done after 1.6.0 (unreleased): Add note on Views over time |
+| 1 | **Annotations** — mark releases or campaigns on the views chart | S | Umami, Plausible, Rybbit, Matomo | Done in 1.7.0: Add note on Views over time |
 | 2 | **Read-only MCP server** — ask Claude/ChatGPT about your stats, using the existing API | S–M | Umami, Rybbit, OpenPanel, PostHog, Plausible cloud | Now expected; our REST API and OpenAPI file do most of the work |
 | 3 | **Bot and AI-crawler filter v2** — data-centre IP ranges, flood detection, AI crawlers counted apart from people, a visible "filtered" count | M | Rybbit, Matomo, Fathom, Plausible | Honest numbers are the product; we only check the user agent today |
 | 4 | **Share links** — a read-only dashboard link with an expiry date, for clients or the public | S | Fathom, Plausible | Builds on the widget/key infrastructure |
-| 6 | **Privacy receipt** — a downloadable plain-language statement of what this server stores, for a site's privacy policy or DPIA | S | Nobody | Done after 1.6.0 (unreleased): Download privacy statement in the privacy dialog |
+| 6 | **Privacy receipt** — a downloadable plain-language statement of what this server stores, for a site's privacy policy or DPIA | S | Nobody | Done in 1.7.0: Download privacy statement in the privacy dialog |
 | 7 | **Importers** — Plausible CSV, Umami, GoatCounter, GA4 | M | Plausible, Matomo, Pirsch, Rybbit | Catches people leaving dormant tools (Vince, Shynet, Ackee) |
 | 8 | **Footprint proof** — measured idle memory, a low-memory setting, a Raspberry Pi guide | S | Medama (256 MB), GoatCounter | Answers "the JVM is heavy" before it's asked |
 | 9 | **Journeys** — common paths through the site, grouped to sections in Paranoid mode | M | Umami, Rybbit, OpenPanel, Plausible cloud | Standard in 2026, and computable from existing events |

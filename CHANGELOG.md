@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-20
+
+Notes on the views chart, a privacy statement to download, a Filter by that narrows the whole report, and 30 bug
+fixes from a read of the whole codebase. Revenue, email reports and widgets are now part of every server, and
+webhooks are gone.
+
+**Upgrading from 1.6.0**
+
+- Pull the new image (`1.7.0` or `latest`) or replace the JAR, and restart. The `webhooks` and
+  `webhook_deliveries` tables are dropped when the server starts; nothing else in the database changes.
+- Two numbers are counted differently, so they will not match what 1.6.0 showed for the same period: Unique
+  visitors (now visitors with a page view) can read slightly lower, and Average session duration is now measured
+  from a session's first event to its last.
+- `LABS`, `TRACKER_HEARTBEAT_INTERVAL` and `TRACKER_SPA_ENABLED` in your settings are ignored and can be removed.
+- Tracked sites get the new tracker on their next page load; nothing to change on them.
+
 ### Added
 
 - **Notes on the views chart.** Mark a release, a campaign or an outage on the day it happened with Add note on
