@@ -7,6 +7,7 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
 import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -368,7 +369,6 @@ class TrackingWorkflowTest {
             "funnels" to """{"name":"Funnel","steps":[{"name":"A","stepType":"url","matchValue":"/a"},
                 {"name":"B","stepType":"url","matchValue":"/b"}]}""",
             "segments" to """{"name":"Segment","filters":[{"field":"browser","operator":"equals","value":"Chrome","logic":"AND"}]}""",
-            "webhooks" to """{"url":"https://example.com/hook","events":["goal_conversion"]}""",
             "email-reports" to """{"recipientEmail":"owner@example.com","schedule":"WEEKLY"}""",
             "demo-data" to """{"count":20,"timeScope":1}"""
         )
@@ -380,17 +380,7 @@ class TrackingWorkflowTest {
             assertTrue(response.status.isSuccess(), "create $path: ${response.status}")
         }
 
-        // A delivery row hangs off the webhook, two levels below the project
-        val (funnelIds, webhookId) = transaction {
-            val webhookId = Webhooks.selectAll().where { Webhooks.projectId eq uuid }.single()[Webhooks.id]
-            WebhookDeliveries.insert {
-                it[id] = UUID.randomUUID()
-                it[WebhookDeliveries.webhookId] = webhookId
-                it[eventType] = "goal_conversion"
-                it[payload] = "{}"
-            }
-            Funnels.selectAll().where { Funnels.projectId eq uuid }.map { it[Funnels.id] } to webhookId
-        }
+        val funnelIds = transaction { Funnels.selectAll().where { Funnels.projectId eq uuid }.map { it[Funnels.id] } }
 
         fun rows(): Map<String, Long> = transaction {
             mapOf(
@@ -399,8 +389,6 @@ class TrackingWorkflowTest {
                 "funnels" to Funnels.selectAll().where { Funnels.projectId eq uuid }.count(),
                 "funnel_steps" to FunnelSteps.selectAll().where { FunnelSteps.funnelId inList funnelIds }.count(),
                 "segments" to Segments.selectAll().where { Segments.projectId eq uuid }.count(),
-                "webhooks" to Webhooks.selectAll().where { Webhooks.projectId eq uuid }.count(),
-                "webhook_deliveries" to WebhookDeliveries.selectAll().where { WebhookDeliveries.webhookId eq webhookId }.count(),
                 "email_reports" to EmailReports.selectAll().where { EmailReports.projectId eq uuid }.count(),
                 "projects" to Projects.selectAll().where { Projects.id eq uuid }.count()
             )
@@ -410,6 +398,44 @@ class TrackingWorkflowTest {
         val deleteResponse = authClient.delete("/admin/projects/$projectId")
         assertEquals(HttpStatusCode.NoContent, deleteResponse.status)
         assertEquals(emptyList(), rows().filter { it.value > 0L }.keys.toList(), "rows left behind by the delete")
+    }
+
+    // The tables of the webhooks removed in 1.7.0, as older versions made them
+    private object OldWebhooks : Table("webhooks") {
+        val id = javaUUID("id")
+        val projectId = javaUUID("project_id").references(Projects.id)
+        override val primaryKey = PrimaryKey(id)
+    }
+
+    private object OldWebhookDeliveries : Table("webhook_deliveries") {
+        val id = javaUUID("id")
+        val webhookId = javaUUID("webhook_id").references(OldWebhooks.id)
+        override val primaryKey = PrimaryKey(id)
+    }
+
+    @Test
+    fun `the old webhook tables are dropped, so a project that had webhooks can still be deleted`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        assertEquals(HttpStatusCode.OK, authClient.login().status, "login")
+        val created = authClient.post("/admin/projects") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Had webhooks ${System.nanoTime()}","domain":"hooks.example"}""")
+        }
+        val projectId = UUID.fromString(Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(created.bodyAsText())!!.groupValues[1])
+
+        transaction {
+            SchemaUtils.create(OldWebhooks, OldWebhookDeliveries)
+            val webhookId = UUID.randomUUID()
+            OldWebhooks.insert { it[id] = webhookId; it[OldWebhooks.projectId] = projectId }
+            OldWebhookDeliveries.insert { it[id] = UUID.randomUUID(); it[OldWebhookDeliveries.webhookId] = webhookId }
+            with(DatabaseFactory) { dropRemovedTables() }
+        }
+        transaction {
+            assertFalse(OldWebhooks.exists(), "webhooks table")
+            assertFalse(OldWebhookDeliveries.exists(), "webhook_deliveries table")
+        }
+        assertEquals(HttpStatusCode.NoContent, authClient.delete("/admin/projects/$projectId").status)
     }
 
     @Test

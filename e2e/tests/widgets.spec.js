@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { loginViaApi, createProject, SERVER } = require('../helpers');
 
-test.describe('widgets (lab)', () => {
+test.describe('widgets', () => {
   test('widgets stay off until the switch in Settings turns them on for the project', async ({ page }, testInfo) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaApi(page.request);

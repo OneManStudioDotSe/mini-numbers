@@ -4,8 +4,7 @@ info:
   description: |
     Privacy-first, minimalist web analytics API. No cookies, no PII storage.
     Admin endpoints (`/admin/...`, also served as `/api/...`) need a signed-in session cookie from
-    `POST /api/login` or a Bearer token from `POST /api/token`. Revenue, webhooks, email reports and
-    widgets are labs: with their lab off, their routes answer 404.
+    `POST /api/login` or a Bearer token from `POST /api/token`.
   version: 1.6.0
   license:
     name: MIT
@@ -234,29 +233,6 @@ paths:
                   privacyMode: { type: string, enum: [STANDARD, STRICT, PARANOID] }
                   hashRotationHours: { type: integer }
                   dataRetentionDays: { type: integer, description: 0 means keep forever }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /admin/labs:
-    get:
-      summary: Labs switched on
-      description: |
-        The labs switched on with the LABS setting. A lab that is off has no routes (404) and the
-        dashboard removes its elements. Keys: widgets, revenue, webhooks, email-reports.
-      tags: [Authentication]
-      security:
-        - sessionCookie: []
-        - bearerAuth: []
-      responses:
-        '200':
-          description: Enabled labs
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  enabled:
-                    type: array
-                    items: { type: string, enum: [widgets, revenue, webhooks, email-reports] }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /admin/users:
@@ -777,7 +753,7 @@ paths:
 
   /admin/projects/{id}/widgets:
     get:
-      summary: Whether the project's public key may read the widget endpoints (widgets lab)
+      summary: Whether the project's public key may read the widget endpoints
       tags: [Projects]
       parameters:
         - name: id
@@ -794,7 +770,7 @@ paths:
                 properties:
                   enabled: { type: boolean }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { description: No such project, or the widgets lab is off }
+        '404': { description: No such project }
     put:
       summary: Turn the project's widgets on or off (admin)
       tags: [Projects]
@@ -816,7 +792,7 @@ paths:
         '400': { description: Invalid body }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { description: No such project, or the widgets lab is off }
+        '404': { description: No such project }
 
   /admin/projects/{id}/rotate-api-key:
     post:
@@ -1095,141 +1071,6 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
-  /admin/projects/{id}/webhooks:
-    get:
-      summary: List webhooks
-      tags: [Webhooks]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        '200':
-          description: List of webhooks
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/WebhookResponse'
-    post:
-      summary: Create webhook
-      tags: [Webhooks]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateWebhookRequest'
-      responses:
-        '201':
-          description: Webhook created (includes secret, shown only once)
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  id: { type: string, format: uuid }
-                  secret: { type: string }
-                  success: { type: boolean }
-        '400': { description: Invalid URL (must use HTTPS, valid, and not a link-local address) }
-
-  /admin/projects/{id}/webhooks/{webhookId}:
-    put:
-      summary: Pause or resume a webhook
-      tags: [Webhooks]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-        - name: webhookId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [isActive]
-              properties:
-                isActive: { type: boolean }
-      responses:
-        '200': { description: Updated }
-        '404': { description: Webhook not found }
-    delete:
-      summary: Delete webhook
-      tags: [Webhooks]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-        - name: webhookId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        '204': { description: Webhook deleted }
-        '404': { description: Webhook not found }
-
-  /admin/projects/{id}/webhooks/{webhookId}/deliveries:
-    get:
-      summary: List webhook deliveries
-      tags: [Webhooks]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-        - name: webhookId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        '200':
-          description: Last 50 deliveries
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/WebhookDeliveryResponse'
-        '404': { description: Webhook not found }
-
-  /admin/projects/{id}/webhooks/{webhookId}/test:
-    post:
-      summary: Send test webhook
-      tags: [Webhooks]
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-        - name: webhookId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        '200':
-          description: Test webhook queued
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success: { type: boolean }
-                  message: { type: string }
-        '404': { description: Webhook not found }
-
   # ── Email Reports ──────────────────────────────────────────────
 
   /admin/projects/{id}/email-reports:
@@ -1446,7 +1287,7 @@ paths:
                 properties:
                   activeVisitors: { type: integer }
                   timestamp: { type: string, format: date-time }
-        '404': { description: Unknown key, widgets off for this project, or the widgets lab is off }
+        '404': { description: Unknown key, or widgets off for this project }
         '429': { description: Rate limit exceeded }
 
   /widget/pageviews:
@@ -1481,7 +1322,7 @@ paths:
                   scope: { type: string }
                   filter: { type: string }
                   path: { type: string, description: Present when scope is page }
-        '404': { description: Unknown key, widgets off for this project, or the widgets lab is off }
+        '404': { description: Unknown key, or widgets off for this project }
         '429': { description: Rate limit exceeded }
 
   /widget/toppages:
@@ -1516,7 +1357,7 @@ paths:
                         path: { type: string }
                         views: { type: integer }
                   filter: { type: string }
-        '404': { description: Unknown key, widgets off for this project, or the widgets lab is off }
+        '404': { description: Unknown key, or widgets off for this project }
         '429': { description: Rate limit exceeded }
 
   /widget/sparkline:
@@ -1545,7 +1386,7 @@ paths:
                         date: { type: string, format: date }
                         views: { type: integer }
                   maxValue: { type: integer }
-        '404': { description: Unknown key, widgets off for this project, or the widgets lab is off }
+        '404': { description: Unknown key, or widgets off for this project }
         '429': { description: Rate limit exceeded }
 
 components:
@@ -1676,37 +1517,6 @@ components:
         operator: { type: string, enum: ['equals', 'not_equals', 'contains', 'starts_with'] }
         value: { type: string }
         logic: { type: string, enum: ['AND', 'OR'], default: 'AND' }
-
-    CreateWebhookRequest:
-      type: object
-      required: [url]
-      properties:
-        url: { type: string, format: uri, description: Must use HTTPS }
-        events:
-          type: array
-          items: { type: string, enum: ['goal_conversion', 'traffic_spike'] }
-          default: ['goal_conversion', 'traffic_spike']
-
-    WebhookResponse:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        projectId: { type: string, format: uuid }
-        url: { type: string }
-        events: { type: array, items: { type: string } }
-        isActive: { type: boolean }
-        createdAt: { type: string, format: date-time }
-
-    WebhookDeliveryResponse:
-      type: object
-      properties:
-        id: { type: string, format: uuid }
-        eventType: { type: string }
-        responseCode: { type: integer, nullable: true }
-        attempt: { type: integer }
-        status: { type: string, enum: ['pending', 'success', 'failed'] }
-        createdAt: { type: string, format: date-time }
-        deliveredAt: { type: string, format: date-time, nullable: true }
 
     CreateEmailReportRequest:
       type: object

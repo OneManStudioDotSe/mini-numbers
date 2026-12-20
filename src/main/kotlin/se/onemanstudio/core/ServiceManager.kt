@@ -9,7 +9,6 @@ import se.onemanstudio.db.DatabaseFactory
 import se.onemanstudio.db.Events
 import se.onemanstudio.db.Users
 import se.onemanstudio.services.GeoLocationService
-import se.onemanstudio.services.WebhookService
 import java.time.LocalDateTime
 import java.util.Timer
 import java.util.TimerTask
@@ -35,8 +34,7 @@ import java.util.UUID
  * 4. **GeoLocationService** — load MaxMind `.mmdb` file (optional, non-fatal).
  * 5. **JwtService** and **SessionSigner** — HMAC-SHA256 keys for API tokens and the session cookie.
  * 6. **Data retention timer** — background task that purges old events every 6 h.
- * 7. **Labs** and **EmailService** — the labs switched on, and the SMTP transport; the report scheduler
- *    starts only with the `email-reports` lab on.
+ * 7. **EmailService** — the SMTP transport, and the report scheduler when SMTP is configured.
  *
  * ## Thread safety
  * All public methods are `@Synchronized` so concurrent calls (e.g. two
@@ -126,16 +124,15 @@ object ServiceManager {
             SessionSigner.init(config.security.serverSalt, secureCookie = !config.server.isDevelopment)
             logger.info("JWT service and session signer initialized")
 
-            // 5. Start the cleanup timer (event retention if configured, webhook delivery trim always)
+            // 5. Start the cleanup timer (event retention, if configured)
             startRetentionCleanup(config.privacy.dataRetentionDays, logger)
             if (config.privacy.dataRetentionDays > 0) {
                 logger.info("Data retention policy active: ${config.privacy.dataRetentionDays} days")
             }
 
             // 6. Initialize email service and scheduler
-            Labs.init(config.labs)
             se.onemanstudio.services.EmailService.init(config.email)
-            if (Labs.isOn(Lab.EMAIL_REPORTS)) se.onemanstudio.services.EmailService.startScheduler()
+            se.onemanstudio.services.EmailService.startScheduler()
 
             currentState = State.READY
             startTime = System.currentTimeMillis()
@@ -176,7 +173,7 @@ object ServiceManager {
     }
 
     /**
-     * Start periodic cleanup: events older than [retentionDays] (when above 0) and old webhook deliveries (always)
+     * Start periodic cleanup: events older than [retentionDays] (when above 0)
      */
     private fun startRetentionCleanup(retentionDays: Int, logger: Logger) {
         stopRetentionCleanup()
@@ -194,10 +191,6 @@ object ServiceManager {
                             if (deleted > 0) {
                                 logger.info("Data retention cleanup: deleted $deleted events older than $retentionDays days")
                             }
-                        }
-                        val trimmed = WebhookService.trimDeliveries()
-                        if (trimmed > 0) {
-                            logger.info("Trimmed $trimmed webhook deliveries older than ${WebhookService.DELIVERY_HISTORY_DAYS} days")
                         }
                     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                         logger.error("Data retention cleanup failed: ${e.message}")

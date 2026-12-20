@@ -53,7 +53,7 @@ Requests over a limit get HTTP 429 and the event is dropped. A request body over
 |---------|---------|--------------|
 | `PRIVACY_MODE` | `STANDARD` | `STANDARD`, `STRICT` or `PARANOID` — what is stored, see [Privacy](privacy) |
 | `HASH_ROTATION_HOURS` | `24` | After how many hours a returning visitor counts as new (1–8760) |
-| `DATA_RETENTION_DAYS` | `0` | Delete events older than this many days; `0` keeps everything. Checked every 6 hours (the same job trims webhook deliveries older than 30 days) |
+| `DATA_RETENTION_DAYS` | `0` | Delete events older than this many days; `0` keeps everything. Checked every 6 hours |
 
 ## Database
 
@@ -70,29 +70,10 @@ Requests over a limit get HTTP 429 and the event is dropped. A request body over
 
 Tables are created and updated automatically at start-up.
 
-## Labs
-
-Features that are complete but still new, so they are not on for everyone. They are off by default: their parts of
-the dashboard are hidden and their API answers 404. Turn on the ones you want with a comma-separated list, then
-restart:
-
-```bash
-LABS=webhooks,revenue
-```
-
-| Lab | What it adds |
-|-----|--------------|
-| `revenue` | Net revenue and refunds per currency, revenue per event and attribution from events with a `revenue` property, and a revenue section in the CSV report |
-| `webhooks` | Signed HTTP calls when a goal converts or traffic spikes ([details](developers#webhooks)) |
-| `email-reports` | Scheduled email summaries (also needs the SMTP settings below) |
-| `widgets` | Embeddable live numbers ([details](developers#widgets)). Off for each project until switched on in its settings; while on, anyone with the project key from your site's HTML can read them |
-
-Data collected while a lab is off is kept, so turning it on later shows the history too.
-
 ## Email reports
 
-Email reports are a [lab](#labs) (`LABS=email-reports`) and stay switched off until `SMTP_HOST` and `SMTP_FROM`
-are set as well.
+Email reports are sent once `SMTP_HOST` and `SMTP_FROM` are set; without them the dialog says the mail server is not
+configured.
 
 | Setting | Default | What it does |
 |---------|---------|--------------|

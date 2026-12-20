@@ -58,7 +58,7 @@ Placeholders: `stats.example.com` is your analytics domain, `$KEY` the key of th
   EOF
   chmod 600 .env && grep ADMIN_PASSWORD .env   # store this password in your password manager
   ```
-  Leave `LABS` out: every lab stays off. Leave `KTOR_DEVELOPMENT` out (it must be `false` in production).
+  Leave `KTOR_DEVELOPMENT` out (it must be `false` in production).
   To use the setup screen instead, keep only `DOMAIN` and `TZ`, and create the account right after the start: the setup
   closes after 30 minutes (`docker compose restart mini-numbers` opens it again).
 - [ ] **Start:** `docker compose pull && docker compose up -d`
@@ -94,8 +94,8 @@ BASE_URL=https://stats.example.com PROJECT_KEY=$KEY ./smoke.sh
 - [ ] **Privacy signal:** with Global Privacy Control on (Brave, Firefox with the setting, or a GPC extension), a visit
       is *not* counted.
 - [ ] **Every section**, light and dark theme: Overview, Content & Pages, Traffic Sources, Audience & Technology (chart
-      and globe), Time Patterns, Events, Real-Time, Conversions. Conversions shows goals, funnels and
-      segments; no section shows revenue, webhooks or email reports.
+      and globe), Time Patterns, Events & Revenue, Real-Time, Conversions. Conversions shows goals, funnels and
+      segments; Events & Revenue shows "No revenue data yet" until a purchase arrives.
 - [ ] **A goal:** Conversions → Manage goals → a page goal for a path you visit; it counts after the next visit.
 - [ ] **Raw events and CSV:** Raw events lists the visits; the export downloads and opens.
 - [ ] **Phone width:** the dashboard on a phone, sidebar behind the menu button.
@@ -141,17 +141,10 @@ BASE_URL=https://stats.example.com PROJECT_KEY=$KEY ./smoke.sh
    `docker run --rm --volumes-from mini-numbers -v "$PWD":/backup alpine sh -c 'rm -rf /app/data/* && tar xzf /backup/mini-numbers-backup.tgz -C /app/data'`.
 3. `docker compose up -d` and run `./smoke.sh`.
 
-## 10. Trying a lab in production
+## 10. Widgets in production
 
-Labs are features that work but aren't verified for everyone (see `docs/configuration.md#labs`). To try one on your
-own server only:
-
-- [ ] Add `LABS=webhooks` (comma-separate several) to `.env`, then `docker compose up -d` to recreate the container.
-- [ ] `./smoke.sh` prints it under "labs on", and the feature appears in the dashboard.
-- [ ] Remove the line and recreate to switch it off again; stored data is kept either way.
-- [ ] With `widgets` on, a project still answers nothing until an admin switches on **Embeddable widgets** in its
-      Settings. Only do that for a site whose numbers may be public: anyone with the key from the site's HTML can
-      then read them.
+- [ ] A project answers nothing on `/widget/...` until an admin switches on **Embeddable widgets** in its Settings.
+      Only do that for a site whose numbers may be public: anyone with the key from the site's HTML can then read them.
 
 ## 11. Afterwards
 

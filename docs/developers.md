@@ -6,7 +6,7 @@ nav_order: 7
 
 # For developers
 
-The tracking snippet, custom events, embeddable widgets, the REST API and webhooks.
+The tracking snippet, custom events, embeddable widgets and the REST API.
 
 ---
 
@@ -48,8 +48,7 @@ properties are stored as sent — keep personal data out of them.
 ## Widgets
 
 {: .warning }
-Widgets are a [lab](configuration#labs), off unless `LABS` includes `widgets`, and then off for each project
-until an admin turns on **Settings → Project → Embeddable widgets**. While a project has them on,
+Widgets are off for each project until an admin turns on **Settings → Project → Embeddable widgets**. While a project has them on,
 anyone who copies its project key from your site's HTML can read the numbers below for that site.
 
 Show live numbers on your own pages. Add a placeholder and the widget script:
@@ -124,30 +123,3 @@ lines to add, filled in with your server's address and project key. Three things
   same name from both, and the dashboard shows one app with each platform's versions. A plain HTTP-library User-Agent
   shows up as an "Unknown" device, and one containing "bot", "crawl" or "spider" is answered with `202` and not stored.
 - The server reads no privacy header. To let someone opt out, send nothing.
-
----
-
-## Webhooks
-
-A [lab](configuration#labs): on when `LABS` includes `webhooks`. Set up in **Settings → Project → Manage webhooks**. Mini Numbers sends a `POST` with a JSON body when a
-conversion goal is reached or traffic spikes. Each request carries:
-
-- `X-MiniNumbers-Event` — `goal_conversion` or `traffic_spike`
-- `X-MiniNumbers-Signature` — `sha256=` + the HMAC-SHA256 of the raw body, keyed with the webhook's secret
-
-Check the signature before trusting a request (Python):
-
-```python
-import hmac, hashlib
-expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-valid = hmac.compare_digest(signature_header, expected)
-```
-
-A traffic spike is 20 or more page views in the last 10 minutes and more than twice the average of the six
-10-minute windows before; it fires at most once per 10 minutes, and not in the first 70 minutes after the server
-starts. A failed delivery is tried up to three times (5 s, then 10 s apart); a retry does not go out if the
-webhook was paused or deleted meanwhile, and a restart drops retries still waiting. Addresses in the link-local range (169.254.0.0/16, fe80::/10) are
-refused; localhost and your own network are allowed. Delivery history older than 30 days is deleted.
-
-The body is plain JSON, not a Slack or Discord message format; connect those through a tool such as Zapier,
-n8n or a small script.

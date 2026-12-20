@@ -1,7 +1,5 @@
 package se.onemanstudio.config.models
 
-import se.onemanstudio.core.Lab
-
 /**
  * Root configuration for Mini Numbers application
  * All settings loaded from environment variables or .env file
@@ -13,6 +11,5 @@ data class AppConfig(
     val geoip: GeoIPConfig,
     val rateLimit: RateLimitConfig,
     val privacy: PrivacyConfig = PrivacyConfig(),
-    val email: EmailConfig = EmailConfig(),
-    val labs: Set<Lab> = emptySet()
+    val email: EmailConfig = EmailConfig()
 )

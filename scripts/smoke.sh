@@ -93,15 +93,13 @@ if [ -n "$token" ]; then
     [ "$code" = "200" ] && pass "dashboard report answers (24h)" || fail "dashboard report answered $code"
   fi
 
-  # 8. Widgets answer only when their lab is on (they expose stats to anyone holding the public key)
-  labs=$(curl -sS --max-time 10 -H "$auth" "$BASE_URL/api/labs")
+  # 8. Widgets answer only for a project that switched them on (they expose stats to anyone holding the public key)
   code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$BASE_URL/widget/realtime?key=$PROJECT_KEY")
-  if printf '%s' "$labs" | grep -q '"widgets"'; then
-    [ "$code" = "200" ] && pass "widgets lab is on and answers" || fail "widgets lab is on but /widget/realtime answered $code"
-  else
-    [ "$code" = "404" ] && pass "widgets are off (404)" || fail "widgets lab is off but /widget/realtime answered $code"
-  fi
-  printf '        labs on: %s\n' "$(printf '%s' "$labs" | grep -o '\[[^]]*\]')"
+  case "$code" in
+    404) pass "widgets are off for this project (404)" ;;
+    200) pass "widgets are on for this project and answer" ;;
+    *) fail "/widget/realtime answered $code" ;;
+  esac
 else
   skip "stored-data, report and widget checks (no API sign-in)"
 fi

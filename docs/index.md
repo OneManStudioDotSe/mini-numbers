@@ -25,8 +25,8 @@ It's one program with its own database, so it runs on a small server next to not
   off, and saved visitor segments.
 - **Live view**: visitors in the last five minutes, a globe, an hourly heatmap and a year-long activity calendar.
 - **Sharing your data**: CSV export and a REST API.
-- **Labs**: revenue, signed webhooks, email reports and embeddable widgets, off until you
-  [switch them on](configuration#labs).
+- **Revenue, email reports and widgets**: revenue by source and campaign, scheduled email summaries, and live
+  numbers for your own pages.
 - **Privacy you choose**: three privacy modes and an adjustable "forget visitors after" window.
 
 ---

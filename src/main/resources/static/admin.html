@@ -647,8 +647,8 @@
                     <div class="dashboard-section__title">
                         <i class="ri-flashlight-line"></i>
                         <div>
-                            <h2>Events<span data-lab="revenue"> &amp; Revenue</span></h2>
-                            <p><span data-app-text="Custom events sent with MiniNumbers.event()">Custom events tracked via MiniNumbers.track()</span><span data-lab="revenue"><span data-app-text=", revenue totals and average order value">, revenue totals, average order value, and which referrers and campaigns generate actual income</span></span>.</p>
+                            <h2>Events &amp; Revenue</h2>
+                            <p><span data-app-text="Custom events sent with MiniNumbers.event()">Custom events tracked via MiniNumbers.track()</span><span data-app-text=", revenue totals and average order value">, revenue totals, average order value, and which referrers and campaigns generate actual income</span>.</p>
                         </div>
                     </div>
                     <i class="ri-arrow-down-s-line dashboard-section__chevron"></i>
@@ -670,7 +670,7 @@
                     </div>
 
                     <!-- Revenue -->
-                    <div class="card mt-lg" id="revenue-section" data-lab="revenue" style="display: none;">
+                    <div class="card mt-lg" id="revenue-section" style="display: none;">
                         <div class="chart-card__header mb-lg">
                             <h3 class="chart-card__title">
                                 <i class="ri-money-dollar-circle-line"></i> Revenue
@@ -1109,7 +1109,7 @@ MiniNumbers.track("donation", {
                         </div>
                     </div>
 
-                    <div class="form-group" data-lab="widgets" data-admin-only data-web-only>
+                    <div class="form-group" data-admin-only data-web-only>
                         <label for="setting-project-widgets">Embeddable widgets</label>
                         <div class="flex items-center gap-sm">
                             <label class="toggle-switch shrink-0">
@@ -1120,14 +1120,10 @@ MiniNumbers.track("donation", {
                         </div>
                     </div>
 
-                    <div class="form-group" data-lab="webhooks email-reports" data-admin-only>
-                        <label>Automations</label>
+                    <div class="form-group" data-admin-only>
+                        <label>Email reports</label>
                         <div class="flex gap-sm flex-wrap">
-                            <button class="btn btn-ghost btn-sm" id="manage-webhooks-btn" data-lab="webhooks">
-                                <i class="ri-webhook-line"></i>
-                                <span>Manage webhooks</span>
-                            </button>
-                            <button class="btn btn-ghost btn-sm" id="manage-email-reports-btn" data-lab="email-reports" aria-label="Manage email reports">
+                            <button class="btn btn-ghost btn-sm" id="manage-email-reports-btn" aria-label="Manage email reports">
                                 <i class="ri-mail-send-line"></i>
                                 <span>Manage email reports</span>
                             </button>
@@ -1209,7 +1205,7 @@ MiniNumbers.track("donation", {
                     <label class="check-label">
                         <input type="checkbox" class="export-section-cb" value="custom-events"> Custom events
                     </label>
-                    <label class="check-label" data-lab="revenue" data-web-only>
+                    <label class="check-label" data-web-only>
                         <input type="checkbox" class="export-section-cb" value="revenue"> Revenue attribution
                     </label>
                     <label class="check-label">
@@ -1463,156 +1459,6 @@ MiniNumbers.track("donation", {
                             <tr><td class="cell-placeholder" colspan="4">Loading...</td></tr>
                         </tbody>
                     </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Webhooks Management Modal -->
-    <div id="webhooks-modal" class="modal" role="dialog" aria-labelledby="webhooks-modal-title" aria-modal="true">
-        <div class="modal-backdrop"></div>
-        <div class="modal-content modal-content--wide">
-            <div class="modal-header">
-                <h2 id="webhooks-modal-title">Manage webhooks</h2>
-                <button class="modal-close" id="close-webhooks-modal" aria-label="Close dialog">&times;</button>
-            </div>
-            <div class="modal-body">
-
-                <!-- Setup Guide (collapsible) -->
-                <div class="accordion">
-                    <button class="accordion__toggle font-medium text-sm" id="webhook-guide-toggle" aria-expanded="false">
-                        <span><i class="ri-question-line mr-sm text-accent"></i> How to set up webhooks</span>
-                        <i class="ri-arrow-down-s-line"></i>
-                    </button>
-                    <div class="accordion__body" id="webhook-guide-content" style="display: none;">
-                        <p class="text-secondary mb-md">
-                            Webhooks let Mini Numbers send real-time HTTP POST notifications to your server when important events occur. You can use them to trigger Slack alerts, update dashboards, or integrate with any external service.
-                        </p>
-
-                        <h4 class="subheading">Supported event types</h4>
-                        <ul class="text-secondary pl-md-plus mb-md">
-                            <li><strong>goal_conversion</strong> &mdash; Fires when a visitor triggers one of your active conversion goals (URL visit or custom event match).</li>
-                            <li><strong>traffic_spike</strong> &mdash; Fires when incoming traffic exceeds 2&times; the rolling average rate, indicating an unusual surge.</li>
-                        </ul>
-
-                        <h4 class="subheading">Payload format</h4>
-                        <pre class="code-block">{
-  "event": "goal_conversion",
-  "projectId": "uuid-here",
-  "goalName": "Signup",
-  "goalType": "event",
-  "matchValue": "signup",
-  "timestamp": "2026-02-27T14:30:00",
-  "path": "/pricing",
-  "eventName": "signup"
-}</pre>
-
-                        <h4 class="subheading">HMAC signature verification</h4>
-                        <p class="text-secondary mb-sm">Every delivery includes an <code class="code-chip code-chip--sm">X-MiniNumbers-Signature</code> header. Verify it to ensure the request is authentic:</p>
-                        <pre class="code-block"><span class="text-muted">// Node.js</span>
-const crypto = require('crypto');
-const signature = req.headers['x-mininumbers-signature'];
-const expected = 'sha256=' + crypto
-  .createHmac('sha256', YOUR_WEBHOOK_SECRET)
-  .update(JSON.stringify(req.body))
-  .digest('hex');
-const valid = crypto.timingSafeEqual(
-  Buffer.from(signature), Buffer.from(expected)
-);
-
-<span class="text-muted"># Python</span>
-import hmac, hashlib
-signature = request.headers['X-MiniNumbers-Signature']
-expected = 'sha256=' + hmac.new(
-    SECRET.encode(), request.data, hashlib.sha256
-).hexdigest()
-valid = hmac.compare_digest(signature, expected)</pre>
-
-                        <h4 class="subheading">Setup steps</h4>
-                        <ol class="text-secondary pl-md-plus mb-md">
-                            <li>Create an HTTPS endpoint on your server that accepts POST requests.</li>
-                            <li>Add the webhook URL below and select which events to subscribe to.</li>
-                            <li>Save the HMAC secret shown after creation &mdash; it&rsquo;s only displayed once.</li>
-                            <li>Use <strong>Send Test</strong> to verify your endpoint receives the delivery.</li>
-                            <li>Check the <strong>Delivery log</strong> to monitor success/failure status.</li>
-                        </ol>
-
-                        <h4 class="subheading">Integration recipes</h4>
-                        <ul class="text-secondary pl-md-plus mb-md">
-                            <li><strong>Slack:</strong> Use an <a href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noopener">Incoming Webhook URL</a> &mdash; paste the Slack webhook URL directly.</li>
-                            <li><strong>Discord:</strong> Create a webhook in Channel Settings &rarr; Integrations &rarr; use the <code class="code-chip code-chip--sm">/slack</code> suffix for Slack-compatible format.</li>
-                            <li><strong>Zapier:</strong> Create a &ldquo;Catch Hook&rdquo; trigger and paste the Zapier webhook URL.</li>
-                            <li><strong>Custom server:</strong> Any HTTPS endpoint that returns 2xx on success.</li>
-                        </ul>
-
-                        <h4 class="subheading">Troubleshooting</h4>
-                        <ul class="text-secondary pl-md-plus">
-                            <li>URLs must use <strong>HTTPS</strong> &mdash; HTTP is rejected for security.</li>
-                            <li>Your endpoint must respond within <strong>10 seconds</strong> or the delivery is marked as failed.</li>
-                            <li>A delivery that fails is <strong>tried up to 3 times</strong> in all, 5 s and then 10 s apart. A paused or deleted webhook gets no further retries.</li>
-                            <li>Addresses in the link-local range (169.254.x.x, fe80::) are refused; your own network and localhost are fine.</li>
-                            <li>Check the delivery log for response codes. Deliveries older than 30 days are removed.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Create Form -->
-                <div class="form-section">
-                    <h3 class="mt-0">Add new webhook</h3>
-                    <div class="grid-2-cols settings-section-content">
-                        <div class="form-group">
-                            <label for="webhook-url">Webhook URL (HTTPS)</label>
-                            <input type="url" id="webhook-url" class="input" placeholder="https://your-server.com/webhook">
-                        </div>
-                        <div class="form-group">
-                            <label>Events</label>
-                            <div class="flex gap-md flex-wrap">
-                                <label class="check-label check-label--tight">
-                                    <input type="checkbox" class="webhook-event-cb" value="goal_conversion" checked> goal_conversion
-                                </label>
-                                <label class="check-label check-label--tight">
-                                    <input type="checkbox" class="webhook-event-cb" value="traffic_spike" checked> traffic_spike
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    <button class="btn btn-primary mt-sm" id="create-webhook-btn">Add webhook</button>
-                </div>
-
-                <!-- Secret Display (shown once after creation) -->
-                <div class="notice-warning" id="webhook-secret-display" style="display: none;">
-                    <p class="font-medium mb-xs">
-                        <i class="ri-key-line text-warning"></i>
-                        Webhook secret (save it now &mdash; it won&rsquo;t be shown again):
-                    </p>
-                    <div class="flex gap-sm items-center">
-                        <code class="webhook-secret-value code-value"></code>
-                        <button class="btn btn-ghost btn-sm copy-secret-btn" onclick="WebhooksManager.copySecret()">Copy</button>
-                    </div>
-                </div>
-
-                <!-- Existing Webhooks Table -->
-                <h3>Existing webhooks</h3>
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>URL</th>
-                                <th>Events</th>
-                                <th>Status</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody id="webhooks-table-body">
-                            <tr><td class="cell-placeholder" colspan="4">Loading...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Delivery Log (shown when viewing a webhook's deliveries) -->
-                <div class="mt-lg" id="webhook-deliveries-section" style="display: none;">
-                    <h3><i class="ri-file-list-line"></i> Delivery log</h3>
-                    <div id="webhook-deliveries-log"></div>
                 </div>
             </div>
         </div>
@@ -2058,7 +1904,6 @@ SMTP_STARTTLS=true</pre>
     <script src="/admin-panel/js/globe.js"></script>
     <script src="/admin-panel/js/goals.js"></script>
     <script src="/admin-panel/js/segments.js"></script>
-    <script src="/admin-panel/js/webhooks.js"></script>
     <script src="/admin-panel/js/email-reports.js"></script>
     <script src="/admin-panel/js/revenue.js"></script>
     <script src="/admin-panel/js/users.js"></script>

@@ -1,6 +1,5 @@
 package se.onemanstudio.config
 
-import se.onemanstudio.core.Labs
 import se.onemanstudio.config.models.*
 import java.io.File
 
@@ -92,8 +91,7 @@ object ConfigLoader {
             geoip = loadGeoIPConfig(),
             rateLimit = loadRateLimitConfig(),
             privacy = loadPrivacyConfig(),
-            email = loadEmailConfig(),
-            labs = Labs.parse(getEnvOrNull("LABS"))
+            email = loadEmailConfig()
         )
     }
 

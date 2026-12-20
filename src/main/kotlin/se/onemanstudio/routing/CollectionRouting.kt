@@ -1,7 +1,5 @@
 package se.onemanstudio.routing
 
-import se.onemanstudio.core.Lab
-import se.onemanstudio.core.Labs
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.*
@@ -26,7 +24,6 @@ import se.onemanstudio.middleware.WidgetCache
 import se.onemanstudio.middleware.models.RateLimitResult
 import se.onemanstudio.services.GeoLocationService
 import se.onemanstudio.services.UserAgentParser
-import se.onemanstudio.services.WebhookTrigger
 
 /**
  * The tracker sends events with `navigator.sendBeacon`, which always posts as `text/plain`,
@@ -154,21 +151,6 @@ fun Route.collectionRoutes(rateLimiter: RateLimiter, privacyMode: PrivacyMode) {
             // Invalidate cache for this project
             QueryCache.invalidateProject(project[Projects.id].toString())
             WidgetCache.invalidateProject(project[Projects.id].toString())
-
-            // Fire webhooks for matching events (non-blocking)
-            if (Labs.isOn(Lab.WEBHOOKS)) {
-                try {
-                    WebhookTrigger.checkAndFire(
-                        projectId = project[Projects.id],
-                        eventType = payload.type,
-                        eventName = sanitizedEventName,
-                        path = sanitizedPath,
-                        sessionId = payload.sessionId
-                    )
-                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                    call.application.environment.log.warn("Webhook trigger error: ${e.message}")
-                }
-            }
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             call.application.environment.log.error("Failed to save event: ${e.message}", e)
             return@post call.respond(HttpStatusCode.InternalServerError,

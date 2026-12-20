@@ -77,8 +77,7 @@ mini-numbers/
 │   │   │   ├── PasswordResetRequest.kt
 │   │   │   ├── RevenueModels.kt
 │   │   │   ├── SegmentModels.kt
-│   │   │   ├── UserModels.kt
-│   │   │   └── WebhookModels.kt
+│   │   │   └── UserModels.kt
 │   │   ├── collection/
 │   │   │   └── PageViewPayload.kt        # /collect request body
 │   │   ├── dashboard/                    # Report/analytics response models
@@ -102,9 +101,8 @@ mini-numbers/
 │   │   ├── AnalyticsSecurity.kt          # Visitor hashing (configurable rotation)
 │   │   ├── HTTP.kt                       # CORS & content negotiation
 │   │   ├── JwtService.kt                 # Access/refresh token issuance & verification
-│   │   ├── Labs.kt                       # Lab enum + LABS parsing; which experimental features are mounted
 │   │   ├── Security.kt                   # Session auth & login page; setPassword()
-│   │   ├── ServiceManager.kt             # Lifecycle management, uptime, cleanup timer (events, webhook deliveries)
+│   │   ├── ServiceManager.kt             # Lifecycle management, uptime, cleanup timer (event retention)
 │   │   ├── WidgetAuth.kt                 # API-key auth for /widget/* endpoints
 │   │   └── models/                       # LoginAttempt, UserRole, UserSession
 │   ├── db/
@@ -116,7 +114,6 @@ mini-numbers/
 │   │   ├── ConversionGoals.kt
 │   │   ├── Funnels.kt / FunnelSteps.kt
 │   │   ├── Segments.kt
-│   │   ├── Webhooks.kt                   # Webhooks + WebhookDeliveries tables
 │   │   ├── EmailReports.kt               # Scheduled report configs
 │   │   └── ResetDatabase.kt
 │   ├── middleware/
@@ -132,8 +129,8 @@ mini-numbers/
 │   │   └── models/                       # RateLimitBucket, RateLimitResult, RateLimitStatus
 │   ├── routing/
 │   │   ├── AdminAnalyticsRouting.kt      # report, comparison, calendar, events
-│   │   ├── AdminFeatureRouting.kt        # goals, funnels, segments, webhooks,
-│   │   │                                 # email-reports, revenue
+│   │   ├── AdminFeatureRouting.kt        # goals, funnels, segments, email-reports,
+│   │   │                                 # revenue
 │   │   ├── AdminProjectRouting.kt        # project CRUD, stats, live, globe, demo-data
 │   │   ├── AdminUserRouting.kt           # user CRUD, role management
 │   │   ├── AuthRouting.kt                # login, logout, JWT issuance, password reset
@@ -143,11 +140,7 @@ mini-numbers/
 │   ├── services/
 │   │   ├── EmailService.kt               # SMTP sending (Jakarta Mail)
 │   │   ├── GeoLocationService.kt         # GeoIP lookup (with Caffeine cache)
-│   │   ├── UserAgentParser.kt            # Browser/OS/device detection; an app's "Name/1.2" token becomes its browser, with the platform
-│   │   ├── TrafficSpikeDetector.kt       # Rolling traffic-spike rule (injectable clock)
-│   │   ├── WebhookAddress.kt             # Refuses link-local webhook addresses
-│   │   ├── WebhookService.kt             # HMAC signing + delivery
-│   │   └── WebhookTrigger.kt             # Fires webhook events from collection path
+│   │   └── UserAgentParser.kt            # Browser/OS/device detection; an app's "Name/1.2" token becomes its browser, with the platform
 │   ├── setup/                            # First-run setup backend + models ("wizard" is the file name); SetupRouting.kt is
 │   │                                     # always installed and also serves the shared /css, /js, /assets
 │   └── utils/
@@ -161,7 +154,7 @@ mini-numbers/
 │   ├── assets/                           # Fonts (Plus Jakarta Sans, Inter), logo and illustrations shared by every page
 │   ├── setup/                            # First-run setup page (wizard.html, js/wizard.js, css/wizard.css)
 │   ├── tracker/tracker.js / tracker.min.js
-│   ├── widget/widget.js                  # Embeddable widget script (widgets lab)
+│   ├── widget/widget.js                  # Embeddable widget script
 │   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml, data/world/ (the globe's maps, cities and country ids); the build adds CHANGELOG.md
 ├── src/test/kotlin/                      # JVM tests (unit + Ktor test-host integration)
 ├── deploy/mini-numbers.service           # systemd unit for JAR installs (127.0.0.1:8080 behind Caddy/nginx)
@@ -175,11 +168,13 @@ mini-numbers/
 ├── docs/                                 # the published site (Jekyll, just-the-docs), deployed by docs.yml; comparison.html is a standalone page
 ├── landing/                              # separate static marketing site (see landing/README.md)
 ├── e2e/                                  # Playwright browser tests (own package.json, not part of Gradle)
-│   ├── playwright.config.js              # boots the fat JAR twice: configured on a throwaway SQLite DB with every lab on,
-│   │                                     # and unconfigured on E2E_PORT+1 for the first-run setup spec
+│   ├── playwright.config.js              # boots the fat JAR twice: configured on a throwaway SQLite DB, sending mail to
+│   │                                     # mail-catcher.js on E2E_PORT+3 (saved in e2e/data/mail), and unconfigured on
+│   │                                     # E2E_PORT+1 for the first-run setup spec
+│   ├── mail-catcher.js                   # a plain SMTP server that saves every email, for the email reports spec
 │   ├── helpers.js                        # login, project creation, fake tracked site via request interception
 │   └── tests/                            # one spec per area (auth, dashboard, tracker, wizard (first-run setup), export, funnels,
-│                                         # segments, revenue, webhooks, email-reports, widgets, xss, a11y, getting-started);
+│                                         # segments, revenue, email-reports, widgets, xss, a11y, getting-started);
 │                                         # screenshots.spec.js regenerates docs/screenshots on demand
 └── samples/                              # Sample apps that post to /collect; not part of the server build
     ├── SPEC.md                           # the one spec all three follow: contract, screens, texts, design tokens
@@ -262,15 +257,6 @@ FunnelSteps: id, funnelId (FK), stepNumber, name(100), stepType ("url" | "event"
 id: UUID (PK), projectId: UUID (FK), name(100), description?(255), filtersJson (JSON array of {field, operator, value, logic}), createdAt, updatedAt
 ```
 
-### Webhooks / WebhookDeliveries
-
-```kotlin
-Webhooks: id (PK), projectId (FK), url(1024), secret(128) - HMAC-SHA256 signing key
-          events(500) - comma-separated e.g. "goal_conversion,traffic_spike", isActive, createdAt
-WebhookDeliveries: id (PK), webhookId (FK), eventType(50), payload (text), responseCode?, responseBody?
-          attempt (default 1), status (pending/success/failed), createdAt, deliveredAt?
-```
-
 ### EmailReports
 
 ```kotlin
@@ -328,7 +314,6 @@ next to the file; back up with the service stopped or with `sqlite3 stats.db ".b
 | `HASH_ROTATION_HOURS`        | `24`                                        | Hash rotation period (1-8760)                       |
 | `PRIVACY_MODE`               | `STANDARD`                                  | `STANDARD`, `STRICT`, or `PARANOID`                 |
 | `DATA_RETENTION_DAYS`        | `0`                                         | Auto-delete events older than N days (0 = disabled) |
-| `LABS`                       | *(empty)*                                   | Comma-separated labs to switch on: `widgets`, `revenue`, `webhooks`, `email-reports` (see Feature notes → Labs) |
 | `GEOIP_DATABASE_PATH`        | `src/main/resources/geo/geolite2-city.mmdb` | GeoIP database path; the bundled GeoLite2-City copy (MaxMind attribution in README, docs and the Docker image) is from 2026-11-10 |
 
 ### Email reports (SMTP)
@@ -377,7 +362,6 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 - `POST /admin/me/password` — `{currentPassword, newPassword}`: any user changes their own password (min. 8 characters;
   403 on a wrong current password, which counts toward the lockout). Uses the credential rate limit and signs that
   account out everywhere, this session included (also at `/api/me/password`)
-- `GET /admin/labs` — `{enabled: [...]}`, the labs switched on with `LABS` (also at `/api/labs`)
 - `GET /admin/privacy` — Privacy posture of the running config (`privacyMode`, `hashRotationHours`, `dataRetentionDays`); feeds the dashboard's privacy chip (also at `/api/privacy`)
 - `GET /admin/users`, `POST /admin/users`, `PUT /admin/users/{userId}/role`, `PUT /admin/users/{userId}/active`,
   `DELETE /admin/users/{userId}` — admin only. Deactivating or deleting a user revokes their refresh tokens; an admin
@@ -387,9 +371,9 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 
 - `GET /admin/projects` (paginated; each with `kind`), `POST /admin/projects` (201 with `{id, apiKey}`; optional `kind`,
   `website` by default), `POST /admin/projects/{id}` (update: `name`, optional `kind`; another kind is a 400),
-  `DELETE /admin/projects/{id}` (cascades events/goals/funnels/segments/webhooks/email-reports)
+  `DELETE /admin/projects/{id}` (cascades events/goals/funnels/segments/email-reports)
 - `POST /admin/projects/{id}/rotate-api-key`
-- `GET|PUT /admin/projects/{id}/widgets` — `{enabled}`; whether the project's public key may read `/widget/*` (widgets lab; PUT is admin-only). Off by default, and `/widget/*` answers 404 while it is off
+- `GET|PUT /admin/projects/{id}/widgets` — `{enabled}`; whether the project's public key may read `/widget/*` (PUT is admin-only). Off by default, and `/widget/*` answers 404 while it is off
 - `POST /admin/projects/{id}/demo-data` — `count` 1–3000, `timeScope` 1–365 days (400 otherwise); an app project gets app traffic (`generateDemoData(…, app)` and `seedDemoGoalsFunnelsSegments(…, app)` in `RoutingUtils.kt`)
 - `GET /admin/projects/{id}/retention-preview?days=N`
 
@@ -405,8 +389,9 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 
 ### Conversion goals / funnels / segments
 
-Funnels and segments are standard since 1.0.0. The webhook, email-report (including `/smtp/status`), revenue
-and widget routes below belong to labs; with their lab off they are not mounted (404).
+Funnels and segments are standard since 1.0.0; revenue, email reports and widgets since 1.7.0 (they were labs behind
+`LABS` before). Webhooks were removed in 1.7.0: `DatabaseFactory.dropRemovedTables()` drops their two tables at start,
+since rows left in them would stop a project from being deleted.
 
 
 - `GET|POST /admin/projects/{id}/goals`, `PUT|DELETE /admin/projects/{id}/goals/{goalId}`, `GET /admin/projects/{id}/goals/stats?filter=7d`
@@ -421,15 +406,6 @@ reads only counts: views, distinct visitors, the ten top pages and one row per s
 SQLite `lower()` only folds ASCII, so case-insensitive matching of non-ASCII letters (such as `Å`) needs exact case there.
 The dashboard shows a segment's result in a panel under the segment cards (views, unique visitors, bounce rate, top
 pages) with Re-run and Close; it closes when the dashboard reloads.
-
-### Webhooks
-
-- `GET /admin/projects/{id}/webhooks` — list
-- `POST /admin/projects/{id}/webhooks` — create (returns the signing secret once); the URL must be https, valid and at most 1024 characters, `events` one or more of `goal_conversion`, `traffic_spike`; link-local addresses (169.254.0.0/16, fe80::/10) are refused with 400
-- `PUT /admin/projects/{id}/webhooks/{webhookId}` — `{isActive}` pauses or resumes
-- `DELETE /admin/projects/{id}/webhooks/{webhookId}`
-- `GET /admin/projects/{id}/webhooks/{webhookId}/deliveries` — delivery log
-- `POST /admin/projects/{id}/webhooks/{webhookId}/test` — sends a synthetic test payload
 
 ### Email reports
 
@@ -497,23 +473,6 @@ Remix Icon in `landing/assets/icons/` (`remixicon.css` lists only the icons in u
 uses a new one), so the landing pages request nothing from another site. The install commands are defined once, in
 `InstallPicker` in `landing.js`, and rendered into any `<div data-install-picker>`; every `.landing-code-block`
 gets a copy button from the same script.
-
-### Labs
-
-`core/Labs.kt` lists the features that are complete but still new, so they are off by default (see
-`_docs/LAUNCH-AUDIT.md` for why each was held back). `ConfigLoader` parses `LABS` into `AppConfig.labs`; `ServiceManager.initialize` hands it to
-`Labs.init`, so the set is fixed for the life of the process. A lab that is off is switched off at three levels:
-
-- **Routes**: `adminFeatureRoutes()` mounts `webhookRoutes()`, `emailReportRoutes()` and `revenueRoutes()` only for labs
-  that are on; `configureWidgetRouting` (including `/widget/widget.js`) is only
-  installed with `widgets` on.
-- **Background work**: the email scheduler does not start and `/collect` does not call `WebhookTrigger`.
-- **Dashboard**: `admin.js` `applyLabs()` reads `/admin/labs` before anything renders and removes every element
-  whose `data-lab` (one or more space-separated keys) names no enabled lab; `refreshReport()` skips
-  the loaders of labs that are off, so nothing requests a 404.
-
-Stored rows are untouched. The JVM suite (`build.gradle.kts`) and the Playwright server run with every lab on so they keep
-testing them; `LabsTest` and the dashboard spec check the defaults.
 
 ### Dashboard re-renders
 
@@ -643,35 +602,6 @@ no modulo bias) and shows it. Development mode starts switched on only when the 
 and the page says so. When the setup window has passed, a "Setup is closed" screen shows the restart command; validation errors appear under
 their own fields, opening the Advanced section if needed. The save endpoint and its guards are unchanged.
 
-### Webhooks
-
-Per-project outbound HTTP notifications (`db/Webhooks.kt`, `services/WebhookService.kt`,
-`services/WebhookTrigger.kt`). Each webhook has its own HMAC-SHA256 secret; payloads are
-signed and deliveries logged to `WebhookDeliveries` (status, response code/body, attempt
-count) for debugging. Triggered from the collection path (`WebhookTrigger`) on goal
-conversions (once per goal per session, matching how the stats count them) and traffic
-spikes. Failed deliveries are retried twice (5 s, then 10 s later) on a scheduled pool;
-retries are in memory, so a restart drops the ones still waiting. Before each retry the
-webhook is looked up again; if it was paused or deleted meanwhile the retry is dropped.
-
-**Traffic spikes** (`TrafficSpikeDetector`, in memory, counts only): page views are counted per minute
-per project. The current window is the last 10 minutes; the baseline is the average of the six
-10-minute windows before it (the previous hour). A spike is a current window with at least 20 page
-views and more than twice the baseline. After a spike the project is quiet for 10 minutes (cooldown),
-so a webhook fires at most once per window. Nothing fires in the first 70 minutes after the server
-starts, since a restart wipes the history. The payload carries `eventsInWindow`, `windowMinutes`,
-`currentRate` and `baselineRate` (page views per minute).
-
-**Addresses**: link-local addresses (169.254.0.0/16, fe80::/10; cloud metadata lives there) are refused
-when a webhook is saved and again before every delivery (a refused delivery is logged as failed and
-not retried). Loopback and private ranges stay allowed on purpose, since self-hosters run receivers
-on their own network and the tests use a local one. A host name is resolved at the check, so a name
-that changes its answer between the check and the connection is not caught.
-
-**Delivery history**: the cleanup timer in `ServiceManager` (every 6 hours, also when
-`DATA_RETENTION_DAYS` is 0) deletes `WebhookDeliveries` rows older than 30 days. The admin UI's
-`webhooks.js` renders the config + delivery log modal with pause/resume.
-
 ### Email reports
 
 Scheduled recurring analytics emails per project (`db/EmailReports.kt`,
@@ -683,7 +613,9 @@ The hourly scheduler sends a report when its most recent slot (hour, and day for
 has not been sent yet, so a slot missed while the server was down or the mail server refused is
 sent at the next check, once (slots before the report was created are not owed; `EmailService.isDue`);
 a manual test send does not count. The subject's `{period}` is plain words ("last 7 days"). Disabled entirely unless `SMTP_HOST` and `SMTP_FROM` are set —
-see Configuration reference above. `email-reports.js` is the admin UI modal.
+see Configuration reference above; the dialog then says "Not configured" and a test send answers 400 with the
+settings to add. `email-reports.js` is the admin UI modal. `email-reports.spec.js` sends a real test email to
+`e2e/mail-catcher.js` and reads its subject, sections and country names.
 
 ### Revenue tracking
 

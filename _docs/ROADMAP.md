@@ -63,12 +63,9 @@ feature included. Not a race for feature parity with Plausible, Umami or PostHog
 
 ## Known gaps
 
-**Labs.** Revenue, webhooks, email reports and widgets are complete as of 2026-11-23 (per-currency revenue and
-refunds; rolling traffic-spike detection, link-local addresses refused, retries dropped for paused or deleted
-webhooks, deliveries trimmed after 30 days; STARTTLS required when switched on, port 465, catch-up of missed
-reports, plain subjects) and each has a browser test. They stay off by default until the owner graduates them.
-Still open: webhook retries are in memory (a restart drops a waiting retry); editing a report's schedule can send
-a catch-up report at once; a webhook host whose DNS answer changes between the check and the call is not caught.
+**Revenue, email reports and widgets** are standard since 1.7.0 (2026-12-20); until then they were labs behind
+`LABS`. Widgets stay off for each project until it switches them on. Webhooks were removed in 1.7.0 (the owner's
+choice), with their tables. Still open: editing a report's schedule can send a catch-up report at once.
 
 **Funnels and segments** graduated in 1.0.0 (2026-11-22). Since 2026-11-23 both analyses run in the database and
 the segment result has its own panel. Goal conversions still read the period's events into memory.
@@ -87,17 +84,15 @@ Left open by the audit of 2026-11-14 (its fixes are in the CHANGELOG):
 The full audit of 2026-11-02, with reproductions, is in [AUDIT-2026-11.md](AUDIT-2026-11.md). Every critical, high
 and medium item in it is fixed. Still open from it:
 
-- Webhook retries are in memory: a restart drops deliveries still waiting for their retry. Durable retries would
-  re-read pending rows from `webhook_deliveries` on start (M4 leftover).
 - The server computes a **regions** breakdown that the dashboard never shows (the dead chart code was removed);
   add a card next to Countries when the geography section is next designed.
 - Table and bar-chart rendering is duplicated across `static/js/*.js` (how the escaping gap happened).
 - CSP still allows `'unsafe-inline'`; the remaining inline handlers (`admin.html` dialogs, UUID-only row buttons in
-  `webhooks.js`/`email-reports.js`, `login.html`) must go before it can be dropped. No OWASP/Trivy scan in CI; Dependabot alerts and security updates only (no scheduled version updates since 2026-12-07).
+  `email-reports.js`, `login.html`) must go before it can be dropped. No OWASP/Trivy scan in CI; Dependabot alerts and security updates only (no scheduled version updates since 2026-12-07).
 - Sessions last a flat 4 hours from login; no sliding window.
 - Hash rotation and the retention purge read the wall clock directly, so they have no tests.
 - Users get no email (no invitation, no reset link): an admin hands a new user their generated password, and a
-  forgotten password is reset on the server with `reset-password`. Email needs SMTP, which is still a lab.
+  forgotten password is reset on the server with `reset-password`. Email needs SMTP, which each server sets up itself.
 - The landing page (`landing/`) shares the dashboard's look, bundles its fonts and icons and has its short text
   since 2026-11-22. Its contact page still sends questions to issues, although GitHub Discussions is enabled since 2026-12-11.
 
@@ -115,7 +110,6 @@ S/M/L is a rough size. "Who has it" shows it's expected, not that we should copy
 | 2 | **Read-only MCP server** — ask Claude/ChatGPT about your stats, using the existing API | S–M | Umami, Rybbit, OpenPanel, PostHog, Plausible cloud | Now expected; our REST API and OpenAPI file do most of the work |
 | 3 | **Bot and AI-crawler filter v2** — data-centre IP ranges, flood detection, AI crawlers counted apart from people, a visible "filtered" count | M | Rybbit, Matomo, Fathom, Plausible | Honest numbers are the product; we only check the user agent today |
 | 4 | **Share links** — a read-only dashboard link with an expiry date, for clients or the public | S | Fathom, Plausible | Builds on the widget/key infrastructure |
-| 5 | **Slack/Discord-ready webhooks** — send messages in their format | S | — | Users expect it; the old docs claimed it |
 | 6 | **Privacy receipt** — a downloadable plain-language statement of what this server stores, for a site's privacy policy or DPIA | S | Nobody | Unique; extends the privacy chip and our core promise |
 | 7 | **Importers** — Plausible CSV, Umami, GoatCounter, GA4 | M | Plausible, Matomo, Pirsch, Rybbit | Catches people leaving dormant tools (Vince, Shynet, Ackee) |
 | 8 | **Footprint proof** — measured idle memory, a low-memory setting, a Raspberry Pi guide | S | Medama (256 MB), GoatCounter | Answers "the JVM is heavy" before it's asked |

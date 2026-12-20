@@ -16,16 +16,11 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import se.onemanstudio.api.models.*
 import se.onemanstudio.api.models.admin.*
 import se.onemanstudio.api.models.dashboard.*
-import se.onemanstudio.core.Lab
-import se.onemanstudio.core.Labs
 import se.onemanstudio.core.models.UserRole
 import se.onemanstudio.db.*
 import se.onemanstudio.middleware.QueryCache
 import se.onemanstudio.middleware.requireRole
 import se.onemanstudio.services.EmailService
-import se.onemanstudio.services.WebhookAddress
-import se.onemanstudio.services.WebhookService
-import se.onemanstudio.services.WebhookTrigger
 import se.onemanstudio.utils.*
 import java.time.LocalDateTime
 import java.util.UUID
@@ -169,9 +164,8 @@ fun Route.adminFeatureRoutes() {
 
     funnelRoutes()
     segmentRoutes()
-    if (Labs.isOn(Lab.WEBHOOKS)) webhookRoutes()
-    if (Labs.isOn(Lab.EMAIL_REPORTS)) emailReportRoutes()
-    if (Labs.isOn(Lab.REVENUE)) revenueRoutes()
+    emailReportRoutes()
+    revenueRoutes()
 }
 
 private fun Route.funnelRoutes() {
@@ -561,225 +555,6 @@ private suspend fun ApplicationCall.receiveValidSegment(): SegmentRequest? {
     return request
 }
 
-private const val MAX_WEBHOOK_URL_LENGTH = 1024
-private val WEBHOOK_EVENTS = setOf("goal_conversion", "traffic_spike")
-
-private fun Route.webhookRoutes() {
-    // ── Webhooks ─────────────────────────────────────────────────
-
-    get("/projects/{id}/webhooks") {
-        val pid = safeParseUUID(call.parameters["id"])
-            ?: return@get call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing project ID"))
-
-        val webhooks = transaction {
-            Webhooks.selectAll().where { Webhooks.projectId eq pid }.map {
-                WebhookResponse(
-                    id = it[Webhooks.id].toString(),
-                    projectId = it[Webhooks.projectId].toString(),
-                    url = it[Webhooks.url],
-                    events = it[Webhooks.events].split(",").map { e -> e.trim() },
-                    isActive = it[Webhooks.isActive],
-                    createdAt = it[Webhooks.createdAt].toApiString()
-                )
-            }
-        }
-        call.respond(webhooks)
-    }
-
-    post("/projects/{id}/webhooks") {
-        if (!call.requireRole(UserRole.ADMIN)) return@post
-        val pid = safeParseUUID(call.parameters["id"])
-            ?: return@post call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing project ID"))
-
-        val request = try {
-            call.receive<CreateWebhookRequest>()
-        } catch (_: io.ktor.server.plugins.ContentTransformationException) {
-            return@post call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid request body"))
-        }
-
-        val events = request.events.distinct()
-        val problem = when {
-            !request.url.startsWith("https://") -> "Webhook URL must use HTTPS"
-            request.url.length > MAX_WEBHOOK_URL_LENGTH ->
-                "Webhook URL must be at most $MAX_WEBHOOK_URL_LENGTH characters"
-            runCatching { java.net.URI(request.url).host }.getOrNull().isNullOrBlank() ->
-                "Webhook URL is not a valid address"
-            WebhookAddress.isLinkLocal(request.url) -> WebhookAddress.LINK_LOCAL_MESSAGE
-            events.isEmpty() || events.any { it !in WEBHOOK_EVENTS } ->
-                "Events must be one or more of: ${WEBHOOK_EVENTS.joinToString()}"
-            else -> null
-        }
-        if (problem != null) {
-            return@post call.respond(HttpStatusCode.BadRequest, ApiError.badRequest(problem))
-        }
-
-        val webhookId = UUID.randomUUID()
-        val secret = java.security.SecureRandom().let { rng ->
-            val bytes = ByteArray(32)
-            rng.nextBytes(bytes)
-            bytes.joinToString("") { "%02x".format(it) }
-        }
-
-        transaction {
-            Webhooks.insert {
-                it[Webhooks.id] = webhookId
-                it[Webhooks.projectId] = pid
-                it[Webhooks.url] = request.url
-                it[Webhooks.secret] = secret
-                it[Webhooks.events] = events.joinToString(",")
-            }
-        }
-
-        WebhookTrigger.invalidateProject(pid.toString())
-
-        call.respond(HttpStatusCode.Created, buildJsonObject {
-            put("id", webhookId.toString())
-            put("secret", secret)
-            put("success", true)
-        })
-    }
-
-    // Pause or resume a webhook; a paused one receives nothing until resumed
-    put("/projects/{id}/webhooks/{webhookId}") {
-        if (!call.requireRole(UserRole.ADMIN)) return@put
-        val pid = safeParseUUID(call.parameters["id"])
-            ?: return@put call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing project ID"))
-        val webhookId = safeParseUUID(call.parameters["webhookId"])
-            ?: return@put call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing webhook ID"))
-        val request = try {
-            call.receive<UpdateWebhookRequest>()
-        } catch (_: io.ktor.server.plugins.ContentTransformationException) {
-            return@put call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid request body"))
-        }
-
-        val updated = transaction {
-            Webhooks.update({ (Webhooks.id eq webhookId) and (Webhooks.projectId eq pid) }) {
-                it[isActive] = request.isActive
-            }
-        }
-
-        if (updated > 0) {
-            WebhookTrigger.invalidateProject(pid.toString())
-            call.respond(HttpStatusCode.OK, buildJsonObject { put("success", true) })
-        } else {
-            call.respond(HttpStatusCode.NotFound, ApiError.notFound("Webhook not found"))
-        }
-    }
-
-    delete("/projects/{id}/webhooks/{webhookId}") {
-        if (!call.requireRole(UserRole.ADMIN)) return@delete
-        val pid = safeParseUUID(call.parameters["id"])
-            ?: return@delete call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing project ID"))
-        val webhookId = safeParseUUID(call.parameters["webhookId"])
-            ?: return@delete call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing webhook ID"))
-
-        val deleted = transaction {
-            val exists = Webhooks.selectAll().where {
-                (Webhooks.id eq webhookId) and (Webhooks.projectId eq pid)
-            }.count() > 0
-
-            if (exists) {
-                WebhookDeliveries.deleteWhere { WebhookDeliveries.webhookId eq webhookId }
-                Webhooks.deleteWhere {
-                    (Webhooks.id eq webhookId) and (Webhooks.projectId eq pid)
-                }
-            }
-            exists
-        }
-
-        if (deleted) {
-            WebhookTrigger.invalidateProject(pid.toString())
-            call.respond(HttpStatusCode.NoContent)
-        } else {
-            call.respond(HttpStatusCode.NotFound, ApiError.notFound("Webhook not found"))
-        }
-    }
-
-    get("/projects/{id}/webhooks/{webhookId}/deliveries") {
-        val pid = safeParseUUID(call.parameters["id"])
-            ?: return@get call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing project ID"))
-        val webhookId = safeParseUUID(call.parameters["webhookId"])
-            ?: return@get call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing webhook ID"))
-
-        val webhookExists = transaction {
-            Webhooks.selectAll().where {
-                (Webhooks.id eq webhookId) and (Webhooks.projectId eq pid)
-            }.count() > 0
-        }
-        if (!webhookExists) {
-            return@get call.respond(HttpStatusCode.NotFound,
-                ApiError.notFound("Webhook not found"))
-        }
-
-        val deliveries = transaction {
-            WebhookDeliveries.selectAll()
-                .where { WebhookDeliveries.webhookId eq webhookId }
-                .orderBy(WebhookDeliveries.createdAt, SortOrder.DESC)
-                .limit(50)
-                .map {
-                    WebhookDeliveryResponse(
-                        id = it[WebhookDeliveries.id].toString(),
-                        eventType = it[WebhookDeliveries.eventType],
-                        responseCode = it[WebhookDeliveries.responseCode],
-                        attempt = it[WebhookDeliveries.attempt],
-                        status = it[WebhookDeliveries.status],
-                        createdAt = it[WebhookDeliveries.createdAt].toApiString(),
-                        deliveredAt = it[WebhookDeliveries.deliveredAt]?.toApiString()
-                    )
-                }
-        }
-        call.respond(deliveries)
-    }
-
-    post("/projects/{id}/webhooks/{webhookId}/test") {
-        if (!call.requireRole(UserRole.ADMIN)) return@post
-        val pid = safeParseUUID(call.parameters["id"])
-            ?: return@post call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing project ID"))
-        val webhookId = safeParseUUID(call.parameters["webhookId"])
-            ?: return@post call.respond(HttpStatusCode.BadRequest,
-                ApiError.badRequest("Invalid or missing webhook ID"))
-
-        val webhook = transaction {
-            Webhooks.selectAll().where {
-                (Webhooks.id eq webhookId) and (Webhooks.projectId eq pid)
-            }.singleOrNull()
-        } ?: return@post call.respond(HttpStatusCode.NotFound,
-            ApiError.notFound("Webhook not found"))
-
-        val testPayload = buildJsonObject {
-            put("event", "test")
-            put("projectId", pid.toString())
-            put("message", "This is a test webhook delivery from Mini Numbers")
-            put("timestamp", nowApiString())
-        }.toString()
-
-        WebhookService.deliverAsync(
-            webhookId = webhookId,
-            url = webhook[Webhooks.url],
-            secret = webhook[Webhooks.secret],
-            eventType = "test",
-            payload = testPayload
-        )
-
-        call.respond(HttpStatusCode.OK, buildJsonObject {
-            put("success", true)
-            put("message", "Test webhook queued for delivery")
-        })
-    }
-
-}
-
 /** Email reports and SMTP status. */
 private fun Route.emailReportRoutes() {
     // ── Email Reports ────────────────────────────────────────────
@@ -1052,3 +827,4 @@ private fun isOneEmailAddress(text: String): Boolean = text.length <= MAX_EMAIL_
 
 /** A timezone id java.time understands, short enough for the column. */
 private fun isValidZone(id: String): Boolean = id.length <= 50 && runCatching { java.time.ZoneId.of(id) }.isSuccess
+

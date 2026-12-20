@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Revenue, email reports and widgets for everyone.** They were labs, hidden until switched on with `LABS`; now
+  every server has them. The Events section shows revenue per currency and which sources brought it, Settings →
+  Project has Manage email reports (sent once `SMTP_HOST` and `SMTP_FROM` are set), and a website can switch on
+  embeddable widgets, still off for each project until you do.
 - **Countries read by name.** Real visits showed two-letter codes (SE, US) in the Countries card, Filter by, the
   country drill-down, Raw events, globe labels and the email report; they now show the country's name. Demo data
   stores codes too, like real visits (demo data made earlier keeps its names until it is made again).
@@ -18,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Webhooks**, with their dialog, API and the `webhooks` and `webhook_deliveries` tables, which are dropped when
+  the server starts.
+- **The `LABS` setting and `GET /admin/labs`.** Nothing is behind a switch any more; a `LABS` line left in your
+  settings is ignored.
 - **`TRACKER_HEARTBEAT_INTERVAL`, `TRACKER_SPA_ENABLED` and `GET /tracker/config`.** They never had an effect: the
   tracker takes these options from its script tag (`data-heartbeat-interval`, `data-disable-spa`). If you set them,
   they are now ignored.

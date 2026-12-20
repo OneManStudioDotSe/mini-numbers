@@ -26,8 +26,8 @@ without cookies, without storing IP addresses, and without handing data to anyon
   1 year). The dashboard shows exactly what your server stores, and browsers that send Global Privacy Control or
   Do Not Track aren't counted.
 - **Everything included.** Goals, funnels, visitor segments, AI-assistant referrals, CSV export and a REST API —
-  no paid tier, no feature held back from self-hosters. Revenue, webhooks, email reports and widgets are in
-  [labs](docs/configuration.md#labs): switch them on with one setting while they mature.
+  no paid tier, no feature held back from self-hosters. Revenue attribution, email reports and embeddable widgets
+  too.
 - **Small tracker.** About 2 KB gzipped, no cookies, works with single-page apps.
 - **MIT licensed.**
 
@@ -56,7 +56,7 @@ Mini Numbers is built for websites and has no SDK for apps. The three sample app
 
 **[onemanstudiodotse.github.io/mini-numbers](https://onemanstudiodotse.github.io/mini-numbers/)** —
 install, getting started, the dashboard, configuration, privacy, and developer reference (tracker, native apps,
-widgets, API, webhooks).
+widgets, API).
 
 ## Contributing
 

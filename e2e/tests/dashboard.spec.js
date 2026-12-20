@@ -555,26 +555,29 @@ test.describe('dashboard', () => {
     await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   });
 
-  test('labs that are off leave no trace in the dashboard', async ({ page }) => {
+  test('revenue, email reports and widgets come with every server, without a setting; webhooks are gone', async ({ page }) => {
     await loginViaApi(page.request);
     const project = await createProject(page.request);
     await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 100, timeScope: 7 } });
-    // The suite's server has every lab on; answer as a default server (LABS unset) would
-    await page.route('**/admin/labs', route => route.fulfill({ json: { enabled: [] } }));
-    const labCalls = [];
-    page.on('request', r => { if (/\/(revenue|webhooks|email-reports)(\/|\?|$)/.test(new URL(r.url()).pathname)) labCalls.push(r.url()); });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
 
     await page.goto('/admin-panel');
     await page.locator('.project-menu__item', { hasText: project.name }).click();
     await expect(page.locator('#total-views')).not.toHaveText(/^(0|-|)$/, { timeout: 15_000 });
-    await expect(page.locator('#goals-section')).toBeAttached();
-    for (const id of ['#revenue-section', '#manage-webhooks-btn', '#manage-email-reports-btn']) {
-      await expect(page.locator(id), id).toHaveCount(0);
+    await expect(page.locator('[data-section="events"] h2')).toHaveText('Events & Revenue');
+    await expect(page.locator('#revenue-section')).toBeAttached();
+    await page.click('#open-settings-btn');
+    await expect(page.locator('#manage-email-reports-btn')).toBeVisible();
+    await expect(page.locator('#setting-project-widgets')).toBeAttached();
+    await expect(page.locator('#manage-webhooks-btn')).toHaveCount(0);
+
+    for (const path of ['revenue', 'email-reports', 'widgets']) {
+      expect((await page.request.get(`/admin/projects/${project.id}/${path}`)).status(), path).toBe(200);
     }
-    await expect(page.locator('[data-section="events"] h2')).toHaveText('Events');
-    await expect(page.locator('[data-section="conversions"] p')).toHaveText('Conversion goals with completion rates, multi-step funnels showing drop-off at each stage, custom audience segments for targeted analysis.');
-    for (const id of ['#funnels-section', '#segments-section']) await expect(page.locator(id), id).toBeAttached();
-    expect(labCalls, 'no requests to the API of a lab that is off').toEqual([]);
+    expect((await page.request.get(`/admin/projects/${project.id}/webhooks`)).status()).toBe(404);
+    expect((await page.request.get('/admin/labs')).status()).toBe(404);
+    expect(errors).toEqual([]);
   });
 
   test('filter values, the country drill-down and the globe follow the data', async ({ page }) => {

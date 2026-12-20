@@ -68,9 +68,6 @@ const Dashboard = {
     // Initialize global error handling
     Utils.errors.init();
 
-    // Remove what belongs to labs that are off (LABS on the server) before anything renders
-    await this.applyLabs();
-
     // Viewers can read everything but change nothing: hide the controls that would answer 403
     await this.applyRole();
 
@@ -150,22 +147,6 @@ const Dashboard = {
   },
 
   /**
-   * Read which labs are switched on and remove every [data-lab] element whose labs are all off.
-   * data-lab holds one or more space-separated lab keys; the element stays if any of them is on.
-   */
-  async applyLabs() {
-    try {
-      this.state.labs = new Set((await Utils.api.fetch('/admin/labs')).enabled);
-    } catch (error) {
-      console.error('Failed to load labs:', error);
-      this.state.labs = new Set();
-    }
-    document.querySelectorAll('[data-lab]').forEach(el => {
-      if (!el.dataset.lab.split(' ').some(lab => this.state.labs.has(lab))) el.remove();
-    });
-  },
-
-  /**
    * Fill Settings → Account and mark the page for a viewer: CSS hides [data-admin-only] and the per-project delete buttons, and the project
    * name in Settings becomes read-only.
    */
@@ -220,10 +201,6 @@ const Dashboard = {
     });
     content.querySelectorAll('.icon-legend, .show-more-btn').forEach(el => el.remove());
     this.updatePeakTimeStats([]);
-  },
-
-  labOn(lab) {
-    return this.state.labs?.has(lab) ?? false;
   },
 
   /**
@@ -960,9 +937,8 @@ const Dashboard = {
         this.loadContributionCalendar(),
         this.loadGoalsAndFunnels(),
         this.loadSegments(),
-        this.labOn('webhooks') && this.loadWebhooks(),
-        this.labOn('email-reports') && this.loadEmailReports(),
-        this.labOn('revenue') && this.loadRevenue()
+        this.loadEmailReports(),
+        this.loadRevenue()
       ]);
     } catch (error) {
       console.error('Failed to refresh report:', error);
@@ -2106,14 +2082,6 @@ const Dashboard = {
   },
 
   /**
-   * Wire the webhooks dialog to the current project
-   */
-  loadWebhooks() {
-    if (!this.state.currentProjectId) return;
-    if (typeof WebhooksManager !== 'undefined') WebhooksManager.initModal(this.state.currentProjectId);
-  },
-
-  /**
    * Wire the email reports dialog to the current project
    */
   loadEmailReports() {
@@ -2557,20 +2525,6 @@ const Dashboard = {
     if (downloadReportBtn) {
       downloadReportBtn.addEventListener('click', () => {
         this.downloadReport();
-      });
-    }
-
-    // Manage webhooks button (in settings modal)
-    const manageWebhooksBtn = document.getElementById('manage-webhooks-btn');
-    if (manageWebhooksBtn) {
-      manageWebhooksBtn.addEventListener('click', () => {
-        modal.classList.remove('show');
-        this.loadWebhooks();
-        const webhooksModal = document.getElementById('webhooks-modal');
-        if (webhooksModal) {
-          webhooksModal.classList.add('show');
-          Utils.focusTrap.openModal(webhooksModal, () => webhooksModal.classList.remove('show'));
-        }
       });
     }
 

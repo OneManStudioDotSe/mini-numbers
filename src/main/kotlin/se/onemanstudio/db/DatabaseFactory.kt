@@ -66,8 +66,20 @@ object DatabaseFactory {
 
         transaction(database) {
             // Create tables and add any missing columns (supports schema evolution)
-            SchemaUtils.createMissingTablesAndColumns(Projects, Events, ConversionGoals, Funnels, FunnelSteps, Segments, RefreshTokens, Users, Webhooks, WebhookDeliveries, EmailReports)
+            SchemaUtils.createMissingTablesAndColumns(
+                Projects, Events, ConversionGoals, Funnels, FunnelSteps, Segments, RefreshTokens, Users, EmailReports
+            )
+            dropRemovedTables()
         }
+    }
+
+    /**
+     * Webhooks were removed in 1.7.0. Their tables point at projects, so rows left in them would stop a project from
+     * being deleted: drop them (deliveries first, they point at webhooks).
+     */
+    internal fun JdbcTransaction.dropRemovedTables() {
+        exec("DROP TABLE IF EXISTS webhook_deliveries")
+        exec("DROP TABLE IF EXISTS webhooks")
     }
 
     /**
@@ -86,8 +98,6 @@ object DatabaseFactory {
     fun reset() {
         transaction {
             // Children first: foreign keys are enforced on both databases
-            WebhookDeliveries.deleteAll()
-            Webhooks.deleteAll()
             EmailReports.deleteAll()
             FunnelSteps.deleteAll()
             Funnels.deleteAll()

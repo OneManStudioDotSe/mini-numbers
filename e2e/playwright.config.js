@@ -7,6 +7,8 @@ const DB = path.resolve(__dirname, 'data/e2e.db');
 const PORT = process.env.E2E_PORT || '8080'; // set E2E_PORT when 8080 is busy
 const WIZARD_PORT = String(Number(PORT) + 1);
 const WIZARD_DIR = path.resolve(__dirname, 'data/wizard');
+const MAIL_PORT = String(Number(PORT) + 3);
+const MAIL_DIR = path.resolve(__dirname, 'data/mail'); // the emails the app sent (mail-catcher.js)
 
 /**
  * Boots the real fat JAR on a throwaway SQLite database for every run.
@@ -46,12 +48,16 @@ module.exports = defineConfig({
       DB_SQLITE_PATH: DB,
       KTOR_DEVELOPMENT: 'true',
       ALLOWED_ORIGINS: '*',
-      // Labs are off by default; the suite keeps them on so it can test them (dashboard.spec checks them off)
-      LABS: 'widgets,revenue,webhooks,email-reports',
-      // A mail server that is never contacted: enough for the email reports dialog to create and delete reports
-      SMTP_HOST: 'smtp.e2e.invalid',
+      // The mail catcher below: email reports are really sent, and tests read them from MAIL_DIR
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: MAIL_PORT,
+      SMTP_STARTTLS: 'false',
       SMTP_FROM: 'reports@e2e.invalid',
     },
+  }, {
+    command: `node "${path.resolve(__dirname, 'mail-catcher.js')}" ${MAIL_PORT} "${MAIL_DIR}"`,
+    port: Number(MAIL_PORT),
+    reuseExistingServer: false,
   }, {
     // A second, unconfigured instance in an empty directory, for the first-run setup test (wizard.spec.js)
     command: `rm -rf "${WIZARD_DIR}" && mkdir -p "${WIZARD_DIR}" && cd "${WIZARD_DIR}" && java -jar "${JAR}"`,

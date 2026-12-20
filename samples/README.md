@@ -17,7 +17,7 @@ about a hundred lines with no third-party library.
 - **Screen views**: a path per screen (`/shop`, `/shop/mug`, `/events`, `/settings`).
 - **Custom events** with properties (`signup`).
 - **Purchases and refunds**: a `purchase` event with `revenue` and `currency`, and a refund as a negative amount.
-  They show up in the dashboard's revenue section (a lab: start the server with `LABS=revenue`).
+  They show up in the dashboard's revenue section.
 - **Outbound links**.
 - **A heartbeat** every 30 seconds while the app is open, which is what makes the visit show as live and gives
   sessions a length.

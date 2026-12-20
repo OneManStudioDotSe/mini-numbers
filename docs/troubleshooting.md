@@ -94,8 +94,8 @@ if the dashboard doesn't update.
 
 ## A feature from the docs is missing
 
-Revenue, webhooks, email reports and widgets are [labs](configuration#labs), off by default:
-their parts of the dashboard are hidden and their API answers 404. Add them to `LABS` and restart.
+Embeddable widgets are off for each project until an admin switches them on in **Settings → Project**. Email reports
+need the [SMTP settings](configuration#email-reports). Webhooks were removed in 1.7.0.
 
 Signed in as a **viewer**? Viewers see every number but none of the buttons that change something (new project,
 delete, manage goals, rotate key).

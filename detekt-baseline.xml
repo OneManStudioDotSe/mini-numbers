@@ -20,7 +20,6 @@
     <ID>LongMethod:SetupRouting.kt$fun Application.configureSetupRouting()</ID>
     <ID>LongMethod:WidgetRouting.kt$fun Application.configureWidgetRouting(rateLimiter: RateLimiter)</ID>
     <ID>MaxLineLength:Application.kt$*</ID>
-    <ID>MaxLineLength:DatabaseFactory.kt$DatabaseFactory$SchemaUtils.createMissingTablesAndColumns(Projects, Events, ConversionGoals, Funnels, FunnelSteps, Segments, RefreshTokens, Users, Webhooks, WebhookDeliveries, EmailReports)</ID>
     <ID>MaxLineLength:HTTP.kt$"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; "</ID>
     <ID>MaxLineLength:Routing.kt$"""[{"field":"browser","operator":"equals","value":"Chrome","logic":"AND"},{"field":"device","operator":"equals","value":"Desktop","logic":"AND"}]"""</ID>
     <ID>MaxLineLength:Routing.kt$it[Events.properties] = """{"plan":"${listOf("free","pro","enterprise").random()}","value":"${random.nextInt(100)}"}"""</ID>
@@ -34,7 +33,6 @@
     <ID>MaxLineLength:UserAgentParserTest.kt$UserAgentParserTest$val ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36 OPR/77.0.4054.277"</ID>
     <ID>MaxLineLength:UserAgentParserTest.kt$UserAgentParserTest$val ua = "Mozilla/5.0 (iPad; CPU OS 14_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1"</ID>
     <ID>MaxLineLength:UserAgentParserTest.kt$UserAgentParserTest$val ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 14_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.1.1 Mobile/15E148 Safari/604.1"</ID>
-    <ID>MaxLineLength:WebhookTrigger.kt$WebhookTrigger$logger.info("Fired traffic_spike webhook for project $projectId (rate: ${"%.1f".format(currentRate)}/min, baseline: ${"%.1f".format(window.baselineRate)}/min)")</ID>
     <ID>NestedBlockDepth:GeoLocationService.kt$GeoLocationService$fun init(dbPath: String)</ID>
     <ID>NestedBlockDepth:Routing.kt$private fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30): Int</ID>
     <ID>TooManyFunctions:ConfigLoader.kt$ConfigLoader</ID>

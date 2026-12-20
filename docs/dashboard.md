@@ -29,7 +29,7 @@ The page is split into eight sections. Each can be collapsed.
 | **Traffic Sources** | Referrers and UTM sources, mediums and campaigns |
 | **Audience & Technology** | Countries and cities as a chart or on a globe, browsers, operating systems and devices as gauges (switch a card to bars or a radar if you prefer) |
 | **Time Patterns** | Busiest day, peak hour, top month, an hour-by-day heatmap and a 365-day activity calendar |
-| **Events** | Your custom events; with the revenue [lab](configuration#labs) also net revenue and refunds per currency, revenue per event and revenue by source and campaign |
+| **Events** | Your custom events, and net revenue and refunds per currency, revenue per event and revenue by source and campaign |
 | **Real-Time** | Visitors on the site in the last five minutes, as they arrive |
 | **Conversions** | Conversion goals, funnels and visitor segments |
 
@@ -71,11 +71,9 @@ from another browser or your phone.
 **Settings** (the round gear button in the header) has five tabs:
 
 - **Project** — name, domain (or an app's bundle ID), and whether the project tracks a **Website** or an **App** (see
-  above). With the widgets [lab](configuration#labs) on, a website also has **Embeddable widgets**, which lets
-  your pages show this project's numbers (see [Widgets](developers#widgets)); it is off until you switch it on.
-  With the webhooks or email reports [labs](configuration#labs) on, **Manage webhooks** (Mini Numbers calls your URL
-  when a goal converts or traffic spikes; each call is signed so you can verify it) and **Manage email reports**
-  (daily, weekly or monthly summaries; needs the [SMTP settings](configuration#email-reports)) are here too.
+  above). A website also has **Embeddable widgets**, which lets your pages show this project's numbers (see
+  [Widgets](developers#widgets)); it is off until you switch it on. **Manage email reports** sets up daily, weekly or
+  monthly summaries (needs the [SMTP settings](configuration#email-reports)).
 - **Connect** — the **Tracking ID** (the project key) with **Rotate key** to issue a new one (the old key stops
   working), and the tracking code again: the line for a website, and for Android, iOS and Flutter the file to copy
   from the sample apps and three lines with this server's address and the project's key filled in.
