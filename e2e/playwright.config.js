@@ -46,7 +46,6 @@ module.exports = defineConfig({
       DB_SQLITE_PATH: DB,
       KTOR_DEVELOPMENT: 'true',
       ALLOWED_ORIGINS: '*',
-      TRACKER_HEARTBEAT_INTERVAL: '2',
       // Labs are off by default; the suite keeps them on so it can test them (dashboard.spec checks them off)
       LABS: 'widgets,revenue,webhooks,email-reports',
       // A mail server that is never contacted: enough for the email reports dialog to create and delete reports

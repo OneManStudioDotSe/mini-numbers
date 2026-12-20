@@ -92,7 +92,6 @@ object ConfigLoader {
             geoip = loadGeoIPConfig(),
             rateLimit = loadRateLimitConfig(),
             privacy = loadPrivacyConfig(),
-            tracker = loadTrackerConfig(),
             email = loadEmailConfig(),
             labs = Labs.parse(getEnvOrNull("LABS"))
         )
@@ -364,19 +363,6 @@ object ConfigLoader {
             hashRotationHours = hashRotationHours.coerceIn(1, 8760),
             privacyMode = privacyMode,
             dataRetentionDays = dataRetentionDays.coerceAtLeast(0)
-        )
-    }
-
-    /**
-     * Load tracker configuration
-     */
-    private fun loadTrackerConfig(): TrackerConfig {
-        val heartbeatInterval = getEnvOrDefault("TRACKER_HEARTBEAT_INTERVAL", "30").toIntOrNull() ?: 30
-        val spaTracking = getEnvOrDefault("TRACKER_SPA_ENABLED", "true").lowercase() == "true"
-
-        return TrackerConfig(
-            heartbeatIntervalSeconds = heartbeatInterval.coerceIn(5, 300),
-            spaTrackingEnabled = spaTracking
         )
     }
 

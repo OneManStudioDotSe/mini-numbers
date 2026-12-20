@@ -95,7 +95,7 @@ mini-numbers/
 │   │   ├── ConfigurationException.kt
 │   │   └── models/                       # AppConfig, DatabaseConfig, EmailConfig,
 │   │                                      # GeoIPConfig, PrivacyConfig, RateLimitConfig,
-│   │                                      # SecurityConfig, ServerConfig, TrackerConfig
+│   │                                      # SecurityConfig, ServerConfig
 │   ├── core/
 │   │   ├── AppInfo.kt                    # VERSION constant (bump with build.gradle.kts)
 │   │   ├── Passwords.kt                  # BCrypt hash/verify (password4j); accepts $2a$/$2b$/$2y$
@@ -138,7 +138,7 @@ mini-numbers/
 │   │   ├── AdminUserRouting.kt           # user CRUD, role management
 │   │   ├── AuthRouting.kt                # login, logout, JWT issuance, password reset
 │   │   ├── CollectionRouting.kt          # POST /collect
-│   │   ├── PublicRouting.kt              # /metrics, /tracker/config, tracker.min.js, /tracker static
+│   │   ├── PublicRouting.kt              # /metrics, tracker.min.js, /tracker static
 │   │   └── RoutingUtils.kt               # shared helpers (period parsing, UUID parsing)
 │   ├── services/
 │   │   ├── EmailService.kt               # SMTP sending (Jakarta Mail)
@@ -328,8 +328,6 @@ next to the file; back up with the service stopped or with `sqlite3 stats.db ".b
 | `HASH_ROTATION_HOURS`        | `24`                                        | Hash rotation period (1-8760)                       |
 | `PRIVACY_MODE`               | `STANDARD`                                  | `STANDARD`, `STRICT`, or `PARANOID`                 |
 | `DATA_RETENTION_DAYS`        | `0`                                         | Auto-delete events older than N days (0 = disabled) |
-| `TRACKER_HEARTBEAT_INTERVAL` | `30`                                        | Served at `/tracker/config`; **no effect** (the tracker doesn't fetch it) |
-| `TRACKER_SPA_ENABLED`        | `true`                                      | Served at `/tracker/config`; **no effect** (the tracker doesn't fetch it) |
 | `LABS`                       | *(empty)*                                   | Comma-separated labs to switch on: `widgets`, `revenue`, `webhooks`, `email-reports` (see Feature notes → Labs) |
 | `GEOIP_DATABASE_PATH`        | `src/main/resources/geo/geolite2-city.mmdb` | GeoIP database path; the bundled GeoLite2-City copy (MaxMind attribution in README, docs and the Docker image) is from 2026-11-10 |
 
@@ -359,7 +357,6 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 - `GET /health` — 200 `healthy` with a database probe, 200 `ok` while setup is needed, 503 `unhealthy` when services failed or the database is unreachable (no auth). The reason for a failed start is in the server log only
 - `GET /metrics` — Prometheus text: uptime, GeoIP cache hit rate and size. Needs a signed-in admin session or `Authorization: Bearer <METRICS_TOKEN>` (constant-time compare); otherwise 401
 - `GET /favicon.ico`
-- `GET /tracker/config` — heartbeat interval and SPA flag from `TRACKER_*` (not read by the tracker today)
 - `GET /tracker/tracker.min.js` — Minified tracker script
 - `POST /collect` — Data collection (rate limited, privacy-mode aware, 202). A request from a crawler that announces itself (uap-core device `Spider`) is answered 202 and not stored. The tracker posts to `<its script origin>/collect` unless `data-api-endpoint` is set
 

@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   page, and a short hint says to use two fingers; two fingers turn the globe and pinch to zoom. A tap on a place
   still zooms in on it.
 
+### Removed
+
+- **`TRACKER_HEARTBEAT_INTERVAL`, `TRACKER_SPA_ENABLED` and `GET /tracker/config`.** They never had an effect: the
+  tracker takes these options from its script tag (`data-heartbeat-interval`, `data-disable-spa`). If you set them,
+  they are now ignored.
+
 ## [1.6.0] - 2026-12-20
 
 City lights, day and night, and countries shaded by visitors on the globe and the flat map. Also, scrolling the

@@ -32,7 +32,6 @@ class ConfigLoaderTest {
         assertNotNull(config.geoip)
         assertNotNull(config.rateLimit)
         assertNotNull(config.privacy)
-        assertNotNull(config.tracker)
     }
 
     @Test
@@ -89,15 +88,6 @@ class ConfigLoaderTest {
 
         assertTrue(config.privacy.hashRotationHours in 1..8760, "Hash rotation hours should be 1-8760")
         assertTrue(config.privacy.dataRetentionDays >= 0, "Data retention days should be non-negative")
-    }
-
-    @Test
-    fun `load returns tracker config with valid heartbeat interval`() {
-        if (ConfigLoader.isSetupNeeded()) return
-
-        val config = ConfigLoader.load()
-
-        assertTrue(config.tracker.heartbeatIntervalSeconds in 5..300, "Heartbeat interval should be 5-300")
     }
 
     @Test

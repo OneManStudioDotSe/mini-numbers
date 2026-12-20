@@ -58,22 +58,6 @@ paths:
         '401':
           description: No admin session and no valid metrics token
 
-  /tracker/config:
-    get:
-      summary: Tracker configuration
-      description: The values of `TRACKER_HEARTBEAT_INTERVAL` and `TRACKER_SPA_ENABLED`. The tracker script does not read them; it takes its options from `data-` attributes on its script tag.
-      tags: [System]
-      responses:
-        '200':
-          description: Tracker settings
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  heartbeatInterval: { type: integer, example: 30 }
-                  spaEnabled: { type: boolean, example: true }
-
   /collect:
     post:
       summary: Collect analytics event

@@ -91,8 +91,6 @@ and medium item in it is fixed. Still open from it:
   re-read pending rows from `webhook_deliveries` on start (M4 leftover).
 - The server computes a **regions** breakdown that the dashboard never shows (the dead chart code was removed);
   add a card next to Countries when the geography section is next designed.
-- **`TRACKER_HEARTBEAT_INTERVAL` / `TRACKER_SPA_ENABLED` do nothing**: they're served at `/tracker/config` but the
-  tracker never reads it. Either wire them up or remove them (the docs no longer mention them).
 - Table and bar-chart rendering is duplicated across `static/js/*.js` (how the escaping gap happened).
 - CSP still allows `'unsafe-inline'`; the remaining inline handlers (`admin.html` dialogs, UUID-only row buttons in
   `webhooks.js`/`email-reports.js`, `login.html`) must go before it can be dropped. No OWASP/Trivy scan in CI; Dependabot alerts and security updates only (no scheduled version updates since 2026-12-07).

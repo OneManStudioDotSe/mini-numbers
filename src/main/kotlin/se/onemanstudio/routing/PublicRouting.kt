@@ -6,8 +6,6 @@ import io.ktor.server.auth.*
 import io.ktor.server.http.content.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import se.onemanstudio.api.models.ApiError
 import se.onemanstudio.config.models.AppConfig
 import se.onemanstudio.core.models.UserRole
@@ -58,14 +56,6 @@ fun Route.publicRoutes(config: AppConfig) {
 
             call.respondText(metrics.toString(), ContentType.Text.Plain)
         }
-    }
-
-    // ── Tracker Configuration Endpoint ─────────────────────────────
-    get("/tracker/config") {
-        call.respond(buildJsonObject {
-            put("heartbeatInterval", config.tracker.heartbeatIntervalSeconds)
-            put("spaEnabled", config.tracker.spaTrackingEnabled)
-        })
     }
 
     // Static resources for the setup page and tracker
