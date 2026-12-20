@@ -593,20 +593,22 @@ card × `devicePixelRatio` (a ResizeObserver keeps it in step); `map.js` and `ad
   drawn while anything moves and the 50m map once zoomed past 2× and still for 200 ms (`SETTLE_MS`). For the same
   reason, and so the place in view stays put, auto-rotation resumes 3 s after the last touch only at 2× or less.
   `clipExtent` keeps a zoomed map from painting what is off the card. Nothing is drawn while the card is hidden.
-- **Interaction and access.** Drag turns the globe (on the flat map it pans sideways and, once taller than the card,
-  up and down); pinch, ⌘ or Ctrl + scroll (a trackpad pinch sends Ctrl), the + and − buttons (`#globe-zoom`) and the +
+- **Interaction and access.** A mouse drag turns the globe (on the flat map it pans sideways and, once taller than the
+  card, up and down); pinch, ⌘ or Ctrl + scroll (a trackpad pinch sends Ctrl), the + and − buttons (`#globe-zoom`) and the +
   and − keys zoom 1× to 8×. A plain scroll is left to the page, and `#globe-hint` says for 1.5 s how to zoom. Clicking
   a place flies to it (600 ms, `FLY_MS`) and doubles the zoom; a click on a clump (places within 30 px of the one hit)
   flies to their middle and zooms 2.5 times as far, and the cursor is a hand over places. The canvas is focusable, and the arrow keys
   turn the globe (on the flat map they pan). It is `role="img"` with an `aria-label` listing the ten busiest places
   and the keys. With `prefers-reduced-motion` nothing spins, rings or flashes, and the unfold and flights are instant.
-  On a touch screen the canvas still takes every drag (`touch-action: none`).
+  On a touch screen (`touch-action: pan-x pan-y`) one finger scrolls the page and `#globe-hint` says to use two;
+  two fingers turn the globe by their middle and pinch to zoom, and a tap on a place still flies to it.
 - **Tests.** `GlobeManager.lastFrame` records what the last frame drew (mode, alpha, zoom, map, markers with their
   coordinates, labels, cities and whether each is lit, the sun, the shaded countries and the flashing places).
   `dashboard.spec.js` checks the backing size against the DPR, that zooming spreads places but keeps marker and label
   sizes, the fine map once still, unfolding and folding back, the ocean halfway through, reduced motion; that cities
   grow in number with the zoom, are named in English, name only capitals and never cover a visitor place or a button;
-  that a plain scroll moves the page and Ctrl + scroll, the buttons and the keys zoom and turn; that labels stay on
+  that a plain scroll moves the page and Ctrl + scroll, the buttons and the keys zoom and turn; one finger, two
+  fingers, a pinch and a tap on a touch screen (CDP touch gestures on a 1024 × 768 touch context); that labels stay on
   the card; click-to-zoom on a place and a clump, on the globe and the flat map; the flat map's crop; country shades
   by pixel; the sun at the solstices and the night by pixel; and real-time flashes. Tests that read pixels fix the
   clock (`page.clock.setFixedTime`) to an hour when the places they read are in daylight. `a11y.spec.js` scans the

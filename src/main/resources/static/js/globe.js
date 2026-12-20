@@ -288,9 +288,13 @@ const GlobeManager = {
     return Math.max(-max, Math.min(max, panY));
   },
 
+  /**
+   * A mouse drags the globe round. On a touch screen one finger is left to scroll the page past the globe, and two
+   * fingers turn it (by their middle) and pinch it. A click or tap on a place zooms in on it.
+   */
   bindInteraction() {
     const pointers = new Map();
-    let pinch = null;
+    let pinch = null; // two fingers' distance and middle at their last move
     let press = null; // a press that has not moved yet: a click when it ends
 
     this.canvas.addEventListener('pointerdown', (e) => {
@@ -298,7 +302,7 @@ const GlobeManager = {
       this.canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       press = pointers.size === 1 ? { x: e.clientX, y: e.clientY } : null;
-      this.hold();
+      if (e.pointerType !== 'touch' || pointers.size > 1) this.hold();
     });
     this.canvas.addEventListener('pointermove', (e) => {
       const last = pointers.get(e.pointerId);
@@ -311,23 +315,19 @@ const GlobeManager = {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
-        const distance = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) this.setZoom(this.view.zoom * (distance / pinch));
-        pinch = distance;
+        const now = { distance: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (pinch) {
+          this.setZoom(this.view.zoom * (now.distance / pinch.distance));
+          this.turnBy(now.x - pinch.x, now.y - pinch.y);
+        }
+        pinch = now;
         return;
       }
-      const dx = e.clientX - last.x;
-      const dy = e.clientY - last.y;
-      const degPerPx = 0.25 / this.view.zoom;
-      this.view.rotate[0] += dx * degPerPx;
-      if (this.view.alpha === 0) {
-        this.view.rotate[1] = Math.max(-80, Math.min(80, this.view.rotate[1] - dy * degPerPx));
-      } else {
-        this.view.panY += dy;
-        this.clampPan();
+      if (e.pointerType === 'touch') {
+        if (!press) this.showTwoFingerHint();
+        return;
       }
-      this.hold();
-      this.requestDraw();
+      this.turnBy(e.clientX - last.x, e.clientY - last.y);
     });
     const release = (e) => {
       pointers.delete(e.pointerId);
@@ -339,13 +339,15 @@ const GlobeManager = {
       press = null;
     });
     this.canvas.addEventListener('pointercancel', (e) => {
+      // The browser took a lone finger to scroll the page
+      if (e.pointerType === 'touch' && pointers.size === 1) this.showTwoFingerHint();
       release(e);
       press = null;
     });
     // A plain scroll moves the page past the globe; zooming takes ⌘ or Ctrl (a trackpad pinch sends Ctrl)
     this.canvas.addEventListener('wheel', (e) => {
       if (!e.ctrlKey && !e.metaKey) {
-        this.showZoomHint();
+        this.showHint(`Hold ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} and scroll to zoom`);
         return;
       }
       e.preventDefault();
@@ -355,10 +357,28 @@ const GlobeManager = {
     }, { passive: false });
   },
 
-  showZoomHint() {
+  /** Turn the globe (or move the flat map up and down) by a drag of dx, dy screen pixels */
+  turnBy(dx, dy) {
+    const degPerPx = 0.25 / this.view.zoom;
+    this.view.rotate[0] += dx * degPerPx;
+    if (this.view.alpha === 0) {
+      this.view.rotate[1] = Math.max(-80, Math.min(80, this.view.rotate[1] - dy * degPerPx));
+    } else {
+      this.view.panY += dy;
+      this.clampPan();
+    }
+    this.hold();
+    this.requestDraw();
+  },
+
+  showTwoFingerHint() {
+    this.showHint('Use two fingers to move the globe');
+  },
+
+  showHint(text) {
     const hint = document.getElementById('globe-hint');
     if (!hint) return;
-    hint.textContent = `Hold ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} and scroll to zoom`;
+    hint.textContent = text;
     hint.hidden = false;
     clearTimeout(this.hintTimer);
     this.hintTimer = setTimeout(() => { hint.hidden = true; }, 1500);

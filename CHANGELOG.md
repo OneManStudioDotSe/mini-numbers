@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The globe on phones and tablets.** One finger now scrolls the page past the globe, as everywhere else on the
+  page, and a short hint says to use two fingers; two fingers turn the globe and pinch to zoom. A tap on a place
+  still zooms in on it.
+
 ## [1.6.0] - 2026-12-20
 
 City lights, day and night, and countries shaded by visitors on the globe and the flat map. Also, scrolling the

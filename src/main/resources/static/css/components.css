@@ -962,7 +962,7 @@ tbody tr:nth-child(even):hover td {
 .globe-canvas canvas {
   display: block;
   cursor: grab;
-  touch-action: none; /* drag and pinch turn and zoom the globe, not the page */
+  touch-action: pan-x pan-y; /* one finger scrolls the page; two fingers turn and pinch the globe */
 }
 
 .globe-canvas canvas:active {

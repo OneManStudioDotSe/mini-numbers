@@ -839,6 +839,49 @@ test.describe('dashboard', () => {
     await expect.poll(async () => (await frame()).zoom).toBeCloseTo(zoom, 5);
   });
 
+  test('on a touch screen one finger scrolls the page past the globe, two fingers turn and pinch it, a tap zooms on a place', async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, viewport: { width: 1024, height: 768 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const frame = await openGlobe(page, 'globe touch', [PLACES.london, PLACES.paris]);
+    const canvas = page.locator('#globe-canvas canvas');
+    await expect(canvas).toHaveCSS('touch-action', 'pan-x pan-y');
+    const cdp = await context.newCDPSession(page);
+    const box = await canvas.boundingBox();
+    const middle = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+    const before = await frame();
+
+    // One finger: the page scrolls, the globe stays put and says how to move it
+    await cdp.send('Input.synthesizeScrollGesture', { ...middle, yDistance: -250, gestureSourceType: 'touch', speed: 1200 });
+    await expect.poll(async () => (await canvas.boundingBox()).y).toBeLessThan(box.y - 100);
+    expect((await frame()).rotate).toEqual(before.rotate);
+    expect((await frame()).zoom).toBe(1);
+    await expect(page.locator('#globe-hint')).toHaveText('Use two fingers to move the globe');
+
+    // Two fingers moving together turn it, without scrolling the page
+    const moved = await canvas.boundingBox();
+    const cx = Math.round(moved.x + moved.width / 2);
+    const cy = Math.round(moved.y + moved.height / 2);
+    const fingers = (dx) => [{ x: cx - 40 + dx, y: cy, id: 1 }, { x: cx + 40 + dx, y: cy, id: 2 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(0) });
+    for (let dx = 10; dx <= 80; dx += 10) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(dx) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(async () => (await frame()).rotate[0]).toBeGreaterThan(before.rotate[0] + 10);
+    expect((await canvas.boundingBox()).y).toBeCloseTo(moved.y, 0);
+
+    // Pinching out zooms in
+    await cdp.send('Input.synthesizePinchGesture', { x: cx, y: cy, scaleFactor: 2, gestureSourceType: 'touch' });
+    await expect.poll(async () => (await frame()).zoom).toBeGreaterThan(1.5);
+
+    // A tap on a place still zooms in on it
+    await page.evaluate(() => { GlobeManager.view.zoom = 1; GlobeManager.view.rotate = [0, -50]; GlobeManager.requestDraw(); });
+    await expect.poll(async () => (await frame()).zoom).toBe(1);
+    const paris = (await frame()).markers.find((m) => m.key === 'Paris');
+    const now = await canvas.boundingBox();
+    await page.touchscreen.tap(now.x + paris.x, now.y + paris.y);
+    await expect.poll(async () => (await frame()).zoom).toBeGreaterThan(1.5);
+    await context.close();
+  });
+
   test('visitor labels and city names stay inside the card at any zoom', async ({ page }) => {
     const europe = [
       ['Glasgow', 55.8642, -4.2518, 11], ['Manchester', 53.4808, -2.2426, 7], ['Hamburg', 53.5511, 9.9937, 7],
