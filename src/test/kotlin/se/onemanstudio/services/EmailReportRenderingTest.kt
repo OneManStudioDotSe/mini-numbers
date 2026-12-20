@@ -91,7 +91,7 @@ class EmailReportRenderingTest {
         topPages = listOf(StatEntry("/<script>alert(1)</script>", 7)),
         browsers = emptyList(), oss = emptyList(), devices = emptyList(),
         referrers = listOf(StatEntry("https://ref.example", 3)),
-        countries = listOf(StatEntry("Sweden", 4)),
+        countries = listOf(StatEntry("SE", 4), StatEntry("Atlantis", 1)),
         customEvents = listOf(StatEntry("signup", 2)),
         lastVisits = emptyList(), activityHeatmap = emptyList(),
         peakTimeAnalysis = PeakTimeAnalysis(emptyList(), emptyList(), 0, 0),
@@ -110,6 +110,14 @@ class EmailReportRenderingTest {
         assertTrue(html.contains("Bob&#39;s &quot;shop&quot; &lt;b&gt;"))
         assertTrue(html.contains("/&lt;script&gt;alert(1)&lt;/script&gt;"))
         assertTrue(html.contains("a &amp; b"))
+    }
+
+    @Test
+    fun `countries are named in English, and a stored name is kept as it is`() {
+        val html = EmailService.buildReportHtml("P", "p.example", "7d", report(), null, null)
+        assertTrue(html.contains(">Sweden</td>"), html)
+        assertTrue(html.contains(">Atlantis</td>"), html)
+        assertFalse(html.contains(">SE</td>"), html)
     }
 
     @Test

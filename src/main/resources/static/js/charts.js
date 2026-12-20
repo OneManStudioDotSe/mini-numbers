@@ -604,7 +604,7 @@ const ChartManager = {
 
     chartEl.innerHTML = items.map(item => {
       const pctOfTotal = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
-      const displayLabel = item.label.replace(/^https?:\/\//, '');
+      const displayLabel = iconType === 'country' ? Utils.icons.countryName(item.label) : item.label.replace(/^https?:\/\//, '');
       let iconHtml = '';
 
       if (iconType === 'country') {

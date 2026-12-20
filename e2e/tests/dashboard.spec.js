@@ -3,6 +3,10 @@ const { test, expect } = require('@playwright/test');
 const { loginViaUi, loginViaApi, createProject, serveTrackedSite, waitForEvents } = require('../helpers');
 
 test.describe('dashboard', () => {
+  // The demo data's countries: stored as ISO codes, as GeoIP stores real visits, and shown by name
+  const COUNTRY_NAMES = { US: 'United States', GB: 'United Kingdom', CA: 'Canada', DE: 'Germany', FR: 'France',
+    ES: 'Spain', IT: 'Italy', AU: 'Australia', JP: 'Japan', BR: 'Brazil' };
+
   test('creates a project through the UI; the snippet it shows really collects', async ({ page }) => {
     // On an empty database the onboarding dialog opens first and would cover the button
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
@@ -588,6 +592,11 @@ test.describe('dashboard', () => {
     await expect.poll(() => page.locator('#filter-value option').count()).toBeGreaterThan(1);
     const options = await page.$$eval('#filter-value option', os => os.slice(1).map(o => o.textContent));
     for (const o of options) expect(o).toMatch(/\(\d+\)$/);
+    // Countries filter by their code and read as names
+    await page.selectOption('#filter-dimension', 'country');
+    await expect.poll(() => page.locator('#filter-value option').count()).toBeGreaterThan(1);
+    const countryOptions = await page.$$eval('#filter-value option', os => os.slice(1).map(o => [o.value, o.textContent]));
+    for (const [code, text] of countryOptions) expect(text).toMatch(new RegExp(`^${COUNTRY_NAMES[code]} \\(\\d+\\)$`));
     await page.selectOption('#filter-dimension', '');
 
     // While drilled into a country, a period change still updates the other charts
@@ -595,11 +604,11 @@ test.describe('dashboard', () => {
     const report24h = () => page.waitForResponse(r => r.url().includes('/report/comparison') && r.url().includes('filter=24h'));
     const country = await page.evaluate(() => Dashboard.state.data.current.countries[0].label);
     await page.evaluate(c => Dashboard.drillDownToCountry(c), country);
-    await expect(page.locator('#geo-title')).toHaveText(`Regions in ${country}`);
+    await expect(page.locator('#geo-title')).toHaveText(`Regions in ${COUNTRY_NAMES[country]}`);
     await Promise.all([report24h(), page.selectOption('#time-filter', '24h')]);
     // One point an hour, empty hours included: the last 24 and the current one
     await expect.poll(points).toBe(25);
-    await expect(page.locator('#geo-title')).toHaveText(`Regions in ${country}`);
+    await expect(page.locator('#geo-title')).toHaveText(`Regions in ${COUNTRY_NAMES[country]}`);
 
     // The globe loads its pinned scripts (a wrong integrity hash would refuse them) and its map, and draws
     await page.locator('#geo-back-btn').dispatchEvent('click');
@@ -1088,8 +1097,10 @@ test.describe('dashboard', () => {
     const countries = await page.evaluate(() => Dashboard.state.data.current.countries);
     // Every demo page view has a region, so a country's regions add up to its page views
     for (const country of countries.slice(0, 5)) {
-      await geo.locator(`.icon-bar-chart__item[data-label="${country.label}"]`).click();
-      await expect(page.locator('#geo-title')).toHaveText(`Regions in ${country.label}`);
+      const row = geo.locator(`.icon-bar-chart__item[data-label="${country.label}"]`);
+      await expect(row.locator('.icon-bar-chart__name')).toHaveText(COUNTRY_NAMES[country.label]);
+      await row.click();
+      await expect(page.locator('#geo-title')).toHaveText(`Regions in ${COUNTRY_NAMES[country.label]}`);
       const more = geo.getByRole('button', { name: /Show \d+ more/ });
       if (await more.count()) await more.click();
       const regions = await geo.locator('.icon-bar-chart__item').evaluateAll(items => items.map(i => Number(i.dataset.value)));

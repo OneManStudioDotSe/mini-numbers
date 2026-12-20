@@ -1784,7 +1784,7 @@ const Dashboard = {
     this.state.data.current[dimKey].forEach(item => {
       const option = document.createElement('option');
       option.value = item.label;
-      option.textContent = `${item.label} (${item.value})`;
+      option.textContent = `${dimension === 'country' ? Utils.icons.countryName(item.label) : item.label} (${item.value})`;
       valueSelect.appendChild(option);
     });
 
@@ -2741,7 +2741,7 @@ const Dashboard = {
 
           // Location logic
           const flag = e.country ? Utils.icons.countryFlag(e.country) : '';
-          const countryName = e.country || 'Unknown';
+          const countryName = Utils.icons.countryName(e.country) || 'Unknown';
           const regionName = e.city || e.region || '';
           const locationDisplay = `<div class="event-location">
             ${flag ? `<span class="flag-emoji">${flag}</span>` : ''}
@@ -2930,7 +2930,7 @@ const Dashboard = {
         `/admin/projects/${projectId}/regions?country=${encodeURIComponent(countryName)}&filter=${filter}`);
     } catch (error) {
       console.error('Failed to load regions:', error);
-      Utils.toast.error(`Could not load the regions of ${countryName}`);
+      Utils.toast.error(`Could not load the regions of ${Utils.icons.countryName(countryName)}`);
       return;
     }
     // Back, another country, another project or another period came first: this answer is no longer wanted
@@ -2940,7 +2940,7 @@ const Dashboard = {
 
     this.state.geoState.view = 'cities';
     this.state.geoState.selectedCountry = countryName;
-    document.getElementById('geo-title').textContent = `Regions in ${countryName}`;
+    document.getElementById('geo-title').textContent = `Regions in ${Utils.icons.countryName(countryName)}`;
     document.getElementById('geo-back-btn').style.display = 'flex';
 
     // Use the standard icon bar chart for regions (consistent with countries)

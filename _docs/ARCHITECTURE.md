@@ -205,7 +205,8 @@ widgetsEnabled: Boolean (default false) - whether /widget/* answers for this pro
 id: Long (auto-increment), projectId: UUID (FK), visitorHash: String(64), sessionId: String(64)
 eventType: String(20) - "pageview" | "heartbeat" | "custom" | "scroll" | "outbound" | "download"
 eventName: String?(100), path: String(512), referrer: String?(512)
-country: String?(100), region: String?(100), city: String?(100), latitude/longitude: Double? (STANDARD only)
+country: String?(100) - ISO code "SE" (GeoIP; demo data too since 1.7.0, names before), region: String?(100),
+city: String?(100), latitude/longitude: Double? (STANDARD only)
 browser: String?(50) - "Chrome 120", or an app's "CornerShop 2.3 · iOS" (UserAgentParser), os: String?(50), device: String?(50)
 utmSource/utmMedium/utmCampaign/utmTerm/utmContent: String?
 scrollDepth: Int?, targetUrl: String?(1024), properties: String?(2048) (JSON, custom event payload)
@@ -219,6 +220,11 @@ Indexes: idx_events_timestamp, idx_events_project_timestamp, idx_events_project_
 
 What each privacy mode stores is decided in `routing/CollectionRouting.kt` (PARANOID: no geo and no
 browser/OS/device; STRICT: country only; STANDARD: everything above) — `docs/privacy.md` mirrors it.
+
+Countries are shown by name: `Utils.icons.countryName(code)` (`Intl.DisplayNames`) in the Countries card, Filter by,
+the drill-down title, Raw events and globe labels, and `countryName` in `EmailService` (`Locale.getDisplayCountry`)
+in the email report. A value that is not a two-letter code (older demo rows) is shown as it is. Filters, the
+drill-down and exports keep the stored code.
 
 ### Users
 
@@ -571,7 +577,7 @@ card × `devicePixelRatio` (a ResizeObserver keeps it in step); `map.js` and `ad
   Places on the far side of the globe are skipped. In real-time, `update()` compares each place's count with the last
   update (keyed by its rounded coordinates); a place that is new or grew bursts once for 1.5 s (`FLASH_MS`). The first
   answer after `startPolling()` is only the baseline, and nothing flashes with reduced motion.
-- **Countries.** `update()` sums visitors per country: real visits carry the ISO code, demo visits a country name,
+- **Countries.** `update()` sums visitors per country by ISO code; demo rows made before 1.7.0 carry a country name,
   turned into a code by `Utils.icons._countryToCode`. `drawMap()` fills each country with visitors in
   `--globe-country` at an opacity of `0.2 + 0.8 × √(count / busiest)`, a neutral ink over the land grey (darker in
   light, lighter in dark) so the orange places stay on top.

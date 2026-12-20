@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Countries read by name.** Real visits showed two-letter codes (SE, US) in the Countries card, Filter by, the
+  country drill-down, Raw events, globe labels and the email report; they now show the country's name. Demo data
+  stores codes too, like real visits (demo data made earlier keeps its names until it is made again).
 - **The globe on phones and tablets.** One finger now scrolls the page past the globe, as everywhere else on the
   page, and a short hint says to use two fingers; two fingers turn the globe and pinch to zoom. A tap on a place
   still zooms in on it.

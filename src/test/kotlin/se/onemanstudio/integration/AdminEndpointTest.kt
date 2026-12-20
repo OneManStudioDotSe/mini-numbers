@@ -533,6 +533,12 @@ class AdminEndpointTest {
             assertTrue(siteRows.any { it[Events.eventType] == "scroll" })
             val siteGoals = ConversionGoals.selectAll().where { ConversionGoals.projectId eq site }.map { it[ConversionGoals.matchValue] }
             assertTrue("/pricing" in siteGoals, siteGoals.toString())
+            // Countries are ISO codes, as the GeoIP lookup stores them for real visits
+            val countries = (appRows + siteRows).map { it[Events.country] }.toSet()
+            assertTrue(countries.size > 1 && countries.all { it != null && Regex("[A-Z]{2}").matches(it) }, countries.toString())
+            val usSegment = Segments.selectAll().where { Segments.projectId eq site }.map { it[Segments.filtersJson] }
+                .single { "country" in it }
+            assertTrue("\"value\":\"US\"" in usSegment, usSegment)
         }
     }
 

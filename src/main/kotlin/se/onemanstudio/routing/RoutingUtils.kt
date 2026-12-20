@@ -115,10 +115,8 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30, app: Bool
         )
     }
 
-    val countries = listOf(
-        "United States", "United Kingdom", "Canada", "Germany", "France",
-        "Spain", "Italy", "Australia", "Japan", "Brazil"
-    )
+    // ISO codes, as the GeoIP lookup stores them for real visits
+    val countries = listOf("US", "GB", "CA", "DE", "FR", "ES", "IT", "AU", "JP", "BR")
     val usCities = listOf("New York", "Los Angeles", "Chicago", "Houston", "Phoenix")
     val ukCities = listOf("London", "Manchester", "Birmingham", "Leeds", "Glasgow")
     val caCities = listOf("Toronto", "Montreal", "Vancouver", "Calgary", "Ottawa")
@@ -131,16 +129,16 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30, app: Bool
     val brCities = listOf("São Paulo", "Rio de Janeiro", "Brasília", "Salvador", "Fortaleza")
 
     val cities = mapOf(
-        "United States" to usCities,
-        "United Kingdom" to ukCities,
-        "Canada" to caCities,
-        "Germany" to deCities,
-        "France" to frCities,
-        "Spain" to esCities,
-        "Italy" to itCities,
-        "Australia" to auCities,
-        "Japan" to jpCities,
-        "Brazil" to brCities
+        "US" to usCities,
+        "GB" to ukCities,
+        "CA" to caCities,
+        "DE" to deCities,
+        "FR" to frCities,
+        "ES" to esCities,
+        "IT" to itCities,
+        "AU" to auCities,
+        "JP" to jpCities,
+        "BR" to brCities
     )
 
     val usRegions = listOf("California", "New York", "Texas", "Florida", "Illinois")
@@ -155,16 +153,16 @@ fun generateDemoData(projectId: UUID, count: Int, timeScope: Int = 30, app: Bool
     val brRegions = listOf("São Paulo", "Rio de Janeiro", "Minas Gerais", "Bahia")
 
     val regions = mapOf(
-        "United States" to usRegions,
-        "United Kingdom" to ukRegions,
-        "Canada" to caRegions,
-        "Germany" to deRegions,
-        "France" to frRegions,
-        "Spain" to esRegions,
-        "Italy" to itRegions,
-        "Australia" to auRegions,
-        "Japan" to jpRegions,
-        "Brazil" to brRegions
+        "US" to usRegions,
+        "GB" to ukRegions,
+        "CA" to caRegions,
+        "DE" to deRegions,
+        "FR" to frRegions,
+        "ES" to esRegions,
+        "IT" to itRegions,
+        "AU" to auRegions,
+        "JP" to jpRegions,
+        "BR" to brRegions
     )
     val usCityCoords = mapOf(
         "New York" to (40.7128 to -74.0060),
@@ -501,7 +499,7 @@ fun seedDemoGoalsFunnelsSegments(projectId: UUID, app: Boolean = false) = transa
             Triple(
                 "US traffic",
                 "Visitors from the United States",
-                """[{"field":"country","operator":"equals","value":"United States","logic":"AND"}]"""
+                """[{"field":"country","operator":"equals","value":"US","logic":"AND"}]"""
             ),
             Triple(
                 "Chrome desktop users",

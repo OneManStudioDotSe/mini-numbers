@@ -708,7 +708,7 @@ const GlobeManager = {
     const placed = [...this.buttonBoxes(), ...markers.map((m) => ({ x: m.x - m.r, y: m.y - m.r, w: 2 * m.r, h: 2 * m.r }))];
     const labels = [];
     for (const m of markers) {
-      const text = `${m.d.city || m.d.country || 'Unknown'} (${m.d.count})`;
+      const text = `${m.d.city || Utils.icons.countryName(m.d.country) || 'Unknown'} (${m.d.count})`;
       const tw = ctx.measureText(text).width;
       const th = this.LABEL_SIZE + 4;
       const gap = m.r + 4;
@@ -831,7 +831,7 @@ const GlobeManager = {
   update(data) {
     if (!this.instance) return;
     this.data = [...data].sort((a, b) => b.count - a.count);
-    const places = this.data.slice(0, 10).map((d) => `${d.city || d.country || 'Unknown'} ${d.count}`);
+    const places = this.data.slice(0, 10).map((d) => `${d.city || Utils.icons.countryName(d.country) || 'Unknown'} ${d.count}`);
     this.canvas.setAttribute('aria-label', `${places.length
       ? `Visitors by place: ${places.join(', ')}`
       : 'Globe of visitor locations; no visitors in this period'}. Arrow keys turn it; plus and minus zoom.`);

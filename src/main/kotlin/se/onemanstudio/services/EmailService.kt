@@ -304,7 +304,8 @@ object EmailService {
 
                 ${if ("pages" in sections) topTable("Top Pages", report.topPages) else ""}
                 ${if ("referrers" in sections) topTable("Top Referrers", report.referrers) else ""}
-                ${if ("geo" in sections) topTable("Top Countries", report.countries) else ""}
+                ${if ("geo" in sections) topTable("Top Countries", report.countries.map { it.copy(label = countryName(it.label)) })
+                  else ""}
                 ${if ("events" in sections) topTable("Top Events", report.customEvents) else ""}
 
                 <!-- Footer -->
@@ -374,6 +375,11 @@ private fun esc(text: String): String = text
     .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
 
 /** One "Top …" table of label/count rows, or nothing when there is no data. */
+/** A country's English name from its ISO code ("SE" → "Sweden"); demo data made before 1.7.0 stored names, kept as is */
+private fun countryName(country: String): String =
+    if (country.length != 2) country
+    else Locale.of("", country.uppercase()).getDisplayCountry(Locale.ENGLISH).ifBlank { country }
+
 private fun topTable(title: String, rows: List<se.onemanstudio.api.models.StatEntry>): String {
     if (rows.isEmpty()) return ""
     val body = rows.take(5).joinToString("") { row ->

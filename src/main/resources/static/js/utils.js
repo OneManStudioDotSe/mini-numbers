@@ -732,6 +732,15 @@ const Utils = {
       const char2 = String.fromCodePoint(base + code.charCodeAt(1) - 65);
       return char1 + char2;
     },
+    /**
+     * A country's English name from its ISO code ("SE" → "Sweden"). Anything else is returned as it is: demo data made
+     * before 1.7.0 stored names.
+     */
+    countryName(country) {
+      if (!country || !/^[A-Za-z]{2}$/.test(country)) return country || '';
+      this._regionNames = this._regionNames || new Intl.DisplayNames(['en'], { type: 'region' });
+      return this._regionNames.of(country.toUpperCase()) || country;
+    },
     _countryToCode(name) {
       const map = {
         'afghanistan':'AF','albania':'AL','algeria':'DZ','argentina':'AR','armenia':'AM',
