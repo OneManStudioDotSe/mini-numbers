@@ -408,13 +408,14 @@ const Utils = {
   // API helpers
   api: {
     /**
-     * Fetch data with caching, retry, and error handling
+     * Fetch data with retry and error handling. Nothing is kept unless the caller asks with useCache: true, and
+     * only the project list does: reports and everything else must show what the server has now
      * @param {string} url - API URL
      * @param {Object} options - Fetch options (useCache, retries)
      * @returns {Promise} Response data
      */
     async fetch(url, options = {}) {
-      const useCache = options.useCache !== false;
+      const useCache = options.useCache === true;
       const maxRetries = options.retries ?? 2;
       const { useCache: _, retries: __, ...fetchOptions } = options;
 
@@ -703,9 +704,12 @@ const Utils = {
     referrer(name) {
       if (!name) return 'ri-link';
       const n = name.toLowerCase();
+      // t.co and x.com are matched as whole hosts: "reddit.com" and "chatgpt.com" contain "t.co", "dropbox.com" contains "x.com"
+      const host = n.replace(/^[a-z]+:\/\//, '').split(/[/?#]/)[0];
+      const isHost = (domain) => host === domain || host.endsWith(`.${domain}`);
       if (n.includes('google')) return 'ri-google-line';
       if (n.includes('facebook') || n.includes('fb.')) return 'ri-facebook-line';
-      if (n.includes('twitter') || n.includes('t.co') || n.includes('x.com')) return 'ri-twitter-x-line';
+      if (n.includes('twitter') || isHost('t.co') || isHost('x.com')) return 'ri-twitter-x-line';
       if (n.includes('reddit')) return 'ri-reddit-line';
       if (n.includes('linkedin')) return 'ri-linkedin-line';
       if (n.includes('github')) return 'ri-github-line';

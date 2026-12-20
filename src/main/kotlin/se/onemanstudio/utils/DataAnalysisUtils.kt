@@ -123,6 +123,18 @@ fun generateTimeSeries(
 }
 
 
+/** How many rows a breakdown shows before the rest is folded into [OTHER_LABEL]. */
+private const val TOP_ROWS = 10
+
+/** Label of the row that sums what a breakdown's top rows leave out. */
+const val OTHER_LABEL = "Other"
+
+/** The first [TOP_ROWS] of a list sorted most first, plus one [OTHER_LABEL] row for the rest, so shares add up to the whole. */
+internal fun topWithOther(groups: List<StatEntry>): List<StatEntry> {
+    val rest = groups.drop(TOP_ROWS).sumOf { it.value }
+    return if (rest > 0) groups.take(TOP_ROWS) + StatEntry(OTHER_LABEL, rest) else groups.take(TOP_ROWS)
+}
+
 /**
  * Calculate bounce rate for a project within a time range.
  * A bounced session = only 1 unique page viewed AND no heartbeat events (left within 30s).
@@ -182,16 +194,17 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
             .withDistinct()
             .count()
 
-        // COUNT(col) skips empty values, so the empty group would always read 0 ("Unknown · 0"): it is left out
-        fun getBreakdown(col: Column<*>): List<StatEntry> {
+        // COUNT(col) skips empty values, so the empty group would always read 0 ("Unknown · 0"): it is left out.
+        // withOther adds what the top 10 leave out as one "Other" row, for the lists the dashboard shows as shares
+        fun getBreakdown(col: Column<*>, withOther: Boolean = false): List<StatEntry> {
             val countCol = col.count()
-            return pageViews.copy()
+            val groups = pageViews.copy()
                 .adjustSelect { this.select(col, countCol) }
                 .andWhere { col.isNotNull() }
                 .groupBy(col)
                 .orderBy(countCol, SortOrder.DESC)
-                .limit(10)
                 .map { StatEntry(it[col]?.toString() ?: "Unknown", it[countCol]) }
+            return if (withOther) topWithOther(groups) else groups.take(TOP_ROWS)
         }
 
         // AI-assistant referrals: page views only, grouped by referrer and folded per assistant
@@ -210,7 +223,7 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
             .map { (assistant, counts) -> StatEntry(assistant, counts.sum()) }
             .sortedByDescending { it.value }
 
-        val activityHeatmap = generateActivityHeatmap(id, start)
+        val activityHeatmap = generateActivityHeatmap(id, start, end)
         val peakTimeAnalysis = analyzePeakTimes(activityHeatmap)
         val bounceRate = calculateBounceRate(id, start, end)
 
@@ -224,8 +237,8 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
             Events.eventName.isNotNull()
         }.groupBy(Events.eventName)
             .orderBy(customEventsCountCol, SortOrder.DESC)
-            .limit(10)
             .map { StatEntry(it[Events.eventName] ?: "Unknown", it[customEventsCountCol]) }
+            .let(::topWithOther)
 
         // UTM campaign breakdowns
         val utmSources = getBreakdown(Events.utmSource).filter { it.label != "Unknown" }
@@ -324,14 +337,14 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime): ProjectR
             totalViews = totalViews,
             uniqueVisitors = uniqueVisitors,
             topPages = getBreakdown(Events.path),
-            browsers = getBreakdown(Events.browser),
-            oss = getBreakdown(Events.os),
-            devices = getBreakdown(Events.device),
-            referrers = getBreakdown(Events.referrer),
+            browsers = getBreakdown(Events.browser, withOther = true),
+            oss = getBreakdown(Events.os, withOther = true),
+            devices = getBreakdown(Events.device, withOther = true),
+            referrers = getBreakdown(Events.referrer, withOther = true),
             aiReferrals = aiReferrals,
             aiReferralVisits = aiReferrals.sumOf { it.value },
             referredVisits = referredVisits,
-            countries = getBreakdown(Events.country),
+            countries = getBreakdown(Events.country, withOther = true),
             customEvents = customEvents,
             lastVisits = pageViews.copy()
                 .orderBy(Events.timestamp, SortOrder.DESC)
@@ -382,12 +395,15 @@ fun getCountryRegions(id: UUID, country: String, start: LocalDateTime, end: Loca
 }
 
 /**
- * Generate activity heatmap data (7 days × 24 hours)
+ * Generate activity heatmap data (7 days × 24 hours) for the page views from [cutoff] to [end]
  */
-fun generateActivityHeatmap(projectId: UUID, cutoff: LocalDateTime): List<ActivityCell> {
+fun generateActivityHeatmap(projectId: UUID, cutoff: LocalDateTime, end: LocalDateTime = LocalDateTime.now()): List<ActivityCell> {
     return transaction {
         val events = Events.selectAll()
-            .where { (Events.projectId eq projectId) and (Events.timestamp greaterEq cutoff) and (Events.eventType eq "pageview") }
+            .where {
+                (Events.projectId eq projectId) and (Events.timestamp greaterEq cutoff) and
+                    (Events.timestamp lessEq end) and (Events.eventType eq "pageview")
+            }
             .toList()
 
         // Group by day of week and hour

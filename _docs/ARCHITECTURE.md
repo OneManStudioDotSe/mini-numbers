@@ -360,7 +360,8 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 
 - `GET /setup`, `GET /setup/api/status`, `GET /setup/api/generate-salt`, `POST /setup/api/save`
 - `POST /setup/api/save` answers 403 once 30 minutes have passed since the server started (`setup/SetupWindow.kt`;
-  `setupOpen` in `/setup/api/status` says which), and as soon as a configuration exists
+  `setupOpen` in `/setup/api/status` says which; `storageSetByEnvironment` there is the `DB_TYPE` the
+  environment fixes, as Docker Compose does, and the page then shows the storage instead of asking), and as soon as a configuration exists
   (`ADMIN_PASSWORD` and `SERVER_SALT` set), also when services failed to start with it. A save whose configuration
   does not start is taken back (`.env` restored or removed), so the setup can be retried.
 
@@ -394,6 +395,8 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
   the last 5 minutes, newest first; a custom event carries its `eventName`), `GET /admin/projects/{id}/realtime-count`
 - `GET /admin/projects/{id}/globe`
 - `GET /admin/projects/{id}/report?filter=7d`, `GET /admin/projects/{id}/report/comparison?filter=7d`
+  Browsers, operating systems, devices, referrers, countries and custom events list the top 10 plus one
+  `Other` row for the rest (`topWithOther`), so shares add up; the other lists stay a plain top 10.
 - `GET /admin/projects/{id}/regions?country=X&filter=7d` — one country's page views in the period by region, or by city where no region was recorded (`getCountryRegions`); views with neither are left out. `country` is required (at most 100 characters). Fetched by the dashboard's country drill-down (`drillDownToCountry`), which ignores an answer that arrives after Back, another country, project or period
 - `GET /admin/projects/{id}/calendar`
 - `GET /admin/projects/{id}/events` (paginated, filterable, sortable; `limit` ≤ 10 000, the exports ask for that and warn when more exist)

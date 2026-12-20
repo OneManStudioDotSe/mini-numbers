@@ -223,6 +223,12 @@ const Dashboard = {
     // Listen for theme changes
     window.addEventListener('themeChange', () => {
       this.updateThemeToggleIcon();
+      // Charts drawn with colours read at creation (heatmap, gauges, sparklines) are drawn again in the new theme
+      const { current, timeSeries } = this.state.data || {};
+      if (!current) return;
+      const { active, dimension, value } = this.state.filters;
+      this.updateSparklines(timeSeries);
+      this.updateCharts(active ? this.filterData(current, dimension, value) : current);
     });
   },
 
@@ -448,7 +454,7 @@ ${items(forgotten)}
    */
   async loadProjects() {
     try {
-      const projects = await Utils.api.fetch('/admin/projects');
+      const projects = await Utils.api.fetch('/admin/projects', { useCache: true });
 
       const menu = document.getElementById('project-menu');
       const section = document.getElementById('projects-section');
@@ -977,6 +983,9 @@ ${items(forgotten)}
   async refreshReport() {
     if (!this.state.currentProjectId) return;
 
+    // Only the newest request may draw: a slow answer for an earlier project or period is dropped
+    const request = this._reportRequest = (this._reportRequest || 0) + 1;
+
     try {
       // Start from empty chart areas, then show loading skeletons for the entire dashboard
       this.resetCharts();
@@ -987,6 +996,7 @@ ${items(forgotten)}
         Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/report/comparison?filter=${this.state.currentFilter}`),
         AnnotationsManager.load(this.state.currentProjectId),
       ]);
+      if (request !== this._reportRequest) return;
 
       // Store both periods and time series
       this.state.data = {
@@ -1019,7 +1029,10 @@ ${items(forgotten)}
         this.loadRevenue()
       ]);
     } catch (error) {
+      if (request !== this._reportRequest) return;
       console.error('Failed to refresh report:', error);
+      // Nothing of the previous project or period may stay behind as if it were this one's (export reads state.data)
+      this.state.data = {};
       this.hideLoadingState();
       this.showDashboardError('Failed to load analytics data');
     }
@@ -1066,6 +1079,9 @@ ${items(forgotten)}
   hideLoadingState() {
     // Remove chart skeletons
     document.querySelectorAll('.skeleton-chart').forEach(el => el.remove());
+
+    // A figure nothing filled in (no activity for the peak cards, or a report that failed) reads "-", not "loading"
+    document.querySelectorAll('.stat-card__value .skeleton').forEach(el => { el.parentElement.textContent = '-'; });
 
     // Restore comparison opacity
     document.querySelectorAll('.stat-card__comparison').forEach(el => {
@@ -1346,7 +1362,8 @@ ${items(forgotten)}
       if (!this._geoDrillDownListenerAttached) {
         this._geoDrillDownListenerAttached = true;
         window.addEventListener('chartBarClick', (e) => {
-          if (e.detail.chartId === 'chart-countries' && this.state.geoState?.view === 'countries') {
+          // "Other" sums the countries after the top 10: there is no one country to open
+          if (e.detail.chartId === 'chart-countries' && this.state.geoState?.view === 'countries' && e.detail.label !== 'Other') {
             this.drillDownToCountry(e.detail.label);
           }
         });
@@ -1360,7 +1377,7 @@ ${items(forgotten)}
     // Activity Heatmap
     const heatmapEl = document.getElementById('chart-heatmap');
     if (data.activityHeatmap?.length && heatmapEl) {
-      ChartManager.createHeatmap('chart-heatmap', data.activityHeatmap, null, null, this.getHeatmapDateLabels());
+      ChartManager.createHeatmap('chart-heatmap', data.activityHeatmap);
       this.updatePeakTimeStats(data.activityHeatmap);
     } else if (heatmapEl) {
       Utils.dom.showEmptyState(heatmapEl.parentElement, { illustration: '/assets/set_3/png/005-board.png', message: 'No activity data yet' });
@@ -1779,7 +1796,8 @@ ${items(forgotten)}
     valueSelect.innerHTML = '<option value="">Select value...</option>';
 
     // Add options from current data
-    this.state.data.current[dimKey].forEach(item => {
+    // "Other" is the server's sum of what the top 10 leave out, not a value to filter by
+    this.state.data.current[dimKey].filter(item => item.label !== 'Other').forEach(item => {
       const option = document.createElement('option');
       option.value = item.label;
       option.textContent = `${dimension === 'country' ? Utils.icons.countryName(item.label) : item.label} (${item.value})`;
@@ -1818,9 +1836,14 @@ ${items(forgotten)}
   applyFilter(dimension, value) {
     this.state.filters = { dimension, value, active: true };
 
-    // Show filter warning
+    // Say what the filter really does: it narrows one chart, the rest of the page stays all traffic
     const warning = document.querySelector('.filter-warning');
-    if (warning) warning.style.display = 'flex';
+    if (warning) {
+      const chart = document.querySelector(`#filter-dimension option[value="${dimension}"]`)?.textContent.toLowerCase() || dimension;
+      const shown = dimension === 'country' ? Utils.icons.countryName(value) : value;
+      warning.querySelector('span').textContent = `Only the ${chart} chart is narrowed to ${shown}. Every other number shows all traffic.`;
+      warning.style.display = 'flex';
+    }
 
     // Filter and update charts
     const filteredData = this.filterData(this.state.data.current, dimension, value);
@@ -2058,6 +2081,9 @@ ${items(forgotten)}
       this.renderContributionCalendar(calendar);
     } catch (error) {
       console.error('Failed to load contribution calendar:', error);
+      // Not the previous project's calendar
+      const container = document.getElementById('contribution-calendar');
+      if (container) Utils.dom.showError(container, 'Failed to load calendar', () => this.loadContributionCalendar());
     }
   },
 
@@ -2134,7 +2160,11 @@ ${items(forgotten)}
    */
   renderContributionCalendar(calendar) {
     const container = document.getElementById('contribution-calendar');
-    if (!container || !calendar.days.length) return;
+    if (!container) return;
+    if (!calendar.days.length) {
+      Utils.dom.showEmptyState(container, { message: 'No activity recorded yet' });
+      return;
+    }
 
     // Create date map for quick lookup
     const dateMap = new Map(calendar.days.map(day => [day.date, day]));
@@ -2328,7 +2358,7 @@ ${items(forgotten)}
     const demoName = kind === 'app' ? 'Demo app' : 'Demo project';
     try {
       // Check if this demo project already exists
-      const projects = await Utils.api.fetch('/admin/projects');
+      const projects = await Utils.api.fetch('/admin/projects', { useCache: true });
       const demoProject = projects?.find(p => p.name === demoName);
 
       if (demoProject) {
@@ -2347,7 +2377,7 @@ ${items(forgotten)}
 
       // Reload and find the new demo project
       Utils.cache.clear('/admin/projects');
-      const updatedProjects = await Utils.api.fetch('/admin/projects');
+      const updatedProjects = await Utils.api.fetch('/admin/projects', { useCache: true });
       const newDemo = updatedProjects?.find(p => p.name === demoName);
 
       if (newDemo) {
@@ -2450,8 +2480,12 @@ ${items(forgotten)}
       if (this.state.currentProjectId) {
         setProjectTab(true);
         showTab('project');
-        document.getElementById('setting-project-name').value = 'Loading...';
-        document.getElementById('setting-project-domain').value = 'Loading...';
+        // Empty while loading (the placeholder says so): Save only renames to what the field holds, and never to nothing
+        ['setting-project-name', 'setting-project-domain'].forEach(id => {
+          const field = document.getElementById(id);
+          field.value = '';
+          field.placeholder = 'Loading...';
+        });
         document.getElementById('setting-project-api-key').textContent = 'Loading...';
         document.getElementById('settings-connect').innerHTML = '';
 
@@ -2459,7 +2493,7 @@ ${items(forgotten)}
         const widgetsToggle = document.getElementById('setting-project-widgets');
         if (widgetsToggle) {
           widgetsToggle.disabled = true;
-          Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/widgets`, { useCache: false })
+          Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/widgets`)
             .then(access => {
               widgetsToggle.checked = access.enabled;
               widgetsToggle.disabled = false;
@@ -2468,7 +2502,7 @@ ${items(forgotten)}
         }
 
         // Load data in background
-        Utils.api.fetch('/admin/projects').then(projects => {
+        Utils.api.fetch('/admin/projects', { useCache: true }).then(projects => {
           const currentProject = projects.find(p => p.id === this.state.currentProjectId);
 
           if (currentProject) {
@@ -3019,31 +3053,6 @@ ${items(forgotten)}
   },
 
   /**
-   * Get heatmap date labels (day name + most recent date for each day of week)
-   * @returns {Array} Array of 7 labels like "Mon Feb 17"
-   */
-  getHeatmapDateLabels() {
-    const labels = [];
-    const now = new Date();
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-    for (let dow = 0; dow < 7; dow++) {
-      for (let offset = 0; offset < 7; offset++) {
-        const d = new Date(now);
-        d.setDate(d.getDate() - offset);
-        if (d.getDay() === dow) {
-          const month = d.toLocaleDateString('en-US', { month: 'short' });
-          const day = d.getDate();
-          labels[dow] = `${dayNames[dow]} ${month} ${day}`;
-          break;
-        }
-      }
-    }
-
-    return labels;
-  },
-
-  /**
    * Render a bar chart with "show more" button if items exceed visible count
    * @param {string} chartId - Canvas element ID
    * @param {Array} allItems - All items to display
@@ -3159,7 +3168,7 @@ ${items(forgotten)}
     // Check project count to determine if we should show onboarding
     this._checkOnboardingState = async () => {
       try {
-        const projects = await Utils.api.fetch('/admin/projects');
+        const projects = await Utils.api.fetch('/admin/projects', { useCache: true });
         const hasProjects = projects && projects.length > 0;
 
         // Show onboarding if no projects exist

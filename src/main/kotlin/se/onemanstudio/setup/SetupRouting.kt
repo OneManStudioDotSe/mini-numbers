@@ -73,7 +73,8 @@ fun Application.configureSetupRouting() {
                             setupNeeded -> "Configuration is missing or incomplete"
                             !servicesReady -> "Configuration exists but services not ready"
                             else -> "Configuration complete and services ready"
-                        }
+                        },
+                        storageSetByEnvironment = ConfigLoader.storageSetByEnvironment()
                     )
                 )
             } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception) {

@@ -120,6 +120,14 @@ class ConfigLoaderTest {
     }
 
     @Test
+    fun `storageSetByEnvironment reports a DB_TYPE the environment fixes, and nothing otherwise`() {
+        assertEquals("SQLITE", ConfigLoader.storageSetByEnvironment(mapOf("DB_TYPE" to "sqlite")::get))
+        assertEquals("POSTGRESQL", ConfigLoader.storageSetByEnvironment(mapOf("DB_TYPE" to " POSTGRESQL ")::get))
+        assertEquals(null, ConfigLoader.storageSetByEnvironment(mapOf("DB_TYPE" to "mysql")::get))
+        assertEquals(null, ConfigLoader.storageSetByEnvironment(emptyMap<String, String>()::get))
+    }
+
+    @Test
     fun `resolvePort rejects values that are not a port number`() {
         for (bad in listOf("abc", "0", "70000")) {
             val error = assertFailsWith<ConfigurationException> { ConfigLoader.resolvePort(mapOf("PORT" to bad)::get) }

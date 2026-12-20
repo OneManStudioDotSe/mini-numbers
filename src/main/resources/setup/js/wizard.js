@@ -163,7 +163,20 @@ const SetupWizard = {
             const data = await response.json();
             if (!data.setupNeeded) window.location.href = '/login';
             else if (!data.setupOpen) this.showStep('closed');
+            if (data.storageSetByEnvironment) this.showFixedStorage(data.storageSetByEnvironment);
         } catch (e) {}
+    },
+
+    // The server's environment sets the storage (DB_TYPE, as Docker Compose does) and wins over this page: say so
+    // in place of a choice that would be ignored
+    showFixedStorage(type) {
+        const note = document.getElementById('storage-fixed-note');
+        note.textContent = `This server's settings fix the storage to ${type === 'POSTGRESQL' ? 'PostgreSQL' : 'SQLite'} `
+            + '(DB_TYPE, as Docker Compose sets it), so there is nothing to choose here.';
+        note.hidden = false;
+        document.getElementById('storage-cards').hidden = true;
+        document.getElementById('sqlite-fields').style.display = 'none';
+        document.getElementById('postgresql-fields').style.display = 'none';
     },
 
     async generateSalt() {
@@ -272,6 +285,9 @@ const SetupWizard = {
                 this.checkSetupStatus();
             } else if (data.errors) {
                 Object.keys(data.errors).forEach(k => this.showFieldError(k, data.errors[k]));
+                // A field without a message line of its own (PostgreSQL, port, rate limits) still gets its message shown
+                const unplaced = Object.keys(data.errors).filter(k => !document.getElementById(`error-${k}`));
+                if (unplaced.length) this.showError(unplaced.map(k => data.errors[k]).join(' '));
             } else {
                 this.showError(data.error || 'Setup failed');
             }

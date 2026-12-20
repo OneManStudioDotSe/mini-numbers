@@ -126,6 +126,13 @@ object ConfigLoader {
     }
 
     /**
+     * The storage type the real environment fixes with `DB_TYPE` (Docker Compose sets it), or null. Environment
+     * variables win over the .env file the setup page writes, so the page shows this instead of offering a choice.
+     */
+    fun storageSetByEnvironment(lookup: (String) -> String? = System::getenv): String? =
+        lookup("DB_TYPE")?.trim()?.uppercase()?.takeIf { it == "SQLITE" || it == "POSTGRESQL" }
+
+    /**
      * True when `TRUST_PROXY=true`: the app sits behind a reverse proxy (Caddy, nginx, a hosting
      * platform) and should take the visitor's IP from the X-Forwarded-For header.
      */

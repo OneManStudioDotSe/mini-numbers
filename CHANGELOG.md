@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The globe on phones and tablets.** One finger now scrolls the page past the globe, as everywhere else on the
   page, and a short hint says to use two fingers; two fingers turn the globe and pinch to zoom. A tap on a place
   still zooms in on it.
+- **The Filter by note says what it does.** It narrows one chart; the note now names that chart and says every
+  other number shows all traffic.
 
 ### Removed
 
@@ -50,6 +52,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Card titles in narrow cards.** Three to a row on a mid-size screen, an app's "App versions" wrapped to two
   lines and pushed its chart below its neighbours'. Titles in narrow cards are now a size smaller, so the charts
   start level.
+- **Reports show what the server has now.** The dashboard kept each report for 5 minutes in the browser, so Refresh
+  and a change of period could show old numbers. It now asks the server every time.
+- **A slow report no longer replaces a newer one.** Changing project or period quickly could let the earlier,
+  slower answer land last and stay on screen under the wrong heading. When a report fails, the previous project's
+  numbers no longer stay behind, and export has nothing stale to export.
+- **Settings can no longer rename a project to "Loading...".** When the project list failed to load, Save sent the
+  placeholder as the new name.
+- **Shares add up to the whole.** Browsers, operating systems, devices, referrers, countries and custom events
+  listed the top 10 and showed them as 100%. What the top 10 leave out is now one "Other" row.
+- **The activity grid stays inside the period.** A report for an earlier period, such as the previous period in a
+  comparison, counted every page view since that period began in its grid and peak times.
+- **The activity grid's rows are weekdays.** They read like single dates ("Fri Dec 11") while each adds up every
+  Friday in the period.
+- **The X icon only for X.** chatgpt.com, dropbox.com and other names that contain "t.co" or "x.com" got it too.
+- **A project without visits shows an empty calendar**, not the previous project's, and its Peak day and Peak hour
+  read "-" where they kept a loading placeholder.
+- **Charts follow the theme.** After switching between light and dark, the activity grid, gauges and sparklines kept
+  the old theme's colours until the next report.
+- **Setup errors always show.** A problem with a PostgreSQL field, the port or a rate limit was marked on the field
+  with no message; the message now appears.
+- **Setup's storage and privacy cards work with the keyboard.** Tab reaches them and the arrow keys choose.
+- **Setup no longer offers a storage choice Docker would ignore.** With Docker Compose the storage is set in the
+  compose file and wins over the setup page, so choosing PostgreSQL there silently stayed on SQLite. The page now
+  says which storage the server's settings fix.
+- **The setup page has its card again.** Since 1.2.0 the welcome and Create your account screens had lost the
+  card's background and border, and the fields their own background, because the page still used style names an
+  earlier clean-up had removed. It looks as intended again, in light and dark.
 
 ## [1.6.0] - 2026-12-20
 
