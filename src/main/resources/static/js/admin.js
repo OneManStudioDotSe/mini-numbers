@@ -1600,11 +1600,14 @@ ${items(forgotten)}
           (visit) => {
             const flag = visit.country ? Utils.icons.countryFlag(visit.country) : '';
             const location = Utils.escapeHtml(visit.city || 'Unknown');
+            // A custom event shows its name, and the page it happened on next to the place and time
+            const title = visit.eventName ? `Event: ${Utils.escapeHtml(visit.eventName)}` : Utils.escapeHtml(visit.path);
+            const page = visit.eventName ? `${Utils.escapeHtml(visit.path)} • ` : '';
             return `
         <div class="live-feed__item">
-          <div class="live-feed__path">${Utils.escapeHtml(visit.path)}</div>
+          <div class="live-feed__path">${title}</div>
           <div class="live-feed__meta">
-            ${flag ? `<span class="flag-emoji">${flag}</span> ` : ''}${location} • ${Utils.time.relative(visit.timestamp)}
+            ${page}${flag ? `<span class="flag-emoji">${flag}</span> ` : ''}${location} • ${Utils.time.relative(visit.timestamp)}
           </div>
         </div>`;
           }

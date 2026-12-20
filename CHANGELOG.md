@@ -40,6 +40,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tracker takes these options from its script tag (`data-heartbeat-interval`, `data-disable-spa`). If you set them,
   they are now ignored.
 
+### Fixed
+
+- **A segment's views count page views.** A segment's Views and its top pages counted every event, including the
+  heartbeat each open page sends every 30 seconds, scrolls, clicks and custom events, so they read too high. They
+  now count page views (screen views for apps); the number of matching events is unchanged.
+- **The Real-Time feed shows what people do.** It listed every event, so one open tab filled it with the same page
+  every 30 seconds. It now shows page views and custom events, each event with its name and the page it happened on.
+- **Card titles in narrow cards.** Three to a row on a mid-size screen, an app's "App versions" wrapped to two
+  lines and pushed its chart below its neighbours'. Titles in narrow cards are now a size smaller, so the charts
+  start level.
+
 ## [1.6.0] - 2026-12-20
 
 City lights, day and night, and countries shaded by visitors on the globe and the flat map. Also, scrolling the

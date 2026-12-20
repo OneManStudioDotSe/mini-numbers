@@ -238,6 +238,22 @@
   margin-bottom: var(--spacing-lg);
 }
 
+/* In a narrow card (three to a row on a mid-size screen) a title is a size smaller, and a long one ("App versions")
+   wraps to two lines no taller than one, so its chart starts level with its neighbours' */
+.chart-card__header {
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .card .chart-card__title { /* .card h3 sets the size otherwise */
+    font-size: var(--font-size-base);
+  }
+
+  .chart-card__title > span {
+    line-height: var(--line-height-none);
+  }
+}
+
 /* Notes on the views chart (annotations.js) */
 .chart-note-form {
   display: flex;

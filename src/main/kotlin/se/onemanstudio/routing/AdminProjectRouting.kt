@@ -265,7 +265,7 @@ fun Route.adminProjectRoutes() {
         call.respond(stats)
     }
 
-    // Get live activity for a specific project
+    // Live activity of a project: page views and custom events (heartbeats, scrolls and clicks would crowd them out)
     get("/projects/{id}/live") {
         val id = safeParseUUID(call.parameters["id"])
             ?: return@get call.respond(HttpStatusCode.BadRequest,
@@ -274,10 +274,16 @@ fun Route.adminProjectRoutes() {
 
         val liveData = transaction {
             Events.selectAll()
-                .where { (Events.projectId eq id) and (Events.timestamp greaterEq fiveMinutesAgo) }
-                .orderBy(Events.timestamp, SortOrder.DESC)
+                .where {
+                    (Events.projectId eq id) and (Events.timestamp greaterEq fiveMinutesAgo) and
+                        (Events.eventType inList listOf("pageview", "custom"))
+                }
+                .orderBy(Events.timestamp to SortOrder.DESC, Events.id to SortOrder.DESC)
                 .limit(20)
-                .map { VisitSnippet(it[Events.path], it[Events.timestamp].toApiString(), it[Events.city], it[Events.country]) }
+                .map {
+                    val name = it[Events.eventName].takeIf { _ -> it[Events.eventType] == "custom" }
+                    VisitSnippet(it[Events.path], it[Events.timestamp].toApiString(), it[Events.city], it[Events.country], name)
+                }
         }
         call.respond(liveData)
     }

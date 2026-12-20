@@ -537,6 +537,7 @@ paths:
   /admin/projects/{id}/live:
     get:
       summary: Live visitor feed (last 5 minutes)
+      description: The latest 20 page views and custom events, newest first. Heartbeats, scrolls, outbound links and downloads are left out.
       tags: [Analytics]
       parameters:
         - name: id
@@ -793,6 +794,7 @@ paths:
   /admin/projects/{id}/segments/{segmentId}/analysis:
     get:
       summary: Segment analysis
+      description: totalViews and topPages count page views (an app's screen views) only; matchingEvents counts every event that matches the segment.
       tags: [Segments]
       parameters:
         - name: id
@@ -1507,6 +1509,7 @@ components:
         timestamp: { type: string, format: date-time, description: ISO-8601 with the server's UTC offset }
         city: { type: string, nullable: true }
         country: { type: string, nullable: true }
+        eventName: { type: string, nullable: true, description: "A custom event's name; null for a page view" }
 
     PingTestResponse:
       type: object

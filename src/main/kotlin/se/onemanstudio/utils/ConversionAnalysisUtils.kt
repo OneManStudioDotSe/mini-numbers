@@ -343,16 +343,20 @@ fun analyzeSegment(
         (Events.timestamp lessEq end) and
         segmentCondition(filters)
 
+    // Views and top pages count page views (an app's screen views) only, not heartbeats, scrolls, clicks or custom events
+    val viewed = matching and (Events.eventType eq "pageview")
+
     return transaction {
-        val views = Events.id.count()
+        val events = Events.id.count()
         val visitors = Events.visitorHash.countDistinct()
-        val totals = Events.select(views, visitors).where { matching }.single()
+        val totals = Events.select(events, visitors).where { matching }.single()
+        val views = Events.selectAll().where { viewed }.count()
 
         // Ties keep the order in which a page first appeared
         val pageViews = Events.id.count()
         val firstSeen = Events.id.min()
         val topPages = Events.select(Events.path, pageViews, firstSeen)
-            .where { matching }
+            .where { viewed }
             .groupBy(Events.path)
             .orderBy(pageViews to SortOrder.DESC, firstSeen to SortOrder.ASC)
             .limit(10)
@@ -375,11 +379,11 @@ fun analyzeSegment(
         SegmentAnalysis(
             segmentId = segmentId.toString(),
             segmentName = segmentName,
-            totalViews = totals[views],
+            totalViews = views,
             uniqueVisitors = totals[visitors],
             bounceRate = bounceRate,
             topPages = topPages,
-            matchingEvents = totals[views]
+            matchingEvents = totals[events]
         )
     }
 }

@@ -547,6 +547,29 @@ class ConversionAnalysisUtilsTest {
     }
 
     @Test
+    fun `a segment's views and top pages count page views only, while matching events counts every event`() {
+        ensureTestDb()
+        val projectId = createProject()
+        val now = LocalDateTime.now()
+        // One visit: two page views of /a, one of /b, and the heartbeats, scroll, click and custom event a visit sends
+        insertEvent(projectId, "v1", "/a", timestamp = now.minusMinutes(10))
+        repeat(3) { insertEvent(projectId, "v1", "/a", eventType = "heartbeat", timestamp = now.minusMinutes(9L - it)) }
+        insertEvent(projectId, "v1", "/a", eventType = "scroll", timestamp = now.minusMinutes(6))
+        insertEvent(projectId, "v1", "/b", timestamp = now.minusMinutes(5))
+        repeat(4) { insertEvent(projectId, "v1", "/b", eventType = "heartbeat", timestamp = now.minusMinutes(4L - it)) }
+        insertEvent(projectId, "v1", "/b", eventType = "outbound", eventName = "example.com", timestamp = now.minusMinutes(2))
+        insertEvent(projectId, "v1", "/b", eventType = "custom", eventName = "signup", timestamp = now.minusMinutes(2))
+        insertEvent(projectId, "v1", "/a", timestamp = now.minusMinutes(1))
+
+        val a = analyzeSegment(UUID.randomUUID(), "All", projectId, emptyList(), now.minusDays(1), now)
+
+        assertEquals(3, a.totalViews, "page views only")
+        assertEquals(13, a.matchingEvents, "every event of the segment")
+        assertEquals(1, a.uniqueVisitors)
+        assertEquals(listOf("/a" to 2L, "/b" to 1L), a.topPages.map { it.label to it.value })
+    }
+
+    @Test
     fun `segment analysis on a larger dataset gives the known numbers`() {
         ensureTestDb()
         val projectId = createProject()
@@ -574,13 +597,14 @@ class ConversionAnalysisUtilsTest {
         }
         assertEquals(
             listOf(
-                "1508 350 53.3333 1508 /products=1058,/=200,/checkout=50,/blog/0=29," +
+                // views and top pages count page views only; matching events (the 4th number) counts every event
+                "1050 350 53.3333 1508 /products=600,/=200,/checkout=50,/blog/0=29," +
                     "/blog/6=29,/blog/5=29,/blog/4=29,/blog/3=28," +
                     "/blog/2=28,/blog/1=28",
-                "1074 280 33.3333 1074 /=400,/products=374,/pricing=80,/checkout=60," +
+                "940 280 33.3333 1074 /=400,/products=240,/pricing=80,/checkout=60," +
                     "/blog/3=23,/blog/6=23,/blog/4=23,/blog/0=23," +
                     "/blog/5=23,/blog/1=23",
-                "520 430 75.0000 520 /products=120,/blog/0=58,/blog/3=57,/blog/6=57," +
+                "400 430 75.0000 520 /blog/0=58,/blog/3=57,/blog/6=57," +
                     "/blog/2=57,/blog/5=57,/blog/1=57,/blog/4=57",
                 "0 0 0.0000 0 "
             ).joinToString("\n"),

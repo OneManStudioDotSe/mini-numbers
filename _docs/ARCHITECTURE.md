@@ -390,7 +390,8 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 
 ### Analytics & reports
 
-- `GET /admin/projects/{id}/stats`, `GET /admin/projects/{id}/live`, `GET /admin/projects/{id}/realtime-count`
+- `GET /admin/projects/{id}/stats`, `GET /admin/projects/{id}/live` (the latest 20 page views and custom events of
+  the last 5 minutes, newest first; a custom event carries its `eventName`), `GET /admin/projects/{id}/realtime-count`
 - `GET /admin/projects/{id}/globe`
 - `GET /admin/projects/{id}/report?filter=7d`, `GET /admin/projects/{id}/report/comparison?filter=7d`
 - `GET /admin/projects/{id}/regions?country=X&filter=7d` — one country's page views in the period by region, or by city where no region was recorded (`getCountryRegions`); views with neither are left out. `country` is required (at most 100 characters). Fetched by the dashboard's country drill-down (`drillDownToCountry`), which ignores an answer that arrives after Back, another country, project or period
@@ -413,7 +414,8 @@ Both analyses are computed by the database, not from the whole period in memory.
 match some step (session id, type, path, event name, timestamp), one at a time, oldest first, and counts the period's
 sessions with one `COUNT(DISTINCT session_id)`. A segment turns its filters into one SQL condition (joined left to
 right, text compared case-insensitively, `%` and `_` in a value taken literally, an empty field never matches) and
-reads only counts: views, distinct visitors, the ten top pages and one row per session for the bounce rate. On
+reads only counts: views and the ten top pages (both page views only, `event_type = 'pageview'`), distinct visitors
+and matching events (every event the condition matches) and one row per session for the bounce rate. On
 SQLite `lower()` only folds ASCII, so case-insensitive matching of non-ASCII letters (such as `Å`) needs exact case there.
 The dashboard shows a segment's result in a panel under the segment cards (views, unique visitors, bounce rate, top
 pages) with Re-run and Close; it closes when the dashboard reloads.
@@ -467,6 +469,9 @@ The admin panel, login page and first-run setup page share `static/css/`. **Ever
   (chart palette, tooltip, heatmap schemes `--heatmap-<scheme>-rgb`, `--globe-*`). The canvas font is set once from
   `--font-family-base`. "Views over time" is `ChartManager.createTimeSeriesChart`: a Chart.js line chart in the
   sparklines' style. The server's time series skips empty buckets, so `fillTimeSeries` adds them as zeros first.
+- A chart card's header is a size container (`container-type: inline-size`). Below 300 px wide its title uses
+  `--font-size-base` (the selector is `.card .chart-card__title`, to win over `.card h3`), so three cards to a row on
+  a mid-size screen keep "App versions" on one line and their charts start level; the Demo app test checks it.
 
 Checks (expected: 0 each): `grep -cE '#[0-9a-fA-F]{3,8}\b|rgba?\(\s*[0-9]'` on the three rule files, and
 `grep -o 'style="[^"]*"' admin.html | grep -vc 'display: none'`. Spacing (padding, margin, gap) uses the

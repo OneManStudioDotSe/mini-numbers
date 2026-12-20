@@ -265,6 +265,21 @@ test.describe('dashboard', () => {
     for (const label of await legend('#chart-os').allInnerTexts()) expect(label).toMatch(/^(iOS|Android)/);
     for (const label of await legend('#chart-devices').allInnerTexts()) expect(label).toMatch(/^(Mobile|Tablet)/);
 
+    // Three to a row on a mid-size screen, "App versions" takes a smaller title instead of wrapping, so the three charts
+    // start level
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const row = page.locator('.grid', { has: page.locator('#chart-browsers') });
+    await expect(row.locator('[data-app-text="App versions"]')).toHaveText('App versions');
+    await expect.poll(() => row.locator('.chart-card__header').evaluateAll(headers =>
+      [...new Set(headers.map(h => Math.round(h.getBoundingClientRect().height)))].length)).toBe(1);
+    const title = await row.locator('[data-app-text="App versions"]').evaluate(el => {
+      const style = getComputedStyle(el);
+      return { lines: Math.round(el.getBoundingClientRect().height / parseFloat(style.lineHeight)), size: style.fontSize };
+    });
+    expect(title).toEqual({ lines: 1, size: '16px' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(() => row.locator('[data-app-text="App versions"]').evaluate(el => getComputedStyle(el).fontSize)).toBe('20px');
+
     // The sidebar marks each project as a website or an app
     const item = name => page.locator('.project-menu__item', { hasText: name });
     await expect(item('Demo app').locator('.project-menu__kind.ri-smartphone-line')).toHaveCount(1);
