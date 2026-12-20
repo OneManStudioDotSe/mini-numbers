@@ -370,6 +370,7 @@ class TrackingWorkflowTest {
                 {"name":"B","stepType":"url","matchValue":"/b"}]}""",
             "segments" to """{"name":"Segment","filters":[{"field":"browser","operator":"equals","value":"Chrome","logic":"AND"}]}""",
             "email-reports" to """{"recipientEmail":"owner@example.com","schedule":"WEEKLY"}""",
+            "annotations" to """{"date":"2026-12-20","text":"Release"}""",
             "demo-data" to """{"count":20,"timeScope":1}"""
         )
         for ((path, body) in children) {
@@ -390,6 +391,7 @@ class TrackingWorkflowTest {
                 "funnel_steps" to FunnelSteps.selectAll().where { FunnelSteps.funnelId inList funnelIds }.count(),
                 "segments" to Segments.selectAll().where { Segments.projectId eq uuid }.count(),
                 "email_reports" to EmailReports.selectAll().where { EmailReports.projectId eq uuid }.count(),
+                "annotations" to Annotations.selectAll().where { Annotations.projectId eq uuid }.count(),
                 "projects" to Projects.selectAll().where { Projects.id eq uuid }.count()
             )
         }

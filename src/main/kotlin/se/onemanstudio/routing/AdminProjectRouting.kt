@@ -165,6 +165,7 @@ fun Route.adminProjectRoutes() {
                 ConversionGoals.deleteWhere { ConversionGoals.projectId eq uuid }
                 Segments.deleteWhere { Segments.projectId eq uuid }
                 EmailReports.deleteWhere { EmailReports.projectId eq uuid }
+                Annotations.deleteWhere { Annotations.projectId eq uuid }
                 Events.deleteWhere { Events.projectId eq uuid }
                 Projects.deleteWhere { Projects.id eq uuid }
             }

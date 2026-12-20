@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Notes on the views chart.** Mark a release, a campaign or an outage on the day it happened with Add note on
+  Views over time. Each note draws a dashed line on its day (or week), shows in that day's tooltip and is listed
+  under the chart. Admins add and delete notes; viewers see them.
+
 ### Changed
 
 - **Revenue, email reports and widgets for everyone.** They were labs, hidden until switched on with `LABS`; now

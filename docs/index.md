@@ -16,7 +16,7 @@ It's one program with its own database, so it runs on a small server next to not
 ## What you get
 
 - **The numbers that matter**: page views, unique visitors, sessions, bounce rate, time on site, compared
-  with the previous period.
+  with the previous period, and your own notes on the chart for releases and campaigns.
 - **Where visitors come from**: referrers, UTM campaigns, visits from AI assistants (ChatGPT, Claude,
   Perplexity and others), countries and cities.
 - **What they do**: top, entry and exit pages, scroll depth, outbound links, file downloads, and your own

@@ -115,6 +115,7 @@ mini-numbers/
 │   │   ├── Funnels.kt / FunnelSteps.kt
 │   │   ├── Segments.kt
 │   │   ├── EmailReports.kt               # Scheduled report configs
+│   │   ├── Annotations.kt                # Notes on the views chart
 │   │   └── ResetDatabase.kt
 │   ├── middleware/
 │   │   ├── AdminCorsGuard.kt             # Origin allowlist for /admin and /api (same-host always allowed)
@@ -130,7 +131,7 @@ mini-numbers/
 │   ├── routing/
 │   │   ├── AdminAnalyticsRouting.kt      # report, comparison, calendar, events
 │   │   ├── AdminFeatureRouting.kt        # goals, funnels, segments, email-reports,
-│   │   │                                 # revenue
+│   │   │                                 # revenue, annotations
 │   │   ├── AdminProjectRouting.kt        # project CRUD, stats, live, globe, demo-data
 │   │   ├── AdminUserRouting.kt           # user CRUD, role management
 │   │   ├── AuthRouting.kt                # login, logout, JWT issuance, password reset
@@ -174,7 +175,7 @@ mini-numbers/
 │   ├── mail-catcher.js                   # a plain SMTP server that saves every email, for the email reports spec
 │   ├── helpers.js                        # login, project creation, fake tracked site via request interception
 │   └── tests/                            # one spec per area (auth, dashboard, tracker, wizard (first-run setup), export, funnels,
-│                                         # segments, revenue, email-reports, widgets, xss, a11y, getting-started);
+│                                         # segments, revenue, email-reports, widgets, annotations, xss, a11y, getting-started);
 │                                         # screenshots.spec.js regenerates docs/screenshots on demand
 └── samples/                              # Sample apps that post to /collect; not part of the server build
     ├── SPEC.md                           # the one spec all three follow: contract, screens, texts, design tokens
@@ -267,6 +268,16 @@ subjectTemplate(500), headerText?(500), footerText?(500)
 includeSections(500) default "overview,pages,referrers,geo,events"
 isActive, lastSentAt?, createdAt
 ```
+
+### Annotations
+
+```kotlin
+id: UUID (PK), projectId: UUID (FK), date: LocalDate (the day it marks), text(200), createdAt
+index (projectId, date)
+```
+
+Notes on the views chart. Created with the other tables on start (`SchemaUtils.createMissingTablesAndColumns`), so an existing database
+gains the table without a migration; deleted with their project.
 
 ## Configuration reference
 
@@ -413,6 +424,12 @@ pages) with Re-run and Close; it closes when the dashboard reloads.
 - `PUT /admin/projects/{id}/email-reports/{reportId}`, `DELETE /admin/projects/{id}/email-reports/{reportId}`
 - `POST /admin/projects/{id}/email-reports/{reportId}/test` — sends a test email immediately
 - `GET /admin/smtp/status` — whether SMTP is configured
+
+### Annotations (notes on the views chart)
+
+- `GET /admin/projects/{id}/annotations` — `[{id, date, text}]`, oldest first; viewers may read
+- `POST /admin/projects/{id}/annotations` — `{date: "2026-12-20", text}`, admins only; text is trimmed, 1–200 characters; 201 with the note, 400 for a date that is not a real ISO day, 404 for an unknown project
+- `DELETE /admin/projects/{id}/annotations/{annotationId}` — admins only; 204, or 404 when the note is not in this project
 
 ### Revenue
 
@@ -616,6 +633,19 @@ a manual test send does not count. The subject's `{period}` is plain words ("las
 see Configuration reference above; the dialog then says "Not configured" and a test send answers 400 with the
 settings to add. `email-reports.js` is the admin UI modal. `email-reports.spec.js` sends a real test email to
 `e2e/mail-catcher.js` and reads its subject, sections and country names.
+
+### Notes on the views chart
+
+`static/js/annotations.js` `AnnotationsManager` loads a project's notes next to the comparison report
+(`refreshReport`) and owns the Add note button, its inline form (`#note-form`, today's date filled in) and the list
+under the chart (`#chart-notes`); the button, the form and each delete button are `data-admin-only`.
+`Dashboard.renderTimeSeries()` draws the chart and the list together, also again after a note is added or deleted.
+`ChartManager.createTimeSeriesChart(…, notes)` places each note on the point of its day, or its week on the 30-day
+and year views; on the 24-hour view a day's notes sit on the first hour of that day shown. An inline Chart.js
+plugin draws a dashed line and a dot in `textSecondary`, read at draw time so a theme switch repaints it, and keeps
+what it drew in `chart.$notes` for the tests; the tooltip's `afterBody` adds "Note: …". The list shows the notes of
+the days the chart covers (`ChartManager.bucketOf(from)` until today). `annotations.spec.js` covers adding,
+tooltip, deleting, the 24-hour view, both themes and a viewer.
 
 ### Revenue tracking
 

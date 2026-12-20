@@ -229,6 +229,64 @@
   margin-bottom: var(--spacing-lg);
 }
 
+/* Notes on the views chart (annotations.js) */
+.chart-note-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.chart-note-form #note-text {
+  flex: 1 1 16rem;
+}
+
+.chart-note-form[hidden],
+.chart-notes[hidden] {
+  display: none;
+}
+
+.chart-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-lg);
+  margin: var(--spacing-md) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.chart-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.chart-note time {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.chart-note__delete {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.chart-note__delete:hover {
+  color: var(--color-danger);
+}
+
+.chart-note__delete:focus-visible {
+  outline: 2px solid rgba(var(--rgb-accent), .5);
+}
+
 .chart-card__title {
   margin: 0;
   color: var(--color-text-primary);

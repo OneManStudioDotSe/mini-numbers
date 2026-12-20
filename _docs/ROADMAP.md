@@ -106,7 +106,7 @@ S/M/L is a rough size. "Who has it" shows it's expected, not that we should copy
 
 | # | Idea | Size | Who has it | Why it fits |
 |---|------|------|------------|-------------|
-| 1 | **Annotations** — mark releases or campaigns on the views chart | S | Umami, Plausible, Rybbit, Matomo | Cheapest visible gap; one small table |
+| 1 | **Annotations** — mark releases or campaigns on the views chart | S | Umami, Plausible, Rybbit, Matomo | Done after 1.6.0 (unreleased): Add note on Views over time |
 | 2 | **Read-only MCP server** — ask Claude/ChatGPT about your stats, using the existing API | S–M | Umami, Rybbit, OpenPanel, PostHog, Plausible cloud | Now expected; our REST API and OpenAPI file do most of the work |
 | 3 | **Bot and AI-crawler filter v2** — data-centre IP ranges, flood detection, AI crawlers counted apart from people, a visible "filtered" count | M | Rybbit, Matomo, Fathom, Plausible | Honest numbers are the product; we only check the user agent today |
 | 4 | **Share links** — a read-only dashboard link with an expiry date, for clients or the public | S | Fathom, Plausible | Builds on the widget/key infrastructure |

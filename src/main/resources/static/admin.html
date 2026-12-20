@@ -241,10 +241,22 @@
                             <h3 class="chart-card__title">
                                 <i class="ri-line-chart-line"></i> Views over time
                             </h3>
+                            <button type="button" class="btn btn-ghost btn-sm" id="add-note-btn" aria-expanded="false" aria-controls="note-form" data-admin-only>
+                                <i class="ri-sticky-note-add-line" aria-hidden="true"></i>
+                                <span>Add note</span>
+                            </button>
                         </div>
+                        <!-- Notes on the chart: a release, a campaign, an outage (annotations.js) -->
+                        <form class="chart-note-form" id="note-form" hidden data-admin-only>
+                            <input type="date" id="note-date" class="input" required aria-label="Day of the note">
+                            <input type="text" id="note-text" class="input" maxlength="200" required placeholder="What happened? For example: new pricing page" aria-label="Note">
+                            <button type="submit" class="btn btn-primary btn-sm">Save note</button>
+                            <button type="button" class="btn btn-ghost btn-sm" id="note-cancel">Cancel</button>
+                        </form>
                         <div class="chart-card__container">
                             <canvas id="chart-timeseries"></canvas>
                         </div>
+                        <ul class="chart-notes" id="chart-notes" aria-label="Notes on this chart" hidden></ul>
                     </div>
                 </div>
             </section>
@@ -1910,6 +1922,7 @@ SMTP_STARTTLS=true</pre>
     <script src="/admin-panel/js/connect.js"></script>
     <script src="/admin-panel/js/whats-new.js"></script>
     <script src="/admin-panel/js/ping-test.js"></script>
+    <script src="/admin-panel/js/annotations.js"></script>
     <script src="/admin-panel/js/admin.js"></script>
 
 </body>

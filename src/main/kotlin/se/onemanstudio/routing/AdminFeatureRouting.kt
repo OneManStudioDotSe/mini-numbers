@@ -166,6 +166,7 @@ fun Route.adminFeatureRoutes() {
     segmentRoutes()
     emailReportRoutes()
     revenueRoutes()
+    annotationRoutes()
 }
 
 private fun Route.funnelRoutes() {
@@ -828,3 +829,65 @@ private fun isOneEmailAddress(text: String): Boolean = text.length <= MAX_EMAIL_
 /** A timezone id java.time understands, short enough for the column. */
 private fun isValidZone(id: String): Boolean = id.length <= 50 && runCatching { java.time.ZoneId.of(id) }.isSuccess
 
+private const val ANNOTATION_TEXT_MAX = 200
+
+/** Notes on the views chart: everyone who can see the project reads them, admins add and delete them. */
+private fun Route.annotationRoutes() {
+    get("/projects/{id}/annotations") {
+        val pid = safeParseUUID(call.parameters["id"])
+            ?: return@get call.respond(HttpStatusCode.BadRequest, ApiError.badRequest("Invalid or missing project ID"))
+        val notes = transaction {
+            Annotations.selectAll().where { Annotations.projectId eq pid }
+                .orderBy(Annotations.date to SortOrder.ASC, Annotations.createdAt to SortOrder.ASC)
+                .map { AnnotationResponse(it[Annotations.id].toString(), it[Annotations.date].toString(), it[Annotations.text]) }
+        }
+        call.respond(notes)
+    }
+
+    post("/projects/{id}/annotations") {
+        if (!call.requireRole(UserRole.ADMIN)) return@post
+        val pid = safeParseUUID(call.parameters["id"])
+            ?: return@post call.respond(HttpStatusCode.BadRequest, ApiError.badRequest("Invalid or missing project ID"))
+        val request = try {
+            call.receive<AnnotationRequest>()
+        } catch (_: io.ktor.server.plugins.ContentTransformationException) {
+            return@post call.respond(HttpStatusCode.BadRequest, ApiError.badRequest("Invalid request body"))
+        }
+        val date = try {
+            java.time.LocalDate.parse(request.date)
+        } catch (_: java.time.format.DateTimeParseException) {
+            return@post call.respond(HttpStatusCode.BadRequest, ApiError.badRequest("The date must look like 2026-12-20"))
+        }
+        val text = request.text.trim()
+        if (text.isEmpty() || text.length > ANNOTATION_TEXT_MAX) {
+            return@post call.respond(HttpStatusCode.BadRequest,
+                ApiError.badRequest("A note needs some text, at most $ANNOTATION_TEXT_MAX characters"))
+        }
+        val exists = transaction { Projects.selectAll().where { Projects.id eq pid }.count() > 0 }
+        if (!exists) return@post call.respond(HttpStatusCode.NotFound, ApiError.notFound("Project not found"))
+
+        val noteId = UUID.randomUUID()
+        transaction {
+            Annotations.insert {
+                it[id] = noteId
+                it[projectId] = pid
+                it[Annotations.date] = date
+                it[Annotations.text] = text
+            }
+        }
+        call.respond(HttpStatusCode.Created, AnnotationResponse(noteId.toString(), date.toString(), text))
+    }
+
+    delete("/projects/{id}/annotations/{annotationId}") {
+        if (!call.requireRole(UserRole.ADMIN)) return@delete
+        val pid = safeParseUUID(call.parameters["id"])
+            ?: return@delete call.respond(HttpStatusCode.BadRequest, ApiError.badRequest("Invalid or missing project ID"))
+        val noteId = safeParseUUID(call.parameters["annotationId"])
+            ?: return@delete call.respond(HttpStatusCode.BadRequest, ApiError.badRequest("Invalid or missing note ID"))
+        val deleted = transaction {
+            Annotations.deleteWhere { (Annotations.id eq noteId) and (Annotations.projectId eq pid) }
+        }
+        if (deleted > 0) call.respond(HttpStatusCode.NoContent)
+        else call.respond(HttpStatusCode.NotFound, ApiError.notFound("Note not found"))
+    }
+}

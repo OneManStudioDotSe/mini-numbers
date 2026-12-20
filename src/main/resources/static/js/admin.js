@@ -89,6 +89,9 @@ const Dashboard = {
     // Set up the project list (one delegated listener; items are re-rendered on every load)
     this.setupProjectMenu();
 
+    // Notes on the views chart
+    AnnotationsManager.init();
+
     // Load projects
     await this.loadProjects();
 
@@ -905,10 +908,11 @@ const Dashboard = {
       this.resetCharts();
       this.showLoadingState();
 
-      // Fetch comparison report with time series
-      const data = await Utils.api.fetch(
-        `/admin/projects/${this.state.currentProjectId}/report/comparison?filter=${this.state.currentFilter}`
-      );
+      // Fetch comparison report with time series, and the notes the views chart shows (annotations.js)
+      const [data] = await Promise.all([
+        Utils.api.fetch(`/admin/projects/${this.state.currentProjectId}/report/comparison?filter=${this.state.currentFilter}`),
+        AnnotationsManager.load(this.state.currentProjectId),
+      ]);
 
       // Store both periods and time series
       this.state.data = {
@@ -1232,6 +1236,30 @@ const Dashboard = {
   },
 
   /**
+   * "Views over time" from the comparison report's time series, with the project's notes on it, and the notes of the
+   * period listed under it (annotations.js). Also called again when a note is added or deleted.
+   */
+  renderTimeSeries() {
+    const projectId = this.state.currentProjectId;
+    // The same period and bucket size as the server's (getCurrentPeriod and generateTimeSeries)
+    const filter = this.state.currentFilter;
+    const days = { '3d': 3, '7d': 7, '30d': 30, '365d': 365 }[filter];
+    const from = new Date();
+    if (filter === '24h') from.setHours(from.getHours() - 24); else from.setDate(from.getDate() - (days || 7));
+    const granularity = filter === '24h' ? 'hour' : (days || 7) <= 7 ? 'day' : 'week';
+    AnnotationsManager.renderList(projectId, from, granularity);
+
+    const timeseriesEl = document.getElementById('chart-timeseries');
+    const tsData = this.state.data?.timeSeries;
+    if (tsData?.length && timeseriesEl) {
+      const timeData = tsData.map(point => ({ timestamp: point.timestamp, count: point.views }));
+      ChartManager.createTimeSeriesChart('chart-timeseries', timeData, granularity, from, AnnotationsManager.notesFor(projectId));
+    } else if (timeseriesEl) {
+      Utils.dom.showEmptyState(timeseriesEl.parentElement, { illustration: '/assets/set_3/png/032-graph%20line.png', message: 'No time series data' });
+    }
+  },
+
+  /**
    * Update all charts
    * @param {Object} data - Report data
    */
@@ -1322,21 +1350,7 @@ const Dashboard = {
       Utils.dom.showEmptyState(countriesEl.parentElement, { illustration: '/assets/set_3/png/034-web%20optimization.png', message: 'No geographic data', hint: 'Geographic data requires a GeoIP database' });
     }
 
-    // Time series - line chart (uses pre-aggregated time series from comparison report)
-    const timeseriesEl = document.getElementById('chart-timeseries');
-    const tsData = this.state.data?.timeSeries;
-    if (tsData?.length && timeseriesEl) {
-      const timeData = tsData.map(point => ({ timestamp: point.timestamp, count: point.views }));
-      // The same period and bucket size as the server's (getCurrentPeriod and generateTimeSeries)
-      const filter = this.state.currentFilter;
-      const days = { '3d': 3, '7d': 7, '30d': 30, '365d': 365 }[filter];
-      const from = new Date();
-      if (filter === '24h') from.setHours(from.getHours() - 24); else from.setDate(from.getDate() - (days || 7));
-      const granularity = filter === '24h' ? 'hour' : (days || 7) <= 7 ? 'day' : 'week';
-      ChartManager.createTimeSeriesChart('chart-timeseries', timeData, granularity, from);
-    } else if (timeseriesEl) {
-      Utils.dom.showEmptyState(timeseriesEl.parentElement, { illustration: '/assets/set_3/png/032-graph%20line.png', message: 'No time series data' });
-    }
+    this.renderTimeSeries();
 
     // Activity Heatmap
     const heatmapEl = document.getElementById('chart-heatmap');

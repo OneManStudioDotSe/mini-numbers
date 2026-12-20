@@ -706,6 +706,64 @@ paths:
       responses:
         '200': { description: Funnel analysis }
 
+  /admin/projects/{id}/annotations:
+    get:
+      summary: List the notes on the views chart, oldest first
+      tags: [Annotations]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The project's notes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Annotation' }
+    post:
+      summary: Add a note to the views chart (admins only)
+      tags: [Annotations]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnnotationRequest' }
+      responses:
+        '201':
+          description: The note as saved, text trimmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Annotation' }
+        '400': { description: Not a real date, or the text is empty or longer than 200 characters }
+        '403': { description: Viewers cannot add notes }
+        '404': { description: Project not found }
+
+  /admin/projects/{id}/annotations/{annotationId}:
+    delete:
+      summary: Delete a note (admins only)
+      tags: [Annotations]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: annotationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted }
+        '403': { description: Viewers cannot delete notes }
+        '404': { description: No such note in this project }
+
   /admin/projects/{id}/segments:
     get:
       summary: List user segments
@@ -1497,6 +1555,20 @@ components:
         properties: { type: string, nullable: true, description: Custom event properties as a JSON string }
         latitude: { type: number, format: double, nullable: true }
         longitude: { type: number, format: double, nullable: true }
+
+    AnnotationRequest:
+      type: object
+      required: [date, text]
+      properties:
+        date: { type: string, format: date, example: '2026-12-20' }
+        text: { type: string, maxLength: 200, example: New pricing page }
+
+    Annotation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        text: { type: string }
 
     SegmentRequest:
       type: object

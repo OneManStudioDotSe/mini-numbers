@@ -761,11 +761,48 @@ const ChartManager = {
    * @param {Array} data - Array of {timestamp, count} objects
    * @param {string} granularity - 'hour', 'day' or 'week': how the server buckets the period
    * @param {Date} from - The start of the period shown
+   * @param {Array} notes - The project's notes ({date: 'YYYY-MM-DD', text}); each one in the period gets a dashed line on
+   *   its day or week (on hourly charts, the day's first hour shown) and a line in that point's tooltip
    * @returns {Chart} Chart instance
    */
-  createTimeSeriesChart(id, data, granularity, from) {
+  createTimeSeriesChart(id, data, granularity, from, notes = []) {
     const colors = this.getColors();
     const points = this.fillTimeSeries(data, granularity, from);
+    const notesAt = new Map(); // point index → the texts of its notes
+    notes.forEach((note) => {
+      const [y, m, d] = note.date.split('-').map(Number);
+      const start = new Date(y, m - 1, d);
+      const index = granularity === 'hour'
+        ? points.findIndex((p) => p.date >= start && p.date - start < 86400000)
+        : points.findIndex((p) => p.date.getTime() === this.bucketOf(start, granularity).getTime());
+      if (index >= 0) notesAt.set(index, [...(notesAt.get(index) || []), note.text]);
+    });
+    const notePlugin = {
+      id: 'notes',
+      afterDatasetsDraw: (chart) => {
+        const { ctx, chartArea, scales } = chart;
+        const color = this.getColors().textSecondary; // read at draw time, so a theme switch repaints in the new colour
+        chart.$notes = [];
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1;
+        notesAt.forEach((texts, index) => {
+          const x = scales.x.getPixelForValue(index);
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(x, chartArea.top + 8);
+          ctx.lineTo(x, chartArea.bottom);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(x, chartArea.top + 4, 4, 0, Math.PI * 2);
+          ctx.fill();
+          chart.$notes.push({ index, x, texts });
+        });
+        ctx.restore();
+      },
+    };
     const day = { month: 'short', day: 'numeric' };
     const tick = (d) => d.toLocaleString('en-US', granularity === 'hour' ? { hour: 'numeric' } : day);
     const title = (d) => {
@@ -801,7 +838,10 @@ const ChartManager = {
           legend: { display: false },
           tooltip: {
             displayColors: false,
-            callbacks: { title: (items) => title(points[items[0].dataIndex].date) },
+            callbacks: {
+              title: (items) => title(points[items[0].dataIndex].date),
+              afterBody: (items) => (notesAt.get(items[0].dataIndex) || []).map((text) => `Note: ${text}`),
+            },
           },
         },
         scales: {
@@ -822,8 +862,21 @@ const ChartManager = {
             },
           },
         },
-      }
+      },
+      [notePlugin]
     );
+  },
+
+  /** The start of the hour, day or week (weeks start on Monday) that `time` falls in */
+  bucketOf(time, granularity) {
+    const d = new Date(time);
+    if (granularity === 'hour') {
+      d.setMinutes(0, 0, 0);
+    } else {
+      d.setHours(0, 0, 0, 0);
+      if (granularity === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    }
+    return d;
   },
 
   /**
@@ -831,16 +884,7 @@ const ChartManager = {
    * A point outside that span (the server's clock in another time zone) widens it instead of being dropped.
    */
   fillTimeSeries(data, granularity, from) {
-    const bucket = (time) => {
-      const d = new Date(time);
-      if (granularity === 'hour') {
-        d.setMinutes(0, 0, 0);
-      } else {
-        d.setHours(0, 0, 0, 0);
-        if (granularity === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-      }
-      return d;
-    };
+    const bucket = (time) => this.bucketOf(time, granularity);
     const next = (d) => {
       if (granularity === 'hour') return new Date(d.getTime() + 3600000);
       const n = new Date(d);

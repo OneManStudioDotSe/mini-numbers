@@ -67,7 +67,8 @@ object DatabaseFactory {
         transaction(database) {
             // Create tables and add any missing columns (supports schema evolution)
             SchemaUtils.createMissingTablesAndColumns(
-                Projects, Events, ConversionGoals, Funnels, FunnelSteps, Segments, RefreshTokens, Users, EmailReports
+                Projects, Events, ConversionGoals, Funnels, FunnelSteps, Segments, RefreshTokens, Users, EmailReports,
+                Annotations
             )
             dropRemovedTables()
         }
@@ -99,6 +100,7 @@ object DatabaseFactory {
         transaction {
             // Children first: foreign keys are enforced on both databases
             EmailReports.deleteAll()
+            Annotations.deleteAll()
             FunnelSteps.deleteAll()
             Funnels.deleteAll()
             ConversionGoals.deleteAll()
