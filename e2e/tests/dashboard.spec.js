@@ -644,7 +644,9 @@ test.describe('dashboard', () => {
     const before = await frame();
     const box = await page.locator('#globe-canvas canvas').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.keyboard.down('Control'); // a plain scroll moves the page
     for (let i = 0; i < 7; i++) await page.mouse.wheel(0, -100);
+    await page.keyboard.up('Control');
     await expect.poll(async () => (await frame()).zoom).toBeGreaterThan(3.5);
     // Once still, the detailed coastlines and borders replace the coarse ones
     expect(before.map).toBe('coarse');
@@ -697,6 +699,11 @@ test.describe('dashboard', () => {
     expect(whole.cities.length).toBeGreaterThan(2);
     expect(whole.cities.length).toBeLessThan(30);
     const capitals = await page.evaluate(() => GlobeManager.cities.filter(c => c[4] === 1).map(c => c[0]));
+    // English names, not local spellings
+    const names = await page.evaluate(() => GlobeManager.cities.map(c => c[0]));
+    expect(names).toContain('Copenhagen');
+    expect(names).not.toContain('København');
+    expect(names.filter(n => /\s{2}/.test(n)), 'no double spaces').toEqual([]);
     const named = whole.cities.filter(c => c.label).map(c => c.name);
     expect(named.length).toBeGreaterThan(0);
     for (const name of named) expect(capitals, `${name} is named, so it is a capital`).toContain(name);
@@ -710,7 +717,7 @@ test.describe('dashboard', () => {
     const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     const ui = await page.evaluate(() => {
       const c = GlobeManager.canvas.getBoundingClientRect();
-      return ['#globe-range-selector', '#globe-unfold-btn'].map(s => {
+      return ['#globe-range-selector', '#globe-zoom', '#globe-unfold-btn'].map(s => {
         const r = document.querySelector(s).getBoundingClientRect();
         return { name: s, x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height };
       });
@@ -733,6 +740,7 @@ test.describe('dashboard', () => {
 
   // Halfway, the view reaches past the far side; the outline used to jump across the card and fill only a band
   test('halfway through unfolding, the ocean fills the whole map', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${new Date().toISOString().slice(0, 10)}T14:00:00Z`)); // daylight there
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaApi(page.request);
     const project = await createProject(page.request, `globe half ${Date.now()}`);
@@ -764,6 +772,235 @@ test.describe('dashboard', () => {
     }
   });
 
+  // A new project with demo visits and its globe open, showing the given places instead of the live ones
+  async function openGlobe(page, name, places) {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `${name} ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 50, timeScope: 7 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.click('[aria-controls="section-audience-content"]');
+    await page.locator('#geo-view-toggle [data-view="globe"]').click();
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame?.mode), { timeout: 20_000 }).toBe('globe');
+    await page.evaluate((places) => { GlobeManager.stopPolling(); GlobeManager.update(places); }, places);
+    await page.locator('#globe-canvas canvas').scrollIntoViewIfNeeded();
+    return () => page.evaluate(() => GlobeManager.lastFrame);
+  }
+
+  const PLACES = {
+    london: { lat: 51.5074, lng: -0.1278, city: 'London', country: 'GB', count: 8 },
+    paris: { lat: 48.8566, lng: 2.3522, city: 'Paris', country: 'FR', count: 9 },
+    nairobi: { lat: -1.2921, lng: 36.8219, city: 'Nairobi', country: 'KE', count: 3 },
+    lima: { lat: -12.0464, lng: -77.0428, city: 'Lima', country: 'PE', count: 1 },
+  };
+  const at = (date, time) => new Date(`${date.toISOString().slice(0, 10)}T${time}Z`);
+
+  test('a plain scroll moves the page past the globe; Ctrl + scroll, the buttons and the keys zoom and turn it', async ({ page }) => {
+    const frame = await openGlobe(page, 'globe zoom', [PLACES.london, PLACES.paris]);
+    const canvas = page.locator('#globe-canvas canvas');
+    const box = await canvas.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+    // A plain scroll scrolls the page, leaves the zoom alone and says how to zoom
+    await page.mouse.wheel(0, 200);
+    await expect.poll(async () => (await canvas.boundingBox()).y).toBeLessThan(box.y);
+    expect((await frame()).zoom).toBe(1);
+    await expect(page.locator('#globe-hint')).toHaveText(/^Hold (⌘|Ctrl) and scroll to zoom$/);
+    await expect(page.locator('#globe-hint')).toBeHidden({ timeout: 3000 });
+
+    // With Ctrl held (what a trackpad pinch sends) the scroll zooms
+    const moved = await canvas.boundingBox();
+    await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height / 2);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -500);
+    await page.keyboard.up('Control');
+    await expect.poll(async () => (await frame()).zoom).toBeGreaterThan(2);
+    const zoom = (await frame()).zoom;
+
+    // The buttons
+    await page.click('#globe-zoom-in');
+    await expect.poll(async () => (await frame()).zoom).toBeCloseTo(zoom * 1.5, 5);
+    await page.click('#globe-zoom-out');
+    await expect.poll(async () => (await frame()).zoom).toBeCloseTo(zoom, 5);
+
+    // The keys, once the globe has focus
+    await expect(canvas).toHaveAttribute('tabindex', '0');
+    await expect(canvas).toHaveAttribute('aria-label', /Arrow keys turn it; plus and minus zoom\.$/);
+    await canvas.focus();
+    const [lng, lat] = (await frame()).rotate;
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await frame()).rotate[0]).toBeCloseTo(lng - 10 / zoom, 5);
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(async () => (await frame()).rotate[1]).toBeCloseTo(lat - 10 / zoom, 5);
+    await page.keyboard.press('+');
+    await expect.poll(async () => (await frame()).zoom).toBeCloseTo(zoom * 1.25, 5);
+    await page.keyboard.press('-');
+    await expect.poll(async () => (await frame()).zoom).toBeCloseTo(zoom, 5);
+  });
+
+  test('visitor labels and city names stay inside the card at any zoom', async ({ page }) => {
+    const europe = [
+      ['Glasgow', 55.8642, -4.2518, 11], ['Manchester', 53.4808, -2.2426, 7], ['Hamburg', 53.5511, 9.9937, 7],
+      ['Munich', 48.1351, 11.582, 17], ['Rome', 41.9028, 12.4964, 16], ['Naples', 40.8518, 14.2681, 14],
+      ['Seville', 37.3891, -5.9845, 8], ['Zaragoza', 41.6488, -0.8891, 4], ['Lisbon', 38.7223, -9.1393, 5],
+      ['Oslo', 59.9139, 10.7522, 6], ['Athens', 37.9838, 23.7275, 7], ['Warsaw', 52.2297, 21.0122, 5],
+    ].map(([city, lat, lng, count]) => ({ city, lat, lng, count, country: '' }));
+    const frame = await openGlobe(page, 'globe edges', [PLACES.london, PLACES.paris, ...europe]);
+    const inside = async (view) => {
+      const f = await frame();
+      const { w, h } = await page.evaluate(() => GlobeManager.size);
+      const boxes = [
+        ...f.labels.map(l => ({ name: l.text, x: l.x, y: l.y, w: l.w, h: l.size + 4 })),
+        ...f.cities.filter(c => c.label).map(c => ({ name: c.name, ...c.label })),
+      ];
+      expect(boxes.length, `${view}: something is named`).toBeGreaterThan(0);
+      for (const b of boxes) {
+        expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= w + 0.5 && b.y + b.h <= h + 0.5, `${view}: ${b.name} at ${b.x},${b.y}`).toBe(true);
+      }
+    };
+    await page.evaluate(() => GlobeManager.lookAt(12, 48));
+    await expect.poll(async () => (await frame()).labels.length).toBeGreaterThan(0);
+    await inside('whole globe');
+    // Zoomed in so that Glasgow and Seville sit at the card's top and bottom edges
+    await page.evaluate(() => { GlobeManager.setZoom(6.8); GlobeManager.lookAt(12, 48); });
+    await expect.poll(async () => (await frame()).zoom).toBe(6.8);
+    await inside('zoomed on Europe');
+    await page.evaluate(() => { GlobeManager.setZoom(1); });
+    await page.click('#globe-unfold-btn');
+    await expect.poll(async () => (await frame()).mode).toBe('flat');
+    await inside('flat');
+  });
+
+  test('clicking a place zooms in on it, or on the middle of a clump, on the globe and the flat map', async ({ page }) => {
+    const frame = await openGlobe(page, 'globe click', [PLACES.london, PLACES.paris, PLACES.nairobi]);
+    const box = await page.locator('#globe-canvas canvas').boundingBox();
+    const clickPlace = async (key) => {
+      const m = (await frame()).markers.find(marker => marker.key === key);
+      await page.mouse.click(box.x + m.x, box.y + m.y);
+    };
+    const facing = async () => { const [lng, lat] = (await frame()).rotate; return [((-lng % 360) + 540) % 360 - 180, -lat]; };
+    await page.evaluate(() => GlobeManager.lookAt(10, 25));
+    await expect.poll(async () => (await frame()).markers.length).toBe(3);
+
+    // London and Paris are a few pixels apart on the whole globe: a click on either zooms to between them
+    await clickPlace('London');
+    await expect.poll(async () => (await frame()).zoom).toBeCloseTo(2.5, 5);
+    await expect.poll(async () => (await facing()).map(v => Math.round(v * 10) / 10)).toEqual([1.1, 50.2]);
+
+    // Nairobi stands alone: a click zooms in on it
+    await page.evaluate(() => GlobeManager.lookAt(30, 5));
+    await expect.poll(async () => (await frame()).markers.some(m => m.key === 'Nairobi')).toBe(true);
+    await clickPlace('Nairobi');
+    await expect.poll(async () => (await frame()).zoom).toBeCloseTo(5, 5);
+    await expect.poll(async () => (await facing()).map(v => Math.round(v * 10) / 10)).toEqual([36.8, -1.3]);
+
+    // On the flat map the place moves to the middle of the card
+    await page.evaluate(() => GlobeManager.setZoom(1));
+    await page.click('#globe-unfold-btn');
+    await expect.poll(async () => (await frame()).mode).toBe('flat');
+    await clickPlace('Nairobi');
+    await expect.poll(async () => (await frame()).zoom).toBeCloseTo(2, 5);
+    await expect.poll(() => page.evaluate(() => {
+      const [x, y] = GlobeManager.projection([36.8219, -1.2921]);
+      return Math.hypot(x - GlobeManager.size.w / 2, y - GlobeManager.size.h / 2);
+    })).toBeLessThan(1);
+  });
+
+  test('the flat map leaves out Antarctica and fills the card', async ({ page }) => {
+    const frame = await openGlobe(page, 'globe crop', [PLACES.london]);
+    await page.click('#globe-unfold-btn');
+    await expect.poll(async () => (await frame()).mode).toBe('flat');
+    const fit = await page.evaluate(() => {
+      const p = GlobeManager.projection;
+      const { w, h } = GlobeManager.size;
+      return { w, h, left: p([-179.9, 0])[0], right: p([179.9, 0])[0], top: p([0, 84])[1], bottom: p([0, -58])[1] };
+    });
+    // From 58° south to 84° north, edge to edge, inside the card's 12 px margin and touching it on one side
+    expect(fit.left).toBeGreaterThan(11.5);
+    expect(fit.right).toBeLessThan(fit.w - 11.5);
+    expect(fit.top).toBeGreaterThan(11.5);
+    expect(fit.bottom).toBeLessThan(fit.h - 11.5);
+    expect(Math.min(fit.left - 12, fit.w - 12 - fit.right, fit.top - 12, fit.h - 12 - fit.bottom)).toBeLessThan(1);
+    // and centred
+    expect(Math.abs((fit.top + fit.bottom) / 2 - fit.h / 2)).toBeLessThan(1);
+  });
+
+  const pixelAt = (page, lng, lat) => page.evaluate(([lng, lat]) => {
+    const [x, y] = GlobeManager.projection([lng, lat]);
+    const dpr = GlobeManager.size.dpr;
+    return [...GlobeManager.canvas.getContext('2d').getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data];
+  }, [lng, lat]);
+  const tokenRgb = (page, name) => page.evaluate((name) => Utils.token(name).match(/\w\w/g).map(h => parseInt(h, 16)), name);
+  const distance = (a, b) => Math.max(...[0, 1, 2].map(i => Math.abs(a[i] - b[i])));
+
+  test('countries with visitors are shaded, busier ones stronger', async ({ page }) => {
+    await page.clock.setFixedTime(at(new Date(), '18:00:00')); // the Americas in daylight, whatever the season
+    const frame = await openGlobe(page, 'globe countries', [
+      { lat: 40.7128, lng: -74.006, city: 'New York', country: 'US', count: 40 },
+      { lat: 59.3293, lng: 18.0686, city: 'Stockholm', country: 'Sweden', count: 10 }, // demo visits name the country
+      { lat: -23.5505, lng: -46.6333, city: 'São Paulo', country: 'BR', count: 1 },
+    ]);
+    await page.click('#globe-unfold-btn');
+    await expect.poll(async () => (await frame()).mode).toBe('flat');
+    expect(Object.fromEntries((await frame()).countries)).toEqual({ 840: 40, 752: 10, '076': 1 });
+
+    const land = await tokenRgb(page, '--globe-land');
+    const shade = async (lng, lat) => distance(await pixelAt(page, lng, lat), land);
+    const [unitedStates, brazil, canada] = [await shade(-98.5, 38.5), await shade(-50, -10), await shade(-110, 56)];
+    expect(canada, 'a country without visitors keeps the land colour').toBeLessThanOrEqual(3);
+    expect(brazil, 'one visit: a light shade').toBeGreaterThan(canada + 5);
+    expect(unitedStates, 'the busiest country: the strongest shade').toBeGreaterThan(brazil + 10);
+  });
+
+  test('the side of the Earth where it is night is shaded, and its cities are lit', async ({ page }) => {
+    await page.clock.setFixedTime(at(new Date(), '14:00:00')); // the sun over the Atlantic, night over the Pacific
+    const frame = await openGlobe(page, 'globe night', []);
+
+    // The sun at the 2026 solstices, to within a degree
+    const [june, december] = await page.evaluate(() => [
+      GlobeManager.sunPosition(new Date('2026-06-21T12:00:00Z')), GlobeManager.sunPosition(new Date('2026-12-21T12:00:00Z')),
+    ]);
+    expect(june[1]).toBeCloseTo(23.44, 0);
+    expect(Math.abs(june[0])).toBeLessThan(1.5);
+    expect(december[1]).toBeCloseTo(-23.44, 0);
+    expect(Math.abs(december[0])).toBeLessThan(1.5);
+
+    await page.click('#globe-unfold-btn');
+    await expect.poll(async () => (await frame()).mode).toBe('flat');
+    expect(await page.evaluate(() => [GlobeManager.isNight(155, 5), GlobeManager.isNight(-35, 5)])).toEqual([true, false]);
+    // Open sea in the Atlantic (day) keeps the ocean colour; in the western Pacific (night) it is darker
+    const ocean = await tokenRgb(page, '--globe-ocean');
+    const sum = (p) => p[0] + p[1] + p[2];
+    const day = await pixelAt(page, -35, 5);
+    const night = await pixelAt(page, 155, 5);
+    expect(distance(day, ocean)).toBeLessThanOrEqual(3);
+    expect(sum(night)).toBeLessThan(sum(ocean) - 30);
+    // Cities in the dark are lit, the others are not
+    const cities = (await frame()).cities;
+    expect(cities.some(c => c.lit)).toBe(true);
+    expect(cities.some(c => !c.lit)).toBe(true);
+  });
+
+  test('in real-time, a place with a new visit flashes once', async ({ page }) => {
+    const frame = await openGlobe(page, 'globe flash', []);
+    const key = (p) => `${p.lat},${p.lng}`;
+    await page.evaluate((places) => {
+      GlobeManager.currentRange = 'realtime';
+      GlobeManager.previous = null;
+      GlobeManager.flashes.clear();
+      GlobeManager.update([places.london, places.paris]);
+      GlobeManager.lookAt(0, 30);
+    }, PLACES);
+    expect(await page.evaluate(() => GlobeManager.flashes.size), 'nothing flashes at the start').toBe(0);
+
+    // London gets another visit and Lima its first; Paris stays the same
+    await page.evaluate((places) => GlobeManager.update([{ ...places.london, count: 9 }, places.paris, places.lima]), PLACES);
+    await expect.poll(async () => (await frame()).flashes.sort()).toEqual([key(PLACES.london), key(PLACES.lima)].sort());
+    // once
+    await expect.poll(async () => (await frame()).flashes, { timeout: 4000 }).toEqual([]);
+  });
+
   test('with reduced motion the globe holds still and unfolds at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
@@ -781,6 +1018,15 @@ test.describe('dashboard', () => {
     expect(await rotation(), 'no auto-rotation').toBe(start);
     await page.locator('#globe-unfold-btn').click();
     expect(await page.evaluate(() => GlobeManager.lastFrame.alpha), 'unfolded in one step').toBe(1);
+    // and new visits don't flash
+    const flashes = await page.evaluate(() => {
+      GlobeManager.currentRange = 'realtime';
+      GlobeManager.previous = null;
+      GlobeManager.update([{ lat: 51.5, lng: -0.1, city: 'London', country: 'GB', count: 1 }]);
+      GlobeManager.update([{ lat: 51.5, lng: -0.1, city: 'London', country: 'GB', count: 2 }]);
+      return GlobeManager.flashes.size;
+    });
+    expect(flashes).toBe(0);
   });
 
   test('clicking a country lists all of its page views by region, not only the latest visits', async ({ page }) => {

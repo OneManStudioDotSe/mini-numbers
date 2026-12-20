@@ -30,20 +30,37 @@ const GlobeManager = {
   MAPS: { coarse: '/admin-panel/data/world/countries-110m.json', fine: '/admin-panel/data/world/countries-50m.json' },
   // Natural Earth 5.1.2 populated places at 50m (public domain), as [name, lng, lat, min_zoom, capital] sorted by min_zoom
   CITIES: '/admin-panel/data/world/cities-50m.json',
+  // ISO 3166 two-letter codes to the maps' country ids (numeric, or the name where a map has none), from Natural Earth
+  COUNTRY_IDS: '/admin-panel/data/world/country-ids.json',
+  // The flat map leaves out Antarctica and the far north (latitudes), so the lands with visitors fill the card
+  FLAT_CROP: [-58, 84],
   FINE_ZOOM: 2,
   // The fine map takes about 25 ms to draw, too slow for every frame: it is drawn once the globe has been still this long
   SETTLE_MS: 200,
   MAX_ZOOM: 8,
   LABEL_SIZE: 12,
   UNFOLD_MS: 1200,
+  FLY_MS: 600,
+  FLASH_MS: 1500,
   SPIN_DEG_PER_MS: 0.004,
   // Natural Earth's x scale at the equator; sets how far the clip may open while the globe unfolds (see clipAngle)
   NATURAL_EARTH_K: 0.8707,
 
   maps: {},
   cities: [],
-  citySprite: null,
+  citySprites: null,
+  countryIds: {},
+  countryCounts: new Map(),
   data: [],
+  dataVersion: 0,
+  // Real-time: each place's count at the last update, and when places that grew began to flash
+  previous: null,
+  flashes: new Map(),
+  // Where the sun is overhead, worked out once a minute, and the night around the opposite point
+  sun: null,
+  sunMinute: null,
+  night: null,
+  hintTimer: null,
   view: { rotate: [-10, -25], zoom: 1, alpha: 0, panY: 0 },
   spinning: true,
   animation: null,
@@ -78,12 +95,13 @@ const GlobeManager = {
     const topo = await this.fetchJson(url);
     return {
       land: topojson.feature(topo, topo.objects.land),
+      countries: topojson.feature(topo, topo.objects.countries).features,
       borders: topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b),
     };
   },
 
   /**
-   * Load d3-geo, topojson-client, the coarse map and the cities once
+   * Load d3-geo, topojson-client, the coarse map, the cities and the country ids once
    * @returns {Promise} Resolves when the globe can draw
    */
   loadLibrary() {
@@ -91,7 +109,9 @@ const GlobeManager = {
     if (!this.loading) {
       this.loading = (async () => {
         for (const script of this.SCRIPTS) await this.loadScript(script);
-        [this.maps.coarse, this.cities] = await Promise.all([this.loadMap(this.MAPS.coarse), this.fetchJson(this.CITIES)]);
+        [this.maps.coarse, this.cities, this.countryIds] = await Promise.all([
+          this.loadMap(this.MAPS.coarse), this.fetchJson(this.CITIES), this.fetchJson(this.COUNTRY_IDS),
+        ]);
         this.loaded = true;
       })().catch((error) => {
         this.loading = null;
@@ -145,6 +165,8 @@ const GlobeManager = {
     this.spinning = !this.reducedMotion;
     this.readColors();
     this.bindInteraction();
+    this.bindKeyboard();
+    this.bindZoomButtons();
     this.bindUnfold();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -167,11 +189,14 @@ const GlobeManager = {
       halo: Utils.token('--globe-label-halo'),
       city: Utils.token('--globe-city'),
       cityGlow: Utils.token('--globe-city-glow'),
+      cityDay: Utils.token('--globe-city-day'),
       cityLabel: Utils.token('--globe-city-label'),
+      country: Utils.token('--globe-country'),
+      night: Utils.token('--globe-night'),
       font: Utils.token('--font-family-base'),
     };
     this.baseKey = null;
-    this.citySprite = null;
+    this.citySprites = null;
   },
 
   resize() {
@@ -183,11 +208,22 @@ const GlobeManager = {
     this.canvas.width = this.base.width = Math.round(w * dpr);
     this.canvas.height = this.base.height = Math.round(h * dpr);
     this.baseKey = null;
-    this.citySprite = null; // drawn for the screen's pixel ratio
+    this.citySprites = null; // drawn for the screen's pixel ratio
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
-    const fit = (projection) => projection.fitExtent([[12, 12], [w - 12, h - 12]], { type: 'Sphere' }).scale();
-    this.size = { w, h, dpr, globeScale: fit(d3.geoOrthographic()), flatScale: fit(d3.geoNaturalEarth1()) };
+    const extent = [[12, 12], [w - 12, h - 12]];
+    const globe = d3.geoOrthographic().fitExtent(extent, { type: 'Sphere' });
+    // The flat map fits its crop: the full width at the equator and the latitudes in FLAT_CROP
+    const [south, north] = this.FLAT_CROP;
+    const flat = d3.geoNaturalEarth1()
+      .fitExtent(extent, { type: 'MultiPoint', coordinates: [[-179.9, 0], [179.9, 0], [0, north], [0, south]] });
+    this.size = {
+      w, h, dpr,
+      globeScale: globe.scale(),
+      flatScale: flat.scale(),
+      flatShift: flat.translate()[1] - h / 2, // how far below the middle the equator sits, so the crop is centred
+      flatHeight: flat([0, south])[1] - flat([0, north])[1],
+    };
     this.requestDraw();
   },
 
@@ -223,37 +259,55 @@ const GlobeManager = {
   },
 
   setZoom(zoom) {
-    this.view.zoom = Math.max(1, Math.min(this.MAX_ZOOM, zoom));
-    if (this.view.zoom > this.FINE_ZOOM && !this.maps.fine && !this.loadingFine) {
-      this.loadingFine = this.loadMap(this.MAPS.fine)
-        .then((map) => { this.maps.fine = map; this.requestDraw(); })
-        .catch(() => { this.loadingFine = null; });
-    }
+    this.view.zoom = this.clampZoom(zoom);
+    this.loadFineMap();
     this.clampPan();
     this.requestDraw();
   },
 
-  /** On the flat map you can move up and down once it is taller than the card */
+  clampZoom(zoom) {
+    return Math.max(1, Math.min(this.MAX_ZOOM, zoom));
+  },
+
+  /** The fine map loads the first time the zoom passes FINE_ZOOM */
+  loadFineMap(zoom = this.view.zoom) {
+    if (zoom <= this.FINE_ZOOM || this.maps.fine || this.loadingFine) return;
+    this.loadingFine = this.loadMap(this.MAPS.fine)
+      .then((map) => { this.maps.fine = map; this.requestDraw(); })
+      .catch(() => { this.loadingFine = null; });
+  },
+
+  /** On the flat map you can move up and down once its crop is taller than the card */
   clampPan() {
     if (this.view.alpha < 1) return;
-    const mapHeight = 3.104 * this.size.flatScale * this.view.zoom; // Natural Earth is about 3.104 units tall
-    const max = Math.max(0, (mapHeight - this.size.h) / 2);
-    this.view.panY = Math.max(-max, Math.min(max, this.view.panY));
+    this.view.panY = this.clampPanY(this.view.panY, this.view.zoom);
+  },
+
+  clampPanY(panY, zoom) {
+    const max = Math.max(0, (this.size.flatHeight * zoom - this.size.h) / 2 + 12);
+    return Math.max(-max, Math.min(max, panY));
   },
 
   bindInteraction() {
     const pointers = new Map();
     let pinch = null;
+    let press = null; // a press that has not moved yet: a click when it ends
 
     this.canvas.addEventListener('pointerdown', (e) => {
       if (this.animation) return;
       this.canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      press = pointers.size === 1 ? { x: e.clientX, y: e.clientY } : null;
       this.hold();
     });
     this.canvas.addEventListener('pointermove', (e) => {
       const last = pointers.get(e.pointerId);
-      if (!last) return;
+      if (!last) {
+        // Not pressed: a hand over places, which zoom in when clicked
+        this.canvas.style.cursor = this.placesAt(e.offsetX, e.offsetY).length ? 'pointer' : '';
+        return;
+      }
+      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4) press = null;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
@@ -279,14 +333,110 @@ const GlobeManager = {
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinch = null;
     };
-    this.canvas.addEventListener('pointerup', release);
-    this.canvas.addEventListener('pointercancel', release);
+    this.canvas.addEventListener('pointerup', (e) => {
+      release(e);
+      if (press && pointers.size === 0) this.zoomToPlaces(this.placesAt(e.offsetX, e.offsetY));
+      press = null;
+    });
+    this.canvas.addEventListener('pointercancel', (e) => {
+      release(e);
+      press = null;
+    });
+    // A plain scroll moves the page past the globe; zooming takes ⌘ or Ctrl (a trackpad pinch sends Ctrl)
     this.canvas.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) {
+        this.showZoomHint();
+        return;
+      }
       e.preventDefault();
       if (this.animation) return;
       this.hold();
       this.setZoom(this.view.zoom * Math.exp(-e.deltaY * 0.002));
     }, { passive: false });
+  },
+
+  showZoomHint() {
+    const hint = document.getElementById('globe-hint');
+    if (!hint) return;
+    hint.textContent = `Hold ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} and scroll to zoom`;
+    hint.hidden = false;
+    clearTimeout(this.hintTimer);
+    this.hintTimer = setTimeout(() => { hint.hidden = true; }, 1500);
+  },
+
+  /** Arrow keys turn the globe (or move the flat map); plus and minus zoom */
+  bindKeyboard() {
+    this.canvas.tabIndex = 0;
+    this.canvas.addEventListener('keydown', (e) => {
+      if (this.animation || e.altKey || e.ctrlKey || e.metaKey) return;
+      const { view } = this;
+      const step = 10 / view.zoom;
+      const tilt = (by) => {
+        if (view.alpha === 0) view.rotate[1] = Math.max(-80, Math.min(80, view.rotate[1] + by));
+        else view.panY -= by * 4; // the flat map moves 40 px a step at 1×
+      };
+      switch (e.key) {
+        case 'ArrowLeft': view.rotate[0] += step; break;
+        case 'ArrowRight': view.rotate[0] -= step; break;
+        case 'ArrowUp': tilt(-step); break;
+        case 'ArrowDown': tilt(step); break;
+        case '+': case '=': view.zoom = this.clampZoom(view.zoom * 1.25); break;
+        case '-': case '_': view.zoom = this.clampZoom(view.zoom / 1.25); break;
+        default: return;
+      }
+      e.preventDefault();
+      this.hold();
+      this.setZoom(view.zoom); // loads the fine map if needed, keeps the flat map in bounds and draws
+    });
+  },
+
+  bindZoomButtons() {
+    const zoomBy = (factor) => {
+      if (this.animation) return;
+      this.hold();
+      this.setZoom(this.view.zoom * factor);
+    };
+    const zoomIn = document.getElementById('globe-zoom-in');
+    const zoomOut = document.getElementById('globe-zoom-out');
+    if (zoomIn) zoomIn.onclick = () => zoomBy(1.5);
+    if (zoomOut) zoomOut.onclick = () => zoomBy(1 / 1.5);
+  },
+
+  /** The place under a point of the canvas and the places drawn close around it (empty when there is none) */
+  placesAt(x, y) {
+    const markers = this.lastFrame?.markers || [];
+    const hit = markers.find((m) => Math.hypot(m.x - x, m.y - y) <= m.r + 6);
+    return hit ? markers.filter((m) => Math.hypot(m.x - hit.x, m.y - hit.y) <= 30) : [];
+  },
+
+  /** Zoom in on a place, or on the middle of a clump of places */
+  zoomToPlaces(places) {
+    if (!places.length) return;
+    const lng = places.reduce((sum, m) => sum + m.lng, 0) / places.length;
+    const lat = places.reduce((sum, m) => sum + m.lat, 0) / places.length;
+    this.flyTo(lng, lat, this.view.zoom * (places.length > 1 ? 2.5 : 2));
+  },
+
+  /** Turn to a place and zoom to the given level, smoothly unless motion is reduced */
+  flyTo(lng, lat, zoom) {
+    const from = { ...this.view, rotate: [...this.view.rotate] };
+    const turn = ((((-lng - from.rotate[0]) % 360) + 540) % 360) - 180; // the short way round
+    const to = { alpha: from.alpha, zoom: this.clampZoom(zoom), panY: 0, rotate: [from.rotate[0] + turn, 0] };
+    if (from.alpha === 0) {
+      to.rotate[1] = Math.max(-80, Math.min(80, -lat));
+    } else {
+      // The flat map doesn't tilt: it moves so the place is in the middle (y is up in the raw projection)
+      const y = d3.geoNaturalEarth1Raw(0, (lat * Math.PI) / 180)[1];
+      to.panY = this.clampPanY(y * this.size.flatScale * to.zoom - this.size.flatShift * to.zoom, to.zoom);
+    }
+    this.hold();
+    if (this.reducedMotion) {
+      this.view = to;
+    } else {
+      this.animation = { from, to, start: null, ms: this.FLY_MS };
+    }
+    this.loadFineMap(to.zoom);
+    this.requestDraw();
   },
 
   /** Face a place and hold still for a moment */
@@ -333,14 +483,14 @@ const GlobeManager = {
       this.draw();
       return;
     }
-    this.animation = { from, to, start: null };
+    this.animation = { from, to, start: null, ms: this.UNFOLD_MS };
     this.requestDraw();
   },
 
   stepAnimation(now) {
     const { from, to } = this.animation;
     if (this.animation.start === null) this.animation.start = now;
-    const t = Math.min(1, (now - this.animation.start) / this.UNFOLD_MS);
+    const t = Math.min(1, (now - this.animation.start) / this.animation.ms);
     const e = t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
     const mix = (a, b) => a + (b - a) * e;
     this.view = {
@@ -374,11 +524,11 @@ const GlobeManager = {
     else this.lastTime = null;
   },
 
-  /** Ocean, graticule, land and borders, with the rim glow, on the hidden canvas */
+  /** Ocean, graticule, land, countries with visitors, borders and night, with the rim glow, on the hidden canvas */
   drawMap(projection, map) {
     const ctx = this.baseCtx;
     const { w, h, dpr } = this.size;
-    const { alpha, panY } = this.view;
+    const { alpha } = this.view;
     const c = this.colors;
     const path = d3.geoPath(projection, ctx);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -388,7 +538,8 @@ const GlobeManager = {
     const fade = Math.max(0, 1 - alpha * 4);
     if (fade > 0) {
       const r = projection.scale();
-      const glow = ctx.createRadialGradient(w / 2, h / 2 + panY, r * 0.98, w / 2, h / 2 + panY, r * 1.12);
+      const [cx, cy] = projection.translate();
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.98, cx, cy, r * 1.12);
       glow.addColorStop(0, `rgba(${c.accentRgb}, ${0.16 * fade})`);
       glow.addColorStop(1, `rgba(${c.accentRgb}, 0)`);
       ctx.fillStyle = glow;
@@ -398,16 +549,70 @@ const GlobeManager = {
     ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = c.ocean; ctx.fill();
     ctx.beginPath(); path(this.graticule); ctx.strokeStyle = c.graticule; ctx.lineWidth = 0.5; ctx.stroke();
     ctx.beginPath(); path(map.land); ctx.fillStyle = c.land; ctx.fill();
+
+    // Countries with visitors, stronger with more (by square root, so one busy country doesn't wash out the rest)
+    if (this.countryCounts.size) {
+      const max = Math.max(...this.countryCounts.values());
+      ctx.fillStyle = c.country;
+      for (const country of map.countries) {
+        const count = this.countryCounts.get(country.id) || this.countryCounts.get(country.properties.name);
+        if (!count) continue;
+        ctx.globalAlpha = 0.2 + 0.8 * Math.sqrt(count / max);
+        ctx.beginPath(); path(country); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
     ctx.beginPath(); path(map.borders); ctx.strokeStyle = c.border; ctx.lineWidth = 0.6; ctx.stroke();
+
+    // Night, in layers that soften its edge (the twilight)
+    ctx.fillStyle = c.night;
+    ctx.globalAlpha = 1 / this.night.length;
+    for (const shape of this.night) { ctx.beginPath(); path(shape); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  },
+
+  /**
+   * Where the sun is overhead at a time, as [longitude, latitude], to a fraction of a degree (the low-precision
+   * formulas of the Astronomical Almanac: the sun's ecliptic longitude, then its right ascension against sidereal time)
+   */
+  sunPosition(date) {
+    const rad = Math.PI / 180;
+    const d = date.getTime() / 864e5 - 10957.5; // days since noon UTC, 1 January 2000
+    const g = (357.529 + 0.98560028 * d) * rad; // mean anomaly
+    const q = 280.459 + 0.98564736 * d; // mean longitude
+    const l = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad; // ecliptic longitude
+    const e = (23.439 - 0.00000036 * d) * rad; // tilt of the Earth's axis
+    const rightAscension = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)) / rad;
+    const declination = Math.asin(Math.sin(e) * Math.sin(l)) / rad;
+    const siderealHours = 18.697374558 + 24.06570982441908 * d; // at Greenwich
+    const lng = ((((rightAscension - siderealHours * 15) % 360) + 540) % 360) - 180;
+    return [lng, declination];
+  },
+
+  /** The sun, and the night as circles round the opposite point (90° is the edge of night, the smaller ones darker) */
+  updateSun() {
+    const minute = Math.floor(Date.now() / 60000);
+    if (minute === this.sunMinute) return;
+    this.sunMinute = minute;
+    this.sun = this.sunPosition(new Date());
+    const antipode = [this.sun[0] + 180, -this.sun[1]];
+    this.night = [90, 88, 86, 84, 82, 80].map((radius) => d3.geoCircle().center(antipode).radius(radius)());
+  },
+
+  /** Whether it is night at a place */
+  isNight(lng, lat) {
+    return d3.geoDistance([lng, lat], [this.sun[0] + 180, -this.sun[1]]) < Math.PI / 2;
   },
 
   draw(now = performance.now()) {
     if (!this.size) return;
     const { ctx } = this;
-    const { w, h, dpr, globeScale, flatScale } = this.size;
+    const { w, h, dpr, globeScale, flatScale, flatShift } = this.size;
     const { alpha, zoom, rotate, panY } = this.view;
     const c = this.colors;
 
+    this.updateSun();
     this.mutate(alpha);
     // The circle limits how far round the globe you see. While it unfolds the view reaches past the far side, so the
     // meridian behind is cut as well (the flat map splits there); without that the outline jumps across the card
@@ -416,7 +621,7 @@ const GlobeManager = {
     const preclip = !circle ? d3.geoClipAntimeridian : alpha === 0 ? circle : (stream) => circle(d3.geoClipAntimeridian(stream));
     const projection = this.projection
       .scale(((1 - alpha) * globeScale + alpha * flatScale) * zoom)
-      .translate([w / 2, h / 2 + panY])
+      .translate([w / 2, h / 2 + panY + alpha * flatShift * zoom])
       .rotate([rotate[0], rotate[1]])
       .preclip(preclip)
       .clipExtent([[-2, -2], [w + 2, h + 2]]); // zoomed in, most of the world is off the card: don't paint it
@@ -424,7 +629,7 @@ const GlobeManager = {
     // The coarse map while anything moves, the fine one once zoomed in and still
     const moving = this.animation || (this.spinning && alpha === 0) || now - this.lastMove < this.SETTLE_MS;
     const fine = zoom > this.FINE_ZOOM && !!this.maps.fine && !moving;
-    const key = [alpha, zoom, rotate[0], rotate[1], panY, fine].join();
+    const key = [alpha, zoom, rotate[0], rotate[1], panY, fine, this.dataVersion, this.sunMinute].join();
     if (key !== this.baseKey) {
       this.drawMap(projection, fine ? this.maps.fine : this.maps.coarse);
       this.baseKey = key;
@@ -446,7 +651,19 @@ const GlobeManager = {
     }
 
     const ringing = this.currentRange === 'realtime' && !this.reducedMotion;
+    for (const [key, start] of this.flashes) if (now - start >= this.FLASH_MS) this.flashes.delete(key);
     markers.forEach((m, i) => {
+      // A place with a new visit bursts once
+      const flashed = this.flashes.get(this.placeKey(m.d));
+      if (flashed !== undefined) {
+        const t = (now - flashed) / this.FLASH_MS;
+        if (t >= 0) {
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r + t * 26, 0, 2 * Math.PI);
+          ctx.fillStyle = `rgba(${c.accentRgb}, ${0.4 * (1 - t)})`;
+          ctx.fill();
+        }
+      }
       if (ringing) {
         const phase = ((now / 1500) + i * 0.17) % 1;
         ctx.beginPath();
@@ -479,7 +696,8 @@ const GlobeManager = {
         [m.x + gap, m.y - th / 2], [m.x - gap - tw, m.y - th / 2],
         [m.x - tw / 2, m.y - gap - th], [m.x - tw / 2, m.y + gap],
       ];
-      const spot = spots.find(([x, y]) => !placed.some((p) => overlaps({ x, y, w: tw, h: th }, p)));
+      const spot = spots.find(([x, y]) => x >= 0 && y >= 0 && x + tw <= w && y + th <= h
+        && !placed.some((p) => overlaps({ x, y, w: tw, h: th }, p)));
       if (!spot) continue;
       const [x, y] = spot;
       placed.push({ x: x - 6, y, w: tw + 12, h: th }); // a gap, so two labels on one line don't read as one
@@ -499,37 +717,45 @@ const GlobeManager = {
       alpha,
       zoom,
       rotate: [rotate[0], rotate[1]],
-      markers: markers.map((m) => ({ key: m.d.city || m.d.country, x: m.x, y: m.y, r: m.r })),
+      markers: markers.map((m) => ({ key: m.d.city || m.d.country, lng: m.d.lng, lat: m.d.lat, x: m.x, y: m.y, r: m.r })),
       labels,
       cities,
+      sun: this.sun,
+      countries: [...this.countryCounts],
+      flashes: [...this.flashes.keys()],
     };
   },
 
-  /** The range selector, Unfold button and flat-earth tag over the card, as boxes on the canvas with a little room */
+  /** The range selector, zoom buttons, Unfold button and flat-earth tag over the card, as canvas boxes with room */
   buttonBoxes() {
     const canvas = this.canvas.getBoundingClientRect();
-    return ['globe-range-selector', 'globe-unfold-btn', 'globe-flat-pill']
+    return ['globe-range-selector', 'globe-zoom', 'globe-unfold-btn', 'globe-flat-pill']
       .map((id) => document.getElementById(id)?.getBoundingClientRect())
       .filter((r) => r && r.width) // the tag has no size while hidden
       .map((r) => ({ x: r.left - canvas.left - 4, y: r.top - canvas.top - 4, w: r.width + 8, h: r.height + 8 }));
   },
 
-  /** One city's light, drawn once per theme and pixel ratio: a soft glow (none by day) around a small dot */
-  makeCitySprite() {
+  /**
+   * One city, drawn once per theme and pixel ratio: at night a light (a small dot inside a soft glow, none in the
+   * light theme), by day a plain muted dot
+   */
+  makeCitySprite(lit) {
     const { dpr } = this.size;
     const r = 7;
     const sprite = document.createElement('canvas');
     sprite.width = sprite.height = Math.ceil(2 * r * dpr);
     const ctx = sprite.getContext('2d');
     ctx.scale(dpr, dpr);
-    const glow = ctx.createRadialGradient(r, r, 0, r, r, r);
-    glow.addColorStop(0, this.colors.cityGlow);
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 2 * r, 2 * r);
+    if (lit) {
+      const glow = ctx.createRadialGradient(r, r, 0, r, r, r);
+      glow.addColorStop(0, this.colors.cityGlow);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 2 * r, 2 * r);
+    }
     ctx.beginPath();
     ctx.arc(r, r, 1.6, 0, 2 * Math.PI);
-    ctx.fillStyle = this.colors.city;
+    ctx.fillStyle = lit ? this.colors.city : this.colors.cityDay;
     ctx.fill();
     return sprite;
   },
@@ -537,14 +763,14 @@ const GlobeManager = {
   /**
    * City lights: the places whose Natural Earth min_zoom the current scale has reached (min_zoom is a web-map zoom,
    * where the world is 256 × 2^zoom pixels round), so a few of the biggest show on the whole globe and more as you
-   * zoom in. Visitor places and labels come first: a city is left out where it would touch them or a button. Only
-   * capitals are named, beside their light when there is room.
+   * zoom in. Visitor places and labels come first: a city is left out where it would touch them or a button. Cities
+   * where it is night are lit; only capitals are named, beside their dot when there is room.
    */
   drawCities(projection, centre, limit, placed) {
     const { ctx } = this;
     const { w, h } = this.size;
     const webZoom = Math.log2((2 * Math.PI * projection.scale()) / 256) + 0.3;
-    this.citySprite ||= this.makeCitySprite();
+    this.citySprites ||= { lit: this.makeCitySprite(true), plain: this.makeCitySprite(false) };
     ctx.font = `500 11px ${this.colors.font}`;
     const cities = [];
     for (const [name, lng, lat, minZoom, capital] of this.cities) {
@@ -553,13 +779,15 @@ const GlobeManager = {
       const [x, y] = projection([lng, lat]);
       const dot = { x: x - 3, y: y - 3, w: 6, h: 6 };
       if (x < 3 || y < 3 || x > w - 3 || y > h - 3 || placed.some((p) => overlaps(dot, p))) continue;
-      ctx.drawImage(this.citySprite, x - 7, y - 7, 14, 14);
+      const lit = this.isNight(lng, lat);
+      ctx.drawImage(lit ? this.citySprites.lit : this.citySprites.plain, x - 7, y - 7, 14, 14);
       placed.push(dot);
       let label = null;
       if (capital) {
         const tw = ctx.measureText(name).width;
         label = [{ x: x + 5, y: y - 7, w: tw, h: 14 }, { x: x - 5 - tw, y: y - 7, w: tw, h: 14 }]
-          .find((b) => b.x >= 0 && b.x + b.w <= w && !placed.some((p) => overlaps(b, p))) || null;
+          .find((b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h && !placed.some((p) => overlaps(b, p)))
+          || null;
       }
       if (label) {
         ctx.lineWidth = 3;
@@ -569,7 +797,7 @@ const GlobeManager = {
         ctx.fillText(name, label.x, label.y + 7);
         placed.push({ x: label.x - 4, y: label.y, w: label.w + 8, h: label.h });
       }
-      cities.push({ name, x, y, label });
+      cities.push({ name, x, y, lit, label });
     }
     return cities;
   },
@@ -584,10 +812,32 @@ const GlobeManager = {
     if (!this.instance) return;
     this.data = [...data].sort((a, b) => b.count - a.count);
     const places = this.data.slice(0, 10).map((d) => `${d.city || d.country || 'Unknown'} ${d.count}`);
-    this.canvas.setAttribute('aria-label', places.length
+    this.canvas.setAttribute('aria-label', `${places.length
       ? `Visitors by place: ${places.join(', ')}`
-      : 'Globe of visitor locations; no visitors in this period');
+      : 'Globe of visitor locations; no visitors in this period'}. Arrow keys turn it; plus and minus zoom.`);
+
+    // Visitors per country, for the shading: real visits carry an ISO code, demo ones a country name
+    this.countryCounts = new Map();
+    for (const d of this.data) {
+      const code = d.country?.length === 2 ? d.country.toUpperCase() : Utils.icons._countryToCode(d.country || '');
+      const id = this.countryIds[code];
+      if (id) this.countryCounts.set(id, (this.countryCounts.get(id) || 0) + d.count);
+    }
+    this.dataVersion++;
+
+    // Real-time: a place that is new or has more visitors since the last update flashes once
+    const counts = new Map(this.data.map((d) => [this.placeKey(d), d.count]));
+    if (this.previous && this.currentRange === 'realtime' && !this.reducedMotion) {
+      const now = performance.now();
+      for (const [key, count] of counts) if (count > (this.previous.get(key) || 0)) this.flashes.set(key, now);
+    }
+    this.previous = counts;
     this.requestDraw();
+  },
+
+  /** The server groups visits by rounded coordinates, so they name a place */
+  placeKey(d) {
+    return `${d.lat},${d.lng}`;
   },
 
   /**
@@ -598,6 +848,8 @@ const GlobeManager = {
   startPolling(projectId, range) {
     this.stopPolling();
     this.currentRange = range;
+    this.previous = null; // the first answer is what later ones are compared with, so nothing flashes at the start
+    this.flashes.clear();
 
     // Fetch immediately
     this.fetchAndUpdate(projectId, range);
@@ -690,6 +942,7 @@ const GlobeManager = {
     this.stopPolling();
     clearTimeout(this.idleTimer);
     clearTimeout(this.settleTimer);
+    clearTimeout(this.hintTimer);
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = null;
     this.lastTime = null;
@@ -708,6 +961,8 @@ const GlobeManager = {
       this.baseKey = null;
       this.size = null;
       this.lastFrame = null;
+      this.previous = null;
+      this.flashes.clear();
       this.setUnfoldControls(false);
     }
   }

@@ -254,6 +254,9 @@
   --globe-city: var(--color-text-muted);           /* a city's light */
   --globe-city-glow: rgba(255, 255, 255, 0);       /* the glow around it: none by day */
   --globe-city-label: var(--color-text-secondary); /* a capital's name */
+  --globe-city-day: var(--color-text-muted);       /* a city where it is day: a plain dot */
+  --globe-country: #6b6b78;                        /* countries with visitors, at full strength for the busiest */
+  --globe-night: rgba(30, 30, 60, 0.14);           /* the night side, laid on in layers for a soft edge */
 
   /* ============================================
      Z-INDEX SCALE

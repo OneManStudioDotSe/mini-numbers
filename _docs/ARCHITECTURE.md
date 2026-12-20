@@ -162,7 +162,7 @@ mini-numbers/
 │   ├── setup/                            # First-run setup page (wizard.html, js/wizard.js, css/wizard.css)
 │   ├── tracker/tracker.js / tracker.min.js
 │   ├── widget/widget.js                  # Embeddable widget script (widgets lab)
-│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml, data/world/ (the globe's maps and cities); the build adds CHANGELOG.md
+│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml, data/world/ (the globe's maps, cities and country ids); the build adds CHANGELOG.md
 ├── src/test/kotlin/                      # JVM tests (unit + Ktor test-host integration)
 ├── deploy/mini-numbers.service           # systemd unit for JAR installs (127.0.0.1:8080 behind Caddy/nginx)
 ├── scripts/smoke.sh                      # post-deploy smoke test (bash + curl); _docs/GO-LIVE.md is the checklist around it
@@ -546,40 +546,71 @@ card × `devicePixelRatio` (a ResizeObserver keeps it in step); `map.js` and `ad
   (pinned, SRI, in that order: d3-geo's browser build takes d3-array from the same global), then
   `static/data/world/countries-110m.json`. `countries-50m.json` loads the first time the zoom passes 2×. Both are
   world-atlas 2.0.2 (ISC; its `LICENSE` sits next to them), drawn as one land shape and one mesh of inner borders.
-  `cities-50m.json` (about 39 KB) loads with the coarse map: Natural Earth 5.1.2's 1,251 populated places at 50m
-  (public domain), trimmed to `[name, lng, lat, min_zoom, capital]` and sorted by `min_zoom`.
+  `cities-50m.json` (about 40 KB) loads with the coarse map: Natural Earth 5.1.2's 1,251 populated places at 50m
+  (public domain), trimmed to `[name, lng, lat, min_zoom, capital]` and sorted by `min_zoom`. Names are Natural
+  Earth's own, which are English but for 18 local spellings, typos and old names swapped by hand (København →
+  Copenhagen, Nur-Sultan → Astana, Shenyeng → Shenyang…) and doubled spaces; Natural Earth's `NAME_EN` column isn't
+  used, as some of its entries are wrong (Cuttack → "Pochinki"). `country-ids.json` (2.6 KB, from Natural Earth's
+  admin-0 countries) maps ISO two-letter codes to the maps' country ids: numeric, or the name where a map has none
+  (Kosovo at 110m). Somaliland, Northern Cyprus and Siachen have no code, so they are never shaded.
 - **Unfold.** One raw projection blends `geoOrthographicRaw` (alpha 0) into `geoNaturalEarth1Raw` (alpha 1) through
-  `d3.geoProjectionMutator`. While it unfolds, the clip circle opens only as far as the blend still runs left to
-  right (`clipAngle(alpha)`), so the far side never folds over the near one. Past 90° the view reaches round the
-  back, so the preclip chains the circle with `d3.geoClipAntimeridian`, cutting the meridian behind (where the flat
-  map splits); without it the outline jumps across the card and only a band of ocean is filled. The unfold eases for
-  1.2 s and turns to face the equator and Greenwich; the button (`#globe-unfold-btn`) toggles, and
-  `#globe-flat-pill` reads "Flat-earth mode" while flat.
+  `d3.geoProjectionMutator`. While it unfolds, the clip circle opens only as far as the blend still runs left to right
+  (`clipAngle(alpha)`), so the far side never folds over the near one. Past 90° the view reaches round the back, so
+  the preclip chains the circle with `d3.geoClipAntimeridian`, cutting the meridian behind (where the flat map
+  splits); without it the outline jumps across the card and only a band of ocean is filled. The unfold eases for 1.2 s
+  and turns to face the equator and Greenwich; the button (`#globe-unfold-btn`) toggles, and `#globe-flat-pill` reads
+  "Flat-earth mode" while flat. The flat map fits `FLAT_CROP` (58° S to 84° N, all longitudes) instead of the whole
+  sphere, so Antarctica and the far north don't take room from the inhabited lands: on a card wider than about 1.9:1
+  the map grows, by up to 18% (15% at 1440 px); a narrower card was already filled edge to edge, and there the crop
+  only centres the inhabited latitudes. `flatShift` moves the equator down so the crop is centred, blended in with
+  alpha; on the flat map you can pan up and down within the crop once it is taller than the card.
 - **Markers and labels in screen pixels.** A marker's radius is `3 + √count` (12 px at most) at every zoom, and a
   label is 12 px in the dashboard font with a halo (`--globe-label-halo`). Busiest first, a label tries the right,
   left, top and bottom of its marker and is left out when every side covers a marker, another label or a button over
-  the card (range selector, Unfold, flat-earth tag), so zooming in makes room. Places on the far side of the globe are
-  skipped.
+  the card (range selector, zoom buttons, Unfold, flat-earth tag) or runs off the card, so zooming in makes room.
+  Places on the far side of the globe are skipped. In real-time, `update()` compares each place's count with the last
+  update (keyed by its rounded coordinates); a place that is new or grew bursts once for 1.5 s (`FLASH_MS`). The first
+  answer after `startPolling()` is only the baseline, and nothing flashes with reduced motion.
+- **Countries.** `update()` sums visitors per country: real visits carry the ISO code, demo visits a country name,
+  turned into a code by `Utils.icons._countryToCode`. `drawMap()` fills each country with visitors in
+  `--globe-country` at an opacity of `0.2 + 0.8 × √(count / busiest)`, a neutral ink over the land grey (darker in
+  light, lighter in dark) so the orange places stay on top.
+- **Day and night.** `sunPosition(date)` gives the point where the sun is overhead (the Astronomical Almanac's
+  low-precision formulas, well within a degree); `updateSun()` works it out once a minute and makes six circles of 90°
+  down to 80° round the opposite point. `drawMap()` lays them over everything in `--globe-night`, each at a sixth of
+  its strength, so the night darkens towards its middle and its edge (the twilight) is soft.
 - **City lights.** `drawCities()` draws, after the visitor labels, every city whose Natural Earth `min_zoom` (a
   web-map zoom, where the world is 256 × 2^zoom px round) the projection's scale has reached, plus 0.3: about ten of
-  the biggest on the whole globe, a few dozen over Europe at 5×. Each is a sprite drawn once per theme and pixel
-  ratio: a 1.6 px dot in `--globe-city` inside a 7 px glow in `--globe-city-glow` (warm in dark, none in light).
-  Visitors come first: a city is left out where its dot would touch a marker, a label, a button or a city already
-  drawn. Only capitals are named (11 px, `--globe-city-label`), on the right or the left when there is room.
-- **Drawing cost.** The map (ocean, graticule, land, borders, rim glow) is drawn on a hidden canvas and again only
-  when the view changes; each frame copies it and adds markers, the real-time rings, labels and city lights (about
-  1.5 ms when still). The 50m map takes about 25 ms, too slow for every frame, so the 110m map is drawn while anything
-  moves and the 50m map once zoomed past 2× and still for 200 ms (`SETTLE_MS`). For the same reason, and so the
-  place in view stays put, auto-rotation resumes 3 s after the last touch only at 2× or less. `clipExtent` keeps a
-  zoomed map from painting what is off the card. Nothing is drawn while the card is hidden.
-- **Interaction and access.** Drag turns the globe (on the flat map it pans sideways and, once taller than the
-  card, up and down); wheel or pinch zooms 1× to 8×. The canvas is `role="img"` with an `aria-label` listing the
-  ten busiest places. With `prefers-reduced-motion` nothing spins or rings and the unfold is instant.
-- **Tests.** `GlobeManager.lastFrame` records what the last frame drew (mode, alpha, zoom, map, markers, labels,
-  cities). `dashboard.spec.js` checks the backing size against the DPR, that zooming spreads places but keeps marker
-  and label sizes, the fine map once still, unfolding and folding back, the ocean halfway through, reduced motion,
-  and that cities grow in number with the zoom, name only capitals and never cover a visitor place or a button;
-  `a11y.spec.js` scans the card as a globe and flat in both themes.
+  the biggest on the whole globe, a few dozen over Europe at 5×. Cities where it is night are lit: a sprite drawn once
+  per theme and pixel ratio, a 1.6 px dot in `--globe-city` inside a 7 px glow in `--globe-city-glow` (warm in dark,
+  none in light); by day a city is a plain dot in `--globe-city-day`. Visitors come first: a city is left out where
+  its dot would touch a marker, a label, a button or a city already drawn. Only capitals are named (11 px,
+  `--globe-city-label`), on the right or the left when the name fits on the card.
+- **Drawing cost.** The map (ocean, graticule, land, shaded countries, borders, night, rim glow) is drawn on a hidden
+  canvas and again only when the view, the data or the minute changes; each frame copies it and adds markers, the
+  real-time rings and flashes, labels and city lights (about 1.2 ms when still at 4×, 5.4 ms spinning, 3.5 ms
+  dragging, at 1440 px and 2× pixels). The 50m map takes about 25 ms, too slow for every frame, so the 110m map is
+  drawn while anything moves and the 50m map once zoomed past 2× and still for 200 ms (`SETTLE_MS`). For the same
+  reason, and so the place in view stays put, auto-rotation resumes 3 s after the last touch only at 2× or less.
+  `clipExtent` keeps a zoomed map from painting what is off the card. Nothing is drawn while the card is hidden.
+- **Interaction and access.** Drag turns the globe (on the flat map it pans sideways and, once taller than the card,
+  up and down); pinch, ⌘ or Ctrl + scroll (a trackpad pinch sends Ctrl), the + and − buttons (`#globe-zoom`) and the +
+  and − keys zoom 1× to 8×. A plain scroll is left to the page, and `#globe-hint` says for 1.5 s how to zoom. Clicking
+  a place flies to it (600 ms, `FLY_MS`) and doubles the zoom; a click on a clump (places within 30 px of the one hit)
+  flies to their middle and zooms 2.5 times as far, and the cursor is a hand over places. The canvas is focusable, and the arrow keys
+  turn the globe (on the flat map they pan). It is `role="img"` with an `aria-label` listing the ten busiest places
+  and the keys. With `prefers-reduced-motion` nothing spins, rings or flashes, and the unfold and flights are instant.
+  On a touch screen the canvas still takes every drag (`touch-action: none`).
+- **Tests.** `GlobeManager.lastFrame` records what the last frame drew (mode, alpha, zoom, map, markers with their
+  coordinates, labels, cities and whether each is lit, the sun, the shaded countries and the flashing places).
+  `dashboard.spec.js` checks the backing size against the DPR, that zooming spreads places but keeps marker and label
+  sizes, the fine map once still, unfolding and folding back, the ocean halfway through, reduced motion; that cities
+  grow in number with the zoom, are named in English, name only capitals and never cover a visitor place or a button;
+  that a plain scroll moves the page and Ctrl + scroll, the buttons and the keys zoom and turn; that labels stay on
+  the card; click-to-zoom on a place and a clump, on the globe and the flat map; the flat map's crop; country shades
+  by pixel; the sun at the solstices and the night by pixel; and real-time flashes. Tests that read pixels fix the
+  clock (`page.clock.setFixedTime`) to an hour when the places they read are in daylight. `a11y.spec.js` scans the
+  card as a globe and flat in both themes.
 
 ### Tracker scroll depth
 

@@ -16,3 +16,7 @@ THIS SOFTWARE.
 
 cities-50m.json is trimmed from Natural Earth 5.1.2's populated places at 50m
 (https://www.naturalearthdata.com), which are in the public domain.
+
+country-ids.json maps ISO 3166 two-letter codes to the country ids in
+countries-*.json; it is built from Natural Earth 5.1.2's admin-0 countries at
+50m, also in the public domain.

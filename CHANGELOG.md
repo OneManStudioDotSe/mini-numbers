@@ -9,10 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **City lights on the globe.** Cities now show as small lights on the globe and the flat map: about ten of the
-  biggest on the whole globe, and more as you zoom in. In dark theme they glow warmly. Capitals are named. Cities
-  never cover your visitors' places, their labels, or the buttons on the card. The cities come from Natural Earth
-  (public domain) and ship with Mini Numbers, so nothing is fetched from elsewhere.
+- **City lights on the globe.** Cities now show on the globe and the flat map: about ten of the biggest on the
+  whole globe, and more as you zoom in. Where it is night they light up, with a warm glow in dark theme. Capitals are
+  named, in English. Cities never cover your visitors' places, their labels, or the buttons on the card. The cities
+  come from Natural Earth (public domain) and ship with Mini Numbers, so nothing is fetched from elsewhere.
+- **Day and night.** The globe and the flat map shade the half of the world where it is night right now, with a
+  soft edge of twilight.
+- **Countries shaded by visitors.** Countries with visitors are shaded on the globe and the flat map, stronger for
+  busier ones, in a neutral grey so your places stay the brightest thing on the map.
+- **Click a place to zoom in.** Click a place to fly to it and zoom in; click a clump of places to zoom in on the
+  middle of them.
+- **Zoom buttons and keys.** + and − buttons on the card zoom in and out. With the globe focused, the arrow keys
+  turn it and + and − zoom.
+- **New visits flash.** In Real-time, a place that gets a new visit flashes once.
+
+### Changed
+
+- **Scrolling the page no longer zooms the globe.** A plain scroll over the globe now scrolls the dashboard; hold ⌘
+  (Ctrl on Windows and Linux) while scrolling, pinch, or use the new buttons to zoom. A short hint says so.
+- **A bigger flat map.** The flat map leaves out Antarctica and the far north, so on a wide screen the lands with
+  visitors fill more of the card.
+
+### Fixed
+
+- **Labels at the card's edge.** A place's label no longer runs off the top or bottom of the card when zoomed in;
+  it moves to another side of its place or waits until there is room.
 
 ## [1.5.0] - 2026-12-20
 

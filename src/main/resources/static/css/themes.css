@@ -95,6 +95,8 @@
   --globe-label-halo: #0e0e0f;
   --globe-city: rgba(255, 240, 220, 0.95);         /* warm city lights at night */
   --globe-city-glow: rgba(255, 226, 190, 0.55);
+  --globe-country: #7a7a86;                        /* lighter than the land, so stronger on the dark map */
+  --globe-night: rgba(0, 0, 0, 0.45);
 
   /* Graphite and ember */
   --color-on-primary: #190a06;

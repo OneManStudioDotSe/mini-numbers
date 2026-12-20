@@ -994,6 +994,65 @@ tbody tr:nth-child(even):hover td {
   color: var(--color-text-primary);
 }
 
+.globe-canvas canvas:focus-visible {
+  outline: 3px solid rgba(var(--rgb-accent), 0.4);
+  outline-offset: -3px;
+}
+
+/* Zoom in and out, halfway down the right edge: clear of the range selector and the Unfold button */
+.globe-zoom {
+  position: absolute;
+  right: var(--spacing-sm);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: var(--z-index-raised);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.globe-zoom__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: none;
+  border: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.globe-zoom__btn + .globe-zoom__btn { border-top: 1px solid var(--color-border); }
+
+.globe-zoom__btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+/* Shown for a moment when a plain scroll passes over the globe */
+.globe-hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-index-raised);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  pointer-events: none;
+}
+
+.globe-hint[hidden] { display: none; }
+
 .globe-flat-pill {
   position: absolute;
   left: var(--spacing-sm);
