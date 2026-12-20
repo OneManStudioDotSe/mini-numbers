@@ -55,7 +55,8 @@ test.describe('privacy statement', () => {
 
     for (const theme of ['light', 'dark']) {
       await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme);
-      await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))); // colours fade between themes
+      // colours fade between themes (charts drawn again on the switch cancel some fades, so wait for none running)
+      await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition));
       const button = await page.locator('#privacy-download-btn').evaluate(el => {
         const style = getComputedStyle(el);
         return { color: style.color, background: style.backgroundColor };

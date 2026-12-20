@@ -30,13 +30,13 @@ async function loginViaUi(page) {
   await page.waitForURL(/admin-panel/);
 }
 
-/** Log in on the API request context shared by the page (same cookie jar). */
-async function loginViaApi(request) {
-  let r = await request.post('/api/login', { data: ADMIN });
+/** Log in on the API request context shared by the page (same cookie jar); the admin unless other credentials are given. */
+async function loginViaApi(request, credentials = ADMIN) {
+  let r = await request.post('/api/login', { data: credentials });
   if (r.status() === 429) {
     // The server allows 20 sign-ins per address per minute and the suite makes more: wait the minute out
     test.info().setTimeout(test.info().timeout + 70_000);
-    await expect.poll(async () => (r = await request.post('/api/login', { data: ADMIN })).status(),
+    await expect.poll(async () => (r = await request.post('/api/login', { data: credentials })).status(),
       { timeout: 65_000, intervals: [5_000] }).not.toBe(429);
   }
   expect(r.status(), 'API login').toBe(200);

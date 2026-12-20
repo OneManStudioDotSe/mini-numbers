@@ -1275,11 +1275,9 @@ test.describe('dashboard', () => {
         sessionStorage.setItem('seeded', '1');
       }
     });
-    await viewer.goto('/login');
-    await viewer.fill('#username', username);
-    await viewer.fill('#password', 'Viewer-pass-123');
-    await viewer.click('#login-btn');
-    await viewer.waitForURL(/admin-panel/);
+    // Through the API, which waits out the sign-in limit the whole suite comes close to
+    await loginViaApi(viewer.request, { username, password: 'Viewer-pass-123' });
+    await viewer.goto('/admin-panel');
     const viewerDot = viewer.locator('#whats-new-dot');
     await expect(viewerDot).toBeVisible();
     await expect(viewer.locator('#whats-new-btn')).toHaveAccessibleName(/new version/);
