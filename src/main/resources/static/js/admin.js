@@ -3086,9 +3086,10 @@ const Dashboard = {
 
     const needsShowMore = allItems.length > visibleCount;
     const itemsToShow = needsShowMore ? allItems.slice(0, visibleCount) : allItems;
+    // 40px per item (20px bar + 20px gap) + 40px padding
+    const fit = (count) => { container.style.height = `${Math.max(200, count * 40 + 40)}px`; };
 
-    // Set dynamic height: 40px per item (20px bar + 20px gap) + 40px padding
-    container.style.height = `${Math.max(200, itemsToShow.length * 40 + 40)}px`;
+    fit(itemsToShow.length);
     ChartManager.createBarChart(chartId, itemsToShow);
 
     if (needsShowMore) {
@@ -3097,19 +3098,14 @@ const Dashboard = {
       btn.textContent = `Show ${allItems.length - visibleCount} more`;
       btn.dataset.expanded = 'false';
 
+      // Changes the rows of the chart on screen; building a new one would grow every bar in again
       btn.addEventListener('click', () => {
         const expanded = btn.dataset.expanded === 'true';
-        if (expanded) {
-          container.style.height = `${Math.max(200, visibleCount * 40 + 40)}px`;
-          ChartManager.createBarChart(chartId, allItems.slice(0, visibleCount));
-          btn.textContent = `Show ${allItems.length - visibleCount} more`;
-          btn.dataset.expanded = 'false';
-        } else {
-          container.style.height = `${Math.max(200, allItems.length * 40 + 40)}px`;
-          ChartManager.createBarChart(chartId, allItems);
-          btn.textContent = 'Show less';
-          btn.dataset.expanded = 'true';
-        }
+        const items = expanded ? itemsToShow : allItems;
+        fit(items.length);
+        ChartManager.setBarItems(chartId, items);
+        btn.textContent = expanded ? `Show ${allItems.length - visibleCount} more` : 'Show less';
+        btn.dataset.expanded = expanded ? 'false' : 'true';
       });
 
       card.appendChild(btn);
@@ -3137,11 +3133,16 @@ const Dashboard = {
     if (existingBtn) existingBtn.remove();
 
     const needsShowMore = allItems.length > visibleCount;
-    const itemsToShow = needsShowMore ? allItems.slice(0, visibleCount) : allItems;
 
-    // Set dynamic height for icon bar chart (36px per item + 8px padding)
-    container.style.height = `${Math.max(200, itemsToShow.length * 36 + 16)}px`;
-    ChartManager.createIconBarChart(chartId, itemsToShow, iconType, total);
+    // Every row is drawn once and the ones after visibleCount are hidden, so showing more changes no row on screen.
+    // Height: 36px per item + 16px padding
+    ChartManager.createIconBarChart(chartId, allItems, iconType, total);
+    const rows = [...container.querySelectorAll('.icon-bar-chart__item')];
+    const show = (count) => {
+      container.style.height = `${Math.max(200, Math.min(count, allItems.length) * 36 + 16)}px`;
+      rows.forEach((row, i) => { row.hidden = i >= count; });
+    };
+    show(visibleCount);
 
     if (needsShowMore) {
       const btn = document.createElement('button');
@@ -3151,17 +3152,9 @@ const Dashboard = {
 
       btn.addEventListener('click', () => {
         const expanded = btn.dataset.expanded === 'true';
-        if (expanded) {
-          container.style.height = `${Math.max(200, visibleCount * 36 + 16)}px`;
-          ChartManager.createIconBarChart(chartId, allItems.slice(0, visibleCount), iconType, total);
-          btn.textContent = `Show ${allItems.length - visibleCount} more`;
-          btn.dataset.expanded = 'false';
-        } else {
-          container.style.height = `${Math.max(200, allItems.length * 36 + 16)}px`;
-          ChartManager.createIconBarChart(chartId, allItems, iconType, total);
-          btn.textContent = 'Show less';
-          btn.dataset.expanded = 'true';
-        }
+        show(expanded ? visibleCount : allItems.length);
+        btn.textContent = expanded ? `Show ${allItems.length - visibleCount} more` : 'Show less';
+        btn.dataset.expanded = expanded ? 'false' : 'true';
       });
 
       card.appendChild(btn);

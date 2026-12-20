@@ -521,6 +521,13 @@ bar lists, empty states), puts back any original element they removed (the globe
 clears legends, "show more" buttons and the peak-time cards. The e2e test "switching projects leaves nothing of the
 previous project behind" compares every card after a switch with a fresh load of the same project.
 
+"Show more" never builds a chart again. `renderBarChartWithShowMore` sets the container's new height and calls
+`ChartManager.setBarItems()`, which stops any running animation, swaps the rows of the existing Chart.js instance with
+`update('none')` and resizes it in the same frame (`barData()` gives `createBarChart` and it the same labels and
+colours). `renderIconBarChartWithShowMore` draws every row of an icon list once and hides those after the first
+`visibleCount` with `hidden`; the button only flips `hidden` and the height. The e2e test "Show more and Show less add
+and remove rows without drawing the chart again" checks that the chart and the list element survive both taps.
+
 ### Lists and empty states
 
 A container with `role="list"` may hold only `role="listitem"` children, or screen readers report a broken list (axe

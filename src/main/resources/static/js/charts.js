@@ -456,12 +456,7 @@ const ChartManager = {
    */
   createBarChart(id, items, options = {}) {
     const colors = this.getColors();
-    const labels = items.map((item) => item.label.replace(/^https?:\/\//, ''));
-    const values = items.map((item) => item.value);
-    // Quiet bars with the largest one in the accent
-    const top = Math.max(...values);
-    const bar = Utils.token('--color-bar');
-    const barColors = values.map((v) => (v === top ? colors.primary : bar));
+    const { labels, values, barColors } = this.barData(items);
 
     return this.create(
       id,
@@ -536,6 +531,41 @@ const ChartManager = {
         ...options,
       }
     );
+  },
+
+  /**
+   * Labels, values and colours of a horizontal bar chart: quiet bars with the largest one in the accent
+   * @param {Array} items - Array of {label, value} objects
+   */
+  barData(items) {
+    const values = items.map((item) => item.value);
+    const top = Math.max(...values);
+    const bar = Utils.token('--color-bar');
+    return {
+      labels: items.map((item) => item.label.replace(/^https?:\/\//, '')),
+      values,
+      barColors: values.map((v) => (v === top ? this.getColors().primary : bar)),
+    };
+  },
+
+  /**
+   * Show other rows in a bar chart without building it again, so the bars already on screen stay put.
+   * Set the container's new height first: the chart takes it in the same frame.
+   * @param {string} id - Canvas element ID
+   * @param {Array} items - Array of {label, value} objects
+   */
+  setBarItems(id, items) {
+    const chart = this.instances[id];
+    if (!chart) return;
+    // While the bars still grow in, Chart.js puts a resize off to the next frame, which would squeeze every row
+    // into the old height for that frame; stopping lets the bars finish at once and the resize happen now
+    chart.stop();
+    const { labels, values, barColors } = this.barData(items);
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = values;
+    chart.data.datasets[0].backgroundColor = barColors;
+    chart.update('none');
+    chart.resize();
   },
 
   /**

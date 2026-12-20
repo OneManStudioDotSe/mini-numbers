@@ -394,10 +394,11 @@ test.describe('dashboard', () => {
     await page.locator('.project-menu__item', { hasText: project.name }).click();
     await expect(page.locator('#chart-referrers ~ .icon-bar-chart, #chart-referrers + .icon-bar-chart').first()).toBeAttached({ timeout: 15_000 });
 
-    const shares = (chart) => page.locator(`#${chart}`).locator('xpath=..').locator('.icon-bar-chart__pct').allInnerTexts();
+    const shares = (chart) => page.locator(`#${chart}`).locator('xpath=..').locator('.icon-bar-chart__item:visible .icon-bar-chart__pct').allInnerTexts();
     for (const [chart, section] of [['chart-referrers', 'traffic'], ['chart-custom-events', 'events']]) {
       await page.locator(`[data-section="${section}"] .dashboard-section__header`).click();
       const card = page.locator(`#${chart}`).locator('xpath=../..');
+      await expect(card.locator('.show-more-btn')).toBeVisible();
       const before = await shares(chart);
       expect(before.length, `${chart} shows 5 rows first`).toBe(5);
       await card.locator('.show-more-btn').click();
@@ -413,6 +414,70 @@ test.describe('dashboard', () => {
     await expect.poll(() => labels('x')).toEqual(Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`));
     const days = await labels('y');
     expect(days.map(d => d.slice(0, 3))).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+  });
+
+  // Showing more used to destroy the chart and build a new one, so every bar grew in again
+  test('Show more and Show less add and remove rows without drawing the chart again', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `show more ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 1500, timeScope: 30 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+
+    // A canvas chart keeps its Chart.js instance and only changes its rows
+    await page.locator('[data-section="content"] .dashboard-section__header').click();
+    const pagesBtn = page.locator('#chart-pages').locator('xpath=../..').locator('.show-more-btn');
+    await expect(pagesBtn).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => { Chart.getChart('chart-pages').$kept = true; });
+    const pages = () => page.evaluate(() => {
+      const chart = Chart.getChart('chart-pages');
+      return { kept: chart.$kept === true, rows: chart.data.labels.length, fits: chart.height === chart.canvas.parentElement.clientHeight };
+    });
+    await pagesBtn.click();
+    const more = await pages();
+    expect(more.kept, 'the same chart after Show more').toBe(true);
+    expect(more.rows).toBeGreaterThan(5);
+    expect(more.fits, 'the chart takes the taller card at once').toBe(true);
+    await expect(pagesBtn).toHaveText('Show less');
+    await pagesBtn.click();
+    expect(await pages()).toEqual({ kept: true, rows: 5, fits: true });
+
+    // An icon list keeps its element and only shows or hides the rows after the fifth
+    await page.locator('[data-section="traffic"] .dashboard-section__header').click();
+    const list = page.locator('#chart-referrers').locator('xpath=..').locator('.icon-bar-chart');
+    const listBtn = page.locator('#chart-referrers').locator('xpath=../..').locator('.show-more-btn');
+    await expect(listBtn).toBeVisible();
+    await list.evaluate(el => { el.$kept = true; });
+    const rows = () => list.locator('.icon-bar-chart__item:visible').count();
+    expect(await rows()).toBe(5);
+    await listBtn.click();
+    expect(await list.evaluate(el => el.$kept === true), 'the same list after Show more').toBe(true);
+    expect(await rows()).toBeGreaterThan(5);
+    await listBtn.click();
+    expect(await list.evaluate(el => el.$kept === true), 'the same list after Show less').toBe(true);
+    expect(await rows()).toBe(5);
+  });
+
+  // A one-word name too long for the sidebar ran past its box, under the delete button that appears on hover
+  test('a long one-word project name stays clear of the delete button', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const name = `OneManStudioDotSeAnalytics${Date.now()}`;
+    await createProject(page.request, name);
+    await page.goto('/admin-panel');
+    const item = page.locator('.project-menu__item', { hasText: name });
+    await item.hover();
+    const layout = await item.evaluate(el => {
+      const name = el.querySelector('.project-menu__name');
+      return {
+        nameEnd: name.getBoundingClientRect().right,
+        deleteStart: el.querySelector('.project-menu__delete').getBoundingClientRect().left,
+        clipped: getComputedStyle(name).overflowX !== 'visible',
+      };
+    });
+    expect(layout.nameEnd, 'the name ends before the delete button').toBeLessThanOrEqual(layout.deleteStart);
+    expect(layout.clipped, 'nothing of the name is drawn past its end').toBe(true);
   });
 
   test('renders demo data, opens Raw events as an accessible dialog, and works in both themes', async ({ page, request }, testInfo) => {

@@ -72,6 +72,26 @@ test.describe('accessibility (axe, WCAG 2 A/AA, serious and critical only)', () 
     }
   });
 
+  test('snackbars of every type, light and dark', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    await page.goto('/admin-panel');
+    for (const theme of ['light', 'dark']) {
+      if (theme === 'dark') {
+        await page.locator('.toast-container').evaluate(el => { el.innerHTML = ''; });
+        await page.click('#theme-toggle');
+        await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('dark');
+        await page.waitForFunction(() => !document.getAnimations().some(a => a instanceof CSSTransition));
+      }
+      await page.evaluate(() => ['success', 'error', 'warning', 'info'].forEach(type => Utils.toast.show(`A ${type} message`, type, 0)));
+      await expect(page.locator('.toast')).toHaveCount(4);
+      // they slide in; scanned mid-animation, axe measures blended colours (the live dot pulses forever)
+      await page.waitForFunction(() => document.getAnimations()
+        .every(a => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity));
+      expect(await seriousViolations(page, '.toast-container'), `${theme} theme`).toEqual([]);
+    }
+  });
+
   test('Ping test after nothing arrived, with the privacy notice, light and dark', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('mini-numbers-onboarding-dismissed', 'true');

@@ -16,6 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   under it, which period the cards compare against.
 - **The change from the previous period** on the stat cards is in smaller type.
 - **The privacy dialog is wider**, so its lists fit without scrolling on a laptop screen.
+- **Notifications are tinted cards.** Each type (success, error, warning, information) colours the whole card, its
+  border and an icon, in place of a coloured stripe on its left edge.
+- **Hovering a project in the sidebar** lightens the row and brightens its icon; the coloured stripe and the small
+  shift to the right are gone.
+- **Real-Time rows** start with a small green dot in place of a green stripe.
+
+### Fixed
+
+- **Show more and Show less** add and remove rows below the ones on screen. They used to draw the whole chart again,
+  so every bar grew in once more.
+- **A long one-word project name** in the sidebar ends in "…" instead of running under the delete button on hover.
+  At rest a name now has the whole row, since the delete button only takes room while it shows.
 
 ## [1.4.1] - 2026-12-19
 

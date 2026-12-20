@@ -327,8 +327,14 @@ const Utils = {
 
       const toast = document.createElement('div');
       toast.className = `toast toast--${type}`;
+      const icon = {
+        success: 'ri-checkbox-circle-line',
+        error: 'ri-close-circle-line',
+        warning: 'ri-error-warning-line',
+      }[type] || 'ri-information-line';
 
       toast.innerHTML = `
+        <i class="toast__icon ${icon}" aria-hidden="true"></i>
         <div class="toast__content">
           <div class="toast__message"></div>
         </div>
