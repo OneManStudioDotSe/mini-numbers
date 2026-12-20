@@ -702,10 +702,13 @@ signed-in users only; the build fails if the file is missing, and the Dockerfile
 `init()` (after the first-steps dialog has had its turn) with `autoOpen` false for viewers, reads the running version
 from `/health` and shows it at the foot of the sidebar (`#whats-new-btn`). Clicking it opens
 `#whats-new-modal`: the releases from the running version down (Unreleased is never shown; every release when the
-version is not listed), drawn by a small renderer for what the changelog uses (paragraphs, `###` headings, `- `
-lists with indented continuation lines, `**bold**`, `` `code` `` and links), on escaped text. Each version links to
-its GitHub release (`/releases/tag/v<version>`). An integration test checks that the served changelog has a section
-for `AppInfo.VERSION`, so a release cannot ship without its notes.
+version is not listed), each with only its highlights: the summary paragraph that opens the release, up to the first
+blank line, with `**bold**`, `` `code` `` and links drawn on escaped text. The upgrade steps and the
+Added/Changed/Fixed lists are left to the full notes: each version links to its GitHub release
+(`/releases/tag/v<version>`), and the footer to the whole changelog. **So every release needs that opening summary**;
+one that starts straight with `**Upgrading…**` or a `###` heading shows only its version and date. An integration
+test checks that the served changelog has a section for `AppInfo.VERSION`, so a release cannot ship without its
+notes.
 
 The last version a browser showed is kept in localStorage (`mini-numbers-seen-version`). A browser without it only
 stores the running version. When it differs (an upgrade, or a rollback), the version gets a dot (`#whats-new-dot`,

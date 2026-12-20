@@ -1,7 +1,7 @@
 /**
- * What's new: the running version in the sidebar, and a panel with the changelog that ships inside the app
- * (CHANGELOG.md, copied to /admin-panel/CHANGELOG.md by the build). The panel lists the running version and the
- * releases before it, newest first; each version links to its release on GitHub.
+ * What's new: the running version in the sidebar, and a panel with the highlights of the changelog that ships inside
+ * the app (CHANGELOG.md, copied to /admin-panel/CHANGELOG.md by the build). The panel lists the running version and
+ * the releases before it, newest first, each with its opening summary and a link to its release on GitHub.
  *
  * After an upgrade (this browser last saw another version) the version gets a dot until the panel is opened, and for
  * an admin the panel opens by itself once. A browser that never saw a version only notes the running one.
@@ -92,38 +92,22 @@ const WhatsNew = {
           ${installed}
           ${date ? `<time datetime="${Utils.escapeHtml(release.date)}">${Utils.escapeHtml(date)}</time>` : ''}
         </div>
-        ${this.toHtml(release.lines)}
+        ${this.summary(release.lines)}
       </section>`;
   },
 
-  /** The few Markdown blocks the changelog uses: paragraphs, ### headings and "- " lists with indented continuations */
-  toHtml(lines) {
-    const html = [];
-    let paragraph = null;
-    let list = null;
-    const flush = () => {
-      if (paragraph) html.push(`<p>${this.inline(paragraph.join(' '))}</p>`);
-      if (list) html.push(`<ul>${list.map(item => `<li>${this.inline(item)}</li>`).join('')}</ul>`);
-      paragraph = list = null;
-    };
+  /**
+   * Only the highlights: the short paragraph a release opens with. The upgrade steps and the Added/Changed/Fixed
+   * lists stay in the full notes on GitHub
+   */
+  summary(lines) {
+    const text = [];
     for (const line of lines) {
-      if (!line.trim()) {
-        flush();
-      } else if (line.startsWith('### ')) {
-        flush();
-        html.push(`<h4>${this.inline(line.slice(4))}</h4>`);
-      } else if (line.startsWith('- ')) {
-        if (paragraph) flush();
-        (list ||= []).push(line.slice(2).trim());
-      } else if (list && /^\s/.test(line)) {
-        list[list.length - 1] += ` ${line.trim()}`;
-      } else {
-        if (list) flush();
-        (paragraph ||= []).push(line.trim());
-      }
+      if (line.trim()) text.push(line.trim());
+      else if (text.length) break;
     }
-    flush();
-    return html.join('');
+    if (!text.length || /^(\*\*|#|- )/.test(text[0])) return ''; // a release without a summary
+    return `<p>${this.inline(text.join(' '))}</p>`;
   },
 
   /** Inline Markdown on escaped text: `code` (also ``a ` b``), **bold** and [links](https://…) */

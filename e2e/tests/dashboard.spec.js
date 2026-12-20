@@ -828,11 +828,14 @@ test.describe('dashboard', () => {
     await expect(releases.first().locator('h3 a')).toHaveAttribute('href', `https://github.com/OneManStudioDotSe/mini-numbers/releases/tag/v${version}`);
     await expect(releases.first().locator('h3 a')).toHaveAttribute('target', '_blank');
 
-    // The Markdown becomes headings, lists, bold and code, with no markup left over
-    await expect(releases.first().locator('h4').first()).toHaveText(/Added|Changed|Fixed/);
-    await expect(releases.first().locator('li').first()).toBeVisible();
-    await expect(releases.first().locator('li b').first()).toBeVisible();
-    await expect(releases.first().locator('li code').first()).toBeVisible();
+    // Only the highlights: each release shows the summary it opens with, not its upgrade steps or full lists
+    const summaries = released.slice(released.indexOf(version)).map(v => {
+      const after = changelog.split(new RegExp(`^## \\[${v.replace(/\./g, '\\.')}\\].*$`, 'm'))[1];
+      return after.trim().split(/\n\s*\n/)[0].replace(/\s*\n\s*/g, ' ');
+    });
+    await expect(releases.locator('p')).toHaveText(summaries);
+    await expect(releases.locator('h4, ul, li')).toHaveCount(0);
+    await expect(modal).not.toContainText('Upgrading from');
     expect(await modal.locator('.modal-body').innerText()).not.toMatch(/\*\*|^- |^#|``/m);
 
     await expect(modal.getByRole('link', { name: 'Full changelog on GitHub' }))

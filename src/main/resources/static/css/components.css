@@ -177,10 +177,7 @@
 .whats-new__head h3 i { font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .whats-new__head .whats-new__installed { color: var(--color-primary-hover); } /* the plain badge red is 4.4:1 on its tint in light */
 .whats-new__head time { margin-left: auto; font-size: var(--font-size-xs); color: var(--color-text-muted); }
-.whats-new__release p { margin: 0 0 var(--spacing-sm); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
-.whats-new__release h4 { margin: var(--spacing-md) 0 var(--spacing-xs); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.whats-new__release ul { margin: 0; padding-left: 1.4em; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
-.whats-new__release li { margin: var(--spacing-xs) 0; }
+.whats-new__release p { margin: 0; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
 .whats-new__release b { font-weight: var(--font-weight-semibold); color: var(--color-text-primary); }
 .whats-new__release code { padding: 1px 4px; border-radius: var(--radius-sm); background: var(--color-bg-tertiary); font-size: 0.85em; overflow-wrap: anywhere; }
 

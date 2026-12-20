@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of growing with it. Zoomed in, coastlines and borders get more detail, and the globe stops turning so the
   place you are looking at stays put. **Unfold** turns it into a flat map of the world and back. It no longer needs
   WebGL, and starts with under 200 KB where the old globe loaded a 1.8 MB library and a photo of the Earth.
+- **What's new is short.** Each release shows only the summary it opens with; the full notes are one click away on
+  GitHub.
 
 ### Fixed
 
