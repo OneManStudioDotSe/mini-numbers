@@ -5,6 +5,15 @@ All notable changes to Mini Numbers will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **City lights on the globe.** Cities now show as small lights on the globe and the flat map: about ten of the
+  biggest on the whole globe, and more as you zoom in. In dark theme they glow warmly. Capitals are named. Cities
+  never cover your visitors' places, their labels, or the buttons on the card. The cities come from Natural Earth
+  (public domain) and ship with Mini Numbers, so nothing is fetched from elsewhere.
+
 ## [1.5.0] - 2026-12-20
 
 A sharp globe that unfolds into a flat map, an overview that is easier to read at a glance, and a much shorter

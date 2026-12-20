@@ -4,6 +4,9 @@
  * so zooming spreads places apart without blowing them up.
  */
 
+/** Whether two { x, y, w, h } boxes on the canvas touch */
+const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
 const GlobeManager = {
   instance: null,
   loaded: false,
@@ -13,7 +16,7 @@ const GlobeManager = {
   container: null,
   idleTimer: null,
   resizeObserver: null,
-  /** What the last frame drew ({ mode, alpha, zoom, rotate, markers, labels }); the e2e tests read it */
+  /** What the last frame drew ({ mode, alpha, zoom, map, rotate, markers, labels, cities }); the e2e tests read it */
   lastFrame: null,
 
   // Pinned with SRI: an unpinned CDN script could change under us (update version and hash together).
@@ -25,6 +28,8 @@ const GlobeManager = {
   ],
   // world-atlas 2.0.2 (ISC, see data/world/LICENSE): the coarse map for the whole globe, the fine one once zoomed in
   MAPS: { coarse: '/admin-panel/data/world/countries-110m.json', fine: '/admin-panel/data/world/countries-50m.json' },
+  // Natural Earth 5.1.2 populated places at 50m (public domain), as [name, lng, lat, min_zoom, capital] sorted by min_zoom
+  CITIES: '/admin-panel/data/world/cities-50m.json',
   FINE_ZOOM: 2,
   // The fine map takes about 25 ms to draw, too slow for every frame: it is drawn once the globe has been still this long
   SETTLE_MS: 200,
@@ -36,6 +41,8 @@ const GlobeManager = {
   NATURAL_EARTH_K: 0.8707,
 
   maps: {},
+  cities: [],
+  citySprite: null,
   data: [],
   view: { rotate: [-10, -25], zoom: 1, alpha: 0, panY: 0 },
   spinning: true,
@@ -61,10 +68,14 @@ const GlobeManager = {
     });
   },
 
-  async loadMap(url) {
+  async fetchJson(url) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Failed to load ${url}`);
-    const topo = await response.json();
+    return response.json();
+  },
+
+  async loadMap(url) {
+    const topo = await this.fetchJson(url);
     return {
       land: topojson.feature(topo, topo.objects.land),
       borders: topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b),
@@ -72,7 +83,7 @@ const GlobeManager = {
   },
 
   /**
-   * Load d3-geo, topojson-client and the coarse map once
+   * Load d3-geo, topojson-client, the coarse map and the cities once
    * @returns {Promise} Resolves when the globe can draw
    */
   loadLibrary() {
@@ -80,7 +91,7 @@ const GlobeManager = {
     if (!this.loading) {
       this.loading = (async () => {
         for (const script of this.SCRIPTS) await this.loadScript(script);
-        this.maps.coarse = await this.loadMap(this.MAPS.coarse);
+        [this.maps.coarse, this.cities] = await Promise.all([this.loadMap(this.MAPS.coarse), this.fetchJson(this.CITIES)]);
         this.loaded = true;
       })().catch((error) => {
         this.loading = null;
@@ -154,9 +165,13 @@ const GlobeManager = {
       point: Utils.token('--globe-point'),
       label: Utils.token('--globe-label'),
       halo: Utils.token('--globe-label-halo'),
+      city: Utils.token('--globe-city'),
+      cityGlow: Utils.token('--globe-city-glow'),
+      cityLabel: Utils.token('--globe-city-label'),
       font: Utils.token('--font-family-base'),
     };
     this.baseKey = null;
+    this.citySprite = null;
   },
 
   resize() {
@@ -168,6 +183,7 @@ const GlobeManager = {
     this.canvas.width = this.base.width = Math.round(w * dpr);
     this.canvas.height = this.base.height = Math.round(h * dpr);
     this.baseKey = null;
+    this.citySprite = null; // drawn for the screen's pixel ratio
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
     const fit = (projection) => projection.fitExtent([[12, 12], [w - 12, h - 12]], { type: 'Sphere' }).scale();
@@ -448,11 +464,11 @@ const GlobeManager = {
     });
 
     // Labels at a fixed size, busiest first; each tries the right, left, top and bottom of its marker and is left out
-    // when every side would cover a marker or a label already placed (zooming in makes room)
+    // when every side would cover a marker, a label already placed or a button over the card (zooming in makes room)
     ctx.font = `600 ${this.LABEL_SIZE}px ${c.font}`;
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    const placed = markers.map((m) => ({ x: m.x - m.r, y: m.y - m.r, w: 2 * m.r, h: 2 * m.r }));
+    const placed = [...this.buttonBoxes(), ...markers.map((m) => ({ x: m.x - m.r, y: m.y - m.r, w: 2 * m.r, h: 2 * m.r }))];
     const labels = [];
     for (const m of markers) {
       const text = `${m.d.city || m.d.country || 'Unknown'} (${m.d.count})`;
@@ -463,7 +479,7 @@ const GlobeManager = {
         [m.x + gap, m.y - th / 2], [m.x - gap - tw, m.y - th / 2],
         [m.x - tw / 2, m.y - gap - th], [m.x - tw / 2, m.y + gap],
       ];
-      const spot = spots.find(([x, y]) => !placed.some((p) => x < p.x + p.w && x + tw > p.x && y < p.y + p.h && y + th > p.y));
+      const spot = spots.find(([x, y]) => !placed.some((p) => overlaps({ x, y, w: tw, h: th }, p)));
       if (!spot) continue;
       const [x, y] = spot;
       placed.push({ x: x - 6, y, w: tw + 12, h: th }); // a gap, so two labels on one line don't read as one
@@ -472,8 +488,10 @@ const GlobeManager = {
       ctx.strokeText(text, x, y + th / 2);
       ctx.fillStyle = c.label;
       ctx.fillText(text, x, y + th / 2);
-      labels.push({ text, x: Math.round(x), y: Math.round(y), size: this.LABEL_SIZE });
+      labels.push({ text, x: Math.round(x), y: Math.round(y), w: Math.round(tw), size: this.LABEL_SIZE });
     }
+
+    const cities = this.drawCities(projection, centre, limit, placed);
 
     this.lastFrame = {
       mode: alpha === 1 ? 'flat' : alpha === 0 ? 'globe' : 'unfolding',
@@ -483,7 +501,77 @@ const GlobeManager = {
       rotate: [rotate[0], rotate[1]],
       markers: markers.map((m) => ({ key: m.d.city || m.d.country, x: m.x, y: m.y, r: m.r })),
       labels,
+      cities,
     };
+  },
+
+  /** The range selector, Unfold button and flat-earth tag over the card, as boxes on the canvas with a little room */
+  buttonBoxes() {
+    const canvas = this.canvas.getBoundingClientRect();
+    return ['globe-range-selector', 'globe-unfold-btn', 'globe-flat-pill']
+      .map((id) => document.getElementById(id)?.getBoundingClientRect())
+      .filter((r) => r && r.width) // the tag has no size while hidden
+      .map((r) => ({ x: r.left - canvas.left - 4, y: r.top - canvas.top - 4, w: r.width + 8, h: r.height + 8 }));
+  },
+
+  /** One city's light, drawn once per theme and pixel ratio: a soft glow (none by day) around a small dot */
+  makeCitySprite() {
+    const { dpr } = this.size;
+    const r = 7;
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = Math.ceil(2 * r * dpr);
+    const ctx = sprite.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const glow = ctx.createRadialGradient(r, r, 0, r, r, r);
+    glow.addColorStop(0, this.colors.cityGlow);
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 2 * r, 2 * r);
+    ctx.beginPath();
+    ctx.arc(r, r, 1.6, 0, 2 * Math.PI);
+    ctx.fillStyle = this.colors.city;
+    ctx.fill();
+    return sprite;
+  },
+
+  /**
+   * City lights: the places whose Natural Earth min_zoom the current scale has reached (min_zoom is a web-map zoom,
+   * where the world is 256 × 2^zoom pixels round), so a few of the biggest show on the whole globe and more as you
+   * zoom in. Visitor places and labels come first: a city is left out where it would touch them or a button. Only
+   * capitals are named, beside their light when there is room.
+   */
+  drawCities(projection, centre, limit, placed) {
+    const { ctx } = this;
+    const { w, h } = this.size;
+    const webZoom = Math.log2((2 * Math.PI * projection.scale()) / 256) + 0.3;
+    this.citySprite ||= this.makeCitySprite();
+    ctx.font = `500 11px ${this.colors.font}`;
+    const cities = [];
+    for (const [name, lng, lat, minZoom, capital] of this.cities) {
+      if (minZoom > webZoom) break; // the list is sorted by min_zoom
+      if (d3.geoDistance([lng, lat], centre) > limit) continue;
+      const [x, y] = projection([lng, lat]);
+      const dot = { x: x - 3, y: y - 3, w: 6, h: 6 };
+      if (x < 3 || y < 3 || x > w - 3 || y > h - 3 || placed.some((p) => overlaps(dot, p))) continue;
+      ctx.drawImage(this.citySprite, x - 7, y - 7, 14, 14);
+      placed.push(dot);
+      let label = null;
+      if (capital) {
+        const tw = ctx.measureText(name).width;
+        label = [{ x: x + 5, y: y - 7, w: tw, h: 14 }, { x: x - 5 - tw, y: y - 7, w: tw, h: 14 }]
+          .find((b) => b.x >= 0 && b.x + b.w <= w && !placed.some((p) => overlaps(b, p))) || null;
+      }
+      if (label) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = this.colors.halo;
+        ctx.strokeText(name, label.x, label.y + 7);
+        ctx.fillStyle = this.colors.cityLabel;
+        ctx.fillText(name, label.x, label.y + 7);
+        placed.push({ x: label.x - 4, y: label.y, w: label.w + 8, h: label.h });
+      }
+      cities.push({ name, x, y, label });
+    }
+    return cities;
   },
 
   // ---- Data ----

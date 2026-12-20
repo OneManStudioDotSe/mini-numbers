@@ -93,6 +93,8 @@
   --globe-point: #ff6e52;
   --globe-label: #f5f5f6;
   --globe-label-halo: #0e0e0f;
+  --globe-city: rgba(255, 240, 220, 0.95);         /* warm city lights at night */
+  --globe-city-glow: rgba(255, 226, 190, 0.55);
 
   /* Graphite and ember */
   --color-on-primary: #190a06;

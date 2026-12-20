@@ -670,6 +670,67 @@ test.describe('dashboard', () => {
     await expect(page.locator('#globe-flat-pill')).toBeHidden();
   });
 
+  test('cities light up as you zoom in, without covering visitor places or the buttons', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `globe cities ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 50, timeScope: 7 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.click('[aria-controls="section-audience-content"]');
+    await page.locator('#geo-view-toggle [data-view="globe"]').click();
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame?.mode), { timeout: 20_000 }).toBe('globe');
+    await page.evaluate(() => {
+      GlobeManager.stopPolling();
+      GlobeManager.update([
+        { lat: 51.5074, lng: -0.1278, city: 'London', country: 'United Kingdom', count: 8 },
+        { lat: 48.8566, lng: 2.3522, city: 'Paris', country: 'France', count: 9 },
+        { lat: 52.52, lng: 13.405, city: 'Berlin', country: 'Germany', count: 6 },
+      ]);
+      GlobeManager.lookAt(10, 48);
+    });
+    const frame = () => page.evaluate(() => GlobeManager.lastFrame);
+    await expect.poll(async () => (await frame()).labels.length).toBe(3);
+
+    // Whole globe: a few of the biggest cities, and only capitals carry a name
+    const whole = await frame();
+    expect(whole.cities.length).toBeGreaterThan(2);
+    expect(whole.cities.length).toBeLessThan(30);
+    const capitals = await page.evaluate(() => GlobeManager.cities.filter(c => c[4] === 1).map(c => c[0]));
+    const named = whole.cities.filter(c => c.label).map(c => c.name);
+    expect(named.length).toBeGreaterThan(0);
+    for (const name of named) expect(capitals, `${name} is named, so it is a capital`).toContain(name);
+
+    // Zoomed in on Europe: many more
+    await page.evaluate(() => { GlobeManager.setZoom(5); GlobeManager.lookAt(10, 48); });
+    await expect.poll(async () => (await frame()).cities.length).toBeGreaterThan(20);
+    const zoomed = await frame();
+
+    // Nothing of a city covers a visitor marker or label, the range selector or the Unfold button
+    const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const ui = await page.evaluate(() => {
+      const c = GlobeManager.canvas.getBoundingClientRect();
+      return ['#globe-range-selector', '#globe-unfold-btn'].map(s => {
+        const r = document.querySelector(s).getBoundingClientRect();
+        return { name: s, x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height };
+      });
+    });
+    const visitors = [
+      ...zoomed.markers.map(m => ({ name: m.key, x: m.x - m.r, y: m.y - m.r, w: 2 * m.r, h: 2 * m.r })),
+      ...zoomed.labels.map(l => ({ name: l.text, x: l.x, y: l.y, w: l.w, h: l.size + 4 })),
+    ];
+    for (const city of zoomed.cities) {
+      const boxes = [{ x: city.x - 3, y: city.y - 3, w: 6, h: 6 }, ...(city.label ? [city.label] : [])];
+      for (const box of boxes) {
+        for (const other of [...visitors, ...ui]) expect(overlap(box, other), `${city.name} against ${other.name}`).toBe(false);
+      }
+    }
+    // Visitor labels keep clear of the buttons too
+    for (const label of visitors.slice(zoomed.markers.length)) {
+      for (const button of ui) expect(overlap(label, button), `${label.name} against ${button.name}`).toBe(false);
+    }
+  });
+
   // Halfway, the view reaches past the far side; the outline used to jump across the card and fill only a band
   test('halfway through unfolding, the ocean fills the whole map', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));

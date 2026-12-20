@@ -162,7 +162,7 @@ mini-numbers/
 │   ├── setup/                            # First-run setup page (wizard.html, js/wizard.js, css/wizard.css)
 │   ├── tracker/tracker.js / tracker.min.js
 │   ├── widget/widget.js                  # Embeddable widget script (widgets lab)
-│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml, data/world/ (the globe's maps); the build adds CHANGELOG.md
+│   └── static/                           # Admin panel frontend (admin.html, css/, js/), login/, openapi.yaml, data/world/ (the globe's maps and cities); the build adds CHANGELOG.md
 ├── src/test/kotlin/                      # JVM tests (unit + Ktor test-host integration)
 ├── deploy/mini-numbers.service           # systemd unit for JAR installs (127.0.0.1:8080 behind Caddy/nginx)
 ├── scripts/smoke.sh                      # post-deploy smoke test (bash + curl); _docs/GO-LIVE.md is the checklist around it
@@ -546,6 +546,8 @@ card × `devicePixelRatio` (a ResizeObserver keeps it in step); `map.js` and `ad
   (pinned, SRI, in that order: d3-geo's browser build takes d3-array from the same global), then
   `static/data/world/countries-110m.json`. `countries-50m.json` loads the first time the zoom passes 2×. Both are
   world-atlas 2.0.2 (ISC; its `LICENSE` sits next to them), drawn as one land shape and one mesh of inner borders.
+  `cities-50m.json` (about 39 KB) loads with the coarse map: Natural Earth 5.1.2's 1,251 populated places at 50m
+  (public domain), trimmed to `[name, lng, lat, min_zoom, capital]` and sorted by `min_zoom`.
 - **Unfold.** One raw projection blends `geoOrthographicRaw` (alpha 0) into `geoNaturalEarth1Raw` (alpha 1) through
   `d3.geoProjectionMutator`. While it unfolds, the clip circle opens only as far as the blend still runs left to
   right (`clipAngle(alpha)`), so the far side never folds over the near one. Past 90° the view reaches round the
@@ -555,20 +557,28 @@ card × `devicePixelRatio` (a ResizeObserver keeps it in step); `map.js` and `ad
   `#globe-flat-pill` reads "Flat-earth mode" while flat.
 - **Markers and labels in screen pixels.** A marker's radius is `3 + √count` (12 px at most) at every zoom, and a
   label is 12 px in the dashboard font with a halo (`--globe-label-halo`). Busiest first, a label tries the right,
-  left, top and bottom of its marker and is left out when every side covers a marker or another label, so zooming in
-  makes room. Places on the far side of the globe are skipped.
+  left, top and bottom of its marker and is left out when every side covers a marker, another label or a button over
+  the card (range selector, Unfold, flat-earth tag), so zooming in makes room. Places on the far side of the globe are
+  skipped.
+- **City lights.** `drawCities()` draws, after the visitor labels, every city whose Natural Earth `min_zoom` (a
+  web-map zoom, where the world is 256 × 2^zoom px round) the projection's scale has reached, plus 0.3: about ten of
+  the biggest on the whole globe, a few dozen over Europe at 5×. Each is a sprite drawn once per theme and pixel
+  ratio: a 1.6 px dot in `--globe-city` inside a 7 px glow in `--globe-city-glow` (warm in dark, none in light).
+  Visitors come first: a city is left out where its dot would touch a marker, a label, a button or a city already
+  drawn. Only capitals are named (11 px, `--globe-city-label`), on the right or the left when there is room.
 - **Drawing cost.** The map (ocean, graticule, land, borders, rim glow) is drawn on a hidden canvas and again only
-  when the view changes; each frame copies it and adds markers, the real-time rings and labels (under 1 ms when
-  still). The 50m map takes about 25 ms, too slow for every frame, so the 110m map is drawn while anything moves and
-  the 50m map once zoomed past 2× and still for 200 ms (`SETTLE_MS`). For the same reason, and so the place in view
-  stays put, auto-rotation resumes 3 s after the last touch only at 2× or less. `clipExtent` keeps a zoomed map
-  from painting what is off the card. Nothing is drawn while the card is hidden.
+  when the view changes; each frame copies it and adds markers, the real-time rings, labels and city lights (about
+  1.5 ms when still). The 50m map takes about 25 ms, too slow for every frame, so the 110m map is drawn while anything
+  moves and the 50m map once zoomed past 2× and still for 200 ms (`SETTLE_MS`). For the same reason, and so the
+  place in view stays put, auto-rotation resumes 3 s after the last touch only at 2× or less. `clipExtent` keeps a
+  zoomed map from painting what is off the card. Nothing is drawn while the card is hidden.
 - **Interaction and access.** Drag turns the globe (on the flat map it pans sideways and, once taller than the
   card, up and down); wheel or pinch zooms 1× to 8×. The canvas is `role="img"` with an `aria-label` listing the
   ten busiest places. With `prefers-reduced-motion` nothing spins or rings and the unfold is instant.
-- **Tests.** `GlobeManager.lastFrame` records what the last frame drew (mode, alpha, zoom, map, markers, labels).
-  `dashboard.spec.js` checks the backing size against the DPR, that zooming spreads places but keeps marker and
-  label sizes, the fine map once still, unfolding and folding back, the ocean halfway through, and reduced motion;
+- **Tests.** `GlobeManager.lastFrame` records what the last frame drew (mode, alpha, zoom, map, markers, labels,
+  cities). `dashboard.spec.js` checks the backing size against the DPR, that zooming spreads places but keeps marker
+  and label sizes, the fine map once still, unfolding and folding back, the ocean halfway through, reduced motion,
+  and that cities grow in number with the zoom, name only capitals and never cover a visitor place or a button;
   `a11y.spec.js` scans the card as a globe and flat in both themes.
 
 ### Tracker scroll depth

@@ -251,6 +251,9 @@
   --globe-point: #c9340f;
   --globe-label: #151517;
   --globe-label-halo: #ffffff;
+  --globe-city: var(--color-text-muted);           /* a city's light */
+  --globe-city-glow: rgba(255, 255, 255, 0);       /* the glow around it: none by day */
+  --globe-city-label: var(--color-text-secondary); /* a capital's name */
 
   /* ============================================
      Z-INDEX SCALE
