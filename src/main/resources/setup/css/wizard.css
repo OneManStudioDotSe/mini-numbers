@@ -126,7 +126,7 @@ label { display: block; font-size: var(--font-size-xs-plus); font-weight: var(--
 .card-description { font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--line-height-cozy); }
 
 /* Custom Checkbox */
-.checkbox-container { display: flex; align-items: center; position: relative; padding-left: 30px; cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); user-select: none; }
+.checkbox-container { display: flex; align-items: center; position: relative; min-height: 24px; padding-left: 30px; cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); user-select: none; }
 .checkbox-container input { position: absolute; opacity: 0; height: 0; width: 0; }
 .checkmark { position: absolute; top: 0; left: 0; height: 20px; width: 20px; background-color: var(--color-bg-input); border: 1.5px solid var(--color-border); border-radius: var(--radius-sm); }
 .checkbox-container:hover input ~ .checkmark { border-color: var(--color-primary); }
@@ -260,6 +260,6 @@ label { display: block; font-size: var(--font-size-xs-plus); font-weight: var(--
 .field-tip code { font-size: inherit; }
 .link-button { background: none; border: none; padding: 0; margin-left: 4px; font: inherit; font-weight: var(--font-weight-semibold); color: var(--color-primary); cursor: pointer; text-decoration: underline; }
 .wizard-advanced { margin-top: 20px; border-top: 1px solid var(--color-border); padding-top: 16px; }
-.wizard-advanced summary { cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); }
+.wizard-advanced summary { padding: 2px 0; cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); }
 .wizard-advanced summary:hover { color: var(--color-text-primary); }
 .wizard-advanced h3 { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); color: var(--color-text-primary); margin: 24px 0 12px; }

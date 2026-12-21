@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The goals, funnels, segments and email reports dialogs fit a laptop screen: the form stays in view and only the
+  list under it scrolls. A segment's name and description share a row, its filter is one row, and an email
+  report's sections are one row.
+- The buttons inside those forms are one size, and every dialog's close button has the same name for screen
+  readers.
+- Dialogs use the screen's full height minus their margin, so the privacy dialog no longer scrolls on a laptop.
+
+### Fixed
+
+- Click areas under 24 px: small buttons (23 px, now 28), the widgets switch (20 px, now 24), the checkboxes in
+  export, email reports and the setup page, and the release links in What's new.
+- A dashboard section's header had more space under its title than above it; the click area is now even.
+- The New project dialog's close button had no name for screen readers.
+
+### Tests
+
+- `ui-consistency.spec.js` (19 browser tests) opens every dialog at 1280 x 720 and checks that it fits without
+  scrolling, is built like the others, and that click areas on the dashboard, login and setup pages are at least
+  24 px and evenly padded.
+
 ## [1.7.0] - 2026-12-20
 
 Notes on the views chart, a privacy statement to download, a Filter by that narrows the whole report, and 30 bug

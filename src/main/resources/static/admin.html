@@ -999,7 +999,7 @@ MiniNumbers.track("donation", {
         <div class="modal-content">
             <div class="modal-header">
                 <h2 id="create-project-title">Create new project</h2>
-                <button class="modal-close" id="close-create-project">&times;</button>
+                <button class="modal-close" aria-label="Close" id="close-create-project">&times;</button>
             </div>
             <div class="modal-body">
                 <!-- Step indicator -->
@@ -1328,7 +1328,7 @@ MiniNumbers.track("donation", {
                 <h2 id="goals-modal-title">Manage conversion goals</h2>
                 <button class="modal-close" id="close-goals-modal" aria-label="Close">&times;</button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body modal-body--manage">
                 <div class="form-section">
                     <h3 class="mt-0">Create new goal</h3>
                     <div class="flex gap-sm flex-wrap items-end">
@@ -1352,7 +1352,7 @@ MiniNumbers.track("donation", {
                 </div>
 
                 <h3>Existing goals</h3>
-                <div class="table-container">
+                <div class="table-container modal-list">
                     <table>
                         <thead>
                             <tr>
@@ -1380,7 +1380,7 @@ MiniNumbers.track("donation", {
                 <h2 id="funnels-modal-title">Manage funnels</h2>
                 <button class="modal-close" id="close-funnels-modal" aria-label="Close">&times;</button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body modal-body--manage">
                 <div class="form-section">
                     <h3 class="mt-0" id="funnel-form-title">Create new funnel</h3>
                     <div class="form-group">
@@ -1394,16 +1394,16 @@ MiniNumbers.track("donation", {
                     </div>
 
                     <div class="flex gap-sm mt-sm">
-                        <button class="btn btn-ghost btn-sm" id="add-funnel-step-btn">
+                        <button class="btn btn-ghost" id="add-funnel-step-btn">
                             <i class="ri-add-line"></i> Add step
                         </button>
-                        <button class="btn btn-primary btn-sm" id="create-funnel-btn">Create funnel</button>
-                        <button class="btn btn-ghost btn-sm" id="cancel-funnel-edit-btn" style="display: none;">Cancel</button>
+                        <button class="btn btn-primary" id="create-funnel-btn">Create funnel</button>
+                        <button class="btn btn-ghost" id="cancel-funnel-edit-btn" style="display: none;">Cancel</button>
                     </div>
                 </div>
 
                 <h3>Existing funnels</h3>
-                <div class="table-container">
+                <div class="table-container modal-list">
                     <table>
                         <thead>
                             <tr>
@@ -1428,18 +1428,20 @@ MiniNumbers.track("donation", {
         <div class="modal-content modal-content--wide">
             <div class="modal-header">
                 <h2 id="segments-modal-title">Manage user segments</h2>
-                <button class="modal-close" id="close-segments-modal" aria-label="Close dialog">&times;</button>
+                <button class="modal-close" id="close-segments-modal" aria-label="Close">&times;</button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body modal-body--manage">
                 <div class="form-section">
                     <h3 class="mt-0" id="segment-form-title">Create new segment</h3>
-                    <div class="form-group">
-                        <label for="segment-name">Segment name</label>
-                        <input type="text" id="segment-name" class="input" placeholder="e.g. Mobile Chrome Users" aria-required="true">
-                    </div>
-                    <div class="form-group">
-                        <label for="segment-description">Description (optional)</label>
-                        <input type="text" id="segment-description" class="input" placeholder="e.g. Users on Chrome mobile browser">
+                    <div class="grid-2-cols settings-section-content">
+                        <div class="form-group">
+                            <label for="segment-name">Segment name</label>
+                            <input type="text" id="segment-name" class="input" placeholder="e.g. Mobile Chrome Users" aria-required="true">
+                        </div>
+                        <div class="form-group">
+                            <label for="segment-description">Description (optional)</label>
+                            <input type="text" id="segment-description" class="input" placeholder="e.g. Users on Chrome mobile browser">
+                        </div>
                     </div>
 
                     <label class="block mb-sm font-medium">Filters</label>
@@ -1448,16 +1450,16 @@ MiniNumbers.track("donation", {
                     </div>
 
                     <div class="flex gap-sm mt-sm">
-                        <button class="btn btn-ghost btn-sm" id="add-segment-filter-btn" aria-label="Add filter condition">
+                        <button class="btn btn-ghost" id="add-segment-filter-btn" aria-label="Add filter condition">
                             <i class="ri-add-line"></i> Add filter
                         </button>
-                        <button class="btn btn-primary btn-sm" id="create-segment-btn">Create segment</button>
-                        <button class="btn btn-ghost btn-sm" id="cancel-segment-edit-btn" style="display: none;">Cancel</button>
+                        <button class="btn btn-primary" id="create-segment-btn">Create segment</button>
+                        <button class="btn btn-ghost" id="cancel-segment-edit-btn" style="display: none;">Cancel</button>
                     </div>
                 </div>
 
                 <h3>Existing segments</h3>
-                <div class="table-container">
+                <div class="table-container modal-list">
                     <table aria-label="Existing segments">
                         <thead>
                             <tr>
@@ -1482,9 +1484,9 @@ MiniNumbers.track("donation", {
         <div class="modal-content modal-content--wide">
             <div class="modal-header">
                 <h2 id="email-reports-modal-title">Manage email reports</h2>
-                <button class="modal-close" id="close-email-reports-modal" aria-label="Close dialog">&times;</button>
+                <button class="modal-close" id="close-email-reports-modal" aria-label="Close">&times;</button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body modal-body--manage">
 
                 <!-- SMTP Status -->
                 <div class="callout-row">
@@ -1599,7 +1601,7 @@ SMTP_STARTTLS=true</pre>
                     <!-- Report sections -->
                     <div class="mt-sm mb-md">
                         <label class="text-sm font-medium block mb-xs">Include sections:</label>
-                        <div class="grid-2-cols settings-section-content">
+                        <div class="check-row">
                             <label class="check-label check-label--tight">
                                 <input type="checkbox" class="email-section-cb" value="overview" checked> Overview
                             </label>
@@ -1647,7 +1649,7 @@ SMTP_STARTTLS=true</pre>
 
                 <!-- Existing Reports Table -->
                 <h3>Scheduled reports</h3>
-                <div class="table-container">
+                <div class="table-container modal-list">
                     <table>
                         <thead>
                             <tr>
@@ -1820,7 +1822,7 @@ SMTP_STARTTLS=true</pre>
         <div class="modal-content modal-content--compact">
             <div class="modal-header">
                 <h2 id="change-password-title">Change password</h2>
-                <button class="modal-close" id="close-change-password" aria-label="Close dialog">&times;</button>
+                <button class="modal-close" id="close-change-password" aria-label="Close">&times;</button>
             </div>
             <form id="change-password-form" novalidate>
                 <div class="modal-body">
@@ -1853,7 +1855,7 @@ SMTP_STARTTLS=true</pre>
         <div class="modal-content modal-content--wide">
             <div class="modal-header">
                 <h2 id="users-modal-title">Users</h2>
-                <button class="modal-close" id="close-users-modal" aria-label="Close dialog">&times;</button>
+                <button class="modal-close" id="close-users-modal" aria-label="Close">&times;</button>
             </div>
             <div class="modal-body">
                 <p class="text-muted account-note">Admins can change everything; viewers see every number but can't change anything. You can't change your own role or remove yourself.</p>

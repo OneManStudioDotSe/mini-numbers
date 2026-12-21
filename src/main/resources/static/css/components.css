@@ -132,7 +132,7 @@
 .privacy-chip i { color: var(--color-primary); }
 
 .privacy-posture__intro { margin-bottom: var(--spacing-md); color: var(--color-text-secondary); }
-.privacy-posture__group { margin-bottom: var(--spacing-md); }
+.privacy-posture__group { margin-bottom: var(--spacing-sm); }
 .privacy-posture__group h3 {
   display: flex;
   align-items: center;
@@ -180,7 +180,7 @@
 .whats-new__release:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
 .whats-new__head { display: flex; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-sm); }
 .whats-new__head h3 { margin: 0; font-size: var(--font-size-lg); }
-.whats-new__head h3 a { display: inline-flex; align-items: center; gap: var(--spacing-xs); color: var(--color-text-primary); text-decoration: none; }
+.whats-new__head h3 a { display: inline-flex; align-items: center; min-height: 24px; gap: var(--spacing-xs); color: var(--color-text-primary); text-decoration: none; }
 .whats-new__head h3 a:hover,
 .whats-new__head h3 a:focus-visible { color: var(--color-primary); text-decoration: underline; }
 .whats-new__head h3 i { font-size: var(--font-size-sm); color: var(--color-text-muted); }
@@ -1890,7 +1890,8 @@ tbody tr:nth-child(even):hover td {
   box-shadow: var(--shadow-modal);
   max-width: 600px;
   width: 100%;
-  max-height: 90vh;
+  /* the screen minus the dialog's own margin, so a laptop shows as much as it can without scrolling */
+  max-height: calc(100vh - 2 * var(--spacing-lg));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1956,6 +1957,41 @@ tbody tr:nth-child(even):hover td {
   padding: var(--spacing-lg);
   overflow-y: auto;
   flex: 1;
+}
+
+/* A "Manage" dialog: the form stays in view and the list under it scrolls on its own */
+.modal-body--manage {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-body--manage > * {
+  flex: none;
+}
+
+.modal-body--manage > h3 {
+  margin: 0;
+}
+
+.modal-body--manage > .modal-list {
+  flex: 0 1 auto;
+  min-height: 72px;
+  overflow-y: auto;
+}
+
+/* Tighter than on a page, so the form and the top of the list fit a laptop screen */
+.modal-body--manage > .form-section {
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.modal-body--manage > .callout-row,
+.modal-body--manage > .accordion {
+  margin-bottom: var(--spacing-sm);
+}
+
+.modal-body--manage > .accordion .accordion__toggle {
+  padding: var(--spacing-sm) var(--spacing-md);
 }
 
 .modal-footer {
@@ -2252,8 +2288,8 @@ input[readonly] { opacity: 0.7; cursor: default; }
 .toggle-switch {
   position: relative;
   display: inline-block;
-  width: 36px;
-  height: 20px;
+  width: 40px;
+  height: 24px;
 }
 
 .toggle-switch input {
@@ -2278,8 +2314,8 @@ input[readonly] { opacity: 0.7; cursor: default; }
 .toggle-slider:before {
   position: absolute;
   content: "";
-  height: 14px;
-  width: 14px;
+  height: 18px;
+  width: 18px;
   left: 2px;
   bottom: 2px;
   background-color: var(--color-text-muted);
@@ -2407,7 +2443,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
 .funnel-step-input {
   background: var(--color-bg-tertiary);
   border-radius: var(--radius-md);
-  padding: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
   margin-bottom: var(--spacing-sm);
   border: 1px solid var(--color-border-light);
 }
@@ -2512,6 +2548,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
 
 .segment-filter-row .select,
 .segment-filter-row .input {
+  flex: 1;
   min-width: 100px;
 }
 
@@ -2981,7 +3018,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
   font-family: inherit;
   color: var(--color-text-primary);
   transition: background var(--transition-fast);
-  padding: var(--spacing-sm) 0 var(--spacing-md);
+  padding: var(--spacing-md) 0;
   border-radius: 0;
 }
 
@@ -3129,6 +3166,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
 .btn-sm {
   padding: var(--spacing-xs) var(--spacing-md);
   font-size: var(--font-size-xs);
+  min-height: 28px; /* a click area of at least 24px, with room around the text */
 }
 
 /* ============================================
@@ -3482,7 +3520,9 @@ tbody tr {
 .group-heading--first { margin-top: 0; }
 .group-heading--plain { border-bottom: 0; padding-bottom: 0; }
 
-label.check-label { display: flex; align-items: center; gap: var(--spacing-sm); cursor: pointer; }
+label.check-label { display: flex; align-items: center; gap: var(--spacing-sm); min-height: 24px; cursor: pointer; }
+.check-row { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-lg); }
+.form-section summary { padding: 2px 0; }
 label.check-label--tight { gap: var(--spacing-xs); }
 
 .cell-placeholder { text-align: center; color: var(--color-text-muted); }

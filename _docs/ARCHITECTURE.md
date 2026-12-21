@@ -531,6 +531,9 @@ A container with `role="list"` may hold only `role="listitem"` children, or scre
 the list around the items only: `SegmentsManager.renderSegments()` puts a `<div role="list">` inside `#segments-list`
 when there are segments, and the "No segments yet" note and the first "Loading..." sit outside any list.
 `a11y.spec.js` scans the dashboard of a new project without segments in both themes.
+`ui-consistency.spec.js` opens every dialog at 1280 x 720 and fails when one scrolls (a list marked `.modal-list` may),
+lacks the shared header, title or close button, or holds a click area under 24 px; a new dialog must be added to its
+`DIALOGS` list.
 
 ### Globe
 
