@@ -157,7 +157,7 @@
                         <i class="ri-dashboard-line"></i>
                         <div>
                             <h2>Overview</h2>
-                            <p data-app-text="High-level performance snapshot — screen views, visitors, sessions, bounce rate, and trends for the selected time range compared to the previous period.">High-level performance snapshot — page views, visitors, sessions, bounce rate, and trends for the selected time range compared to the previous period.</p>
+                            <p data-app-text="High-level performance snapshot — screen views, visitors, sessions, bounce rate, and trends for the selected time range compared to the previous period. Phones on one network that run the same app version on the same model can count as one visitor.">High-level performance snapshot — page views, visitors, sessions, bounce rate, and trends for the selected time range compared to the previous period.</p>
                         </div>
                     </div>
                     <i class="ri-arrow-down-s-line dashboard-section__chevron"></i>
@@ -696,12 +696,23 @@
                                 <i class="ri-arrow-down-s-line"></i>
                             </button>
                             <div class="accordion__body" id="revenue-guide-content" style="display: none;">
-                                <p class="text-secondary mb-md">
+                                <p class="text-secondary mb-md" data-app-only>
+                                    Call <code class="code-chip">purchase(amount, currency)</code> from the file you copied from the samples when a payment succeeds, and <code class="code-chip">refund(amount, currency)</code> when it is returned. Any event sent with a numeric <code class="code-chip">revenue</code> property counts too.
+                                </p>
+                                <p class="text-secondary mb-md" data-web-only>
                                     Track monetary value alongside events using the existing <code class="code-chip">MiniNumbers.track()</code> API. Include a <code class="code-chip">revenue</code> property to attribute income to specific actions.
                                 </p>
 
                                 <h4 class="subheading">Setup examples</h4>
-                                <pre class="code-block mb-md"><span class="text-muted">// E-commerce purchase</span>
+                                <pre class="code-block mb-md" data-app-only><span class="text-muted">// Android</span>
+MiniNumbers.purchase(12.0, "EUR")
+
+<span class="text-muted">// iOS</span>
+MiniNumbers.shared.purchase(amount: 12.0, currency: "EUR")
+
+<span class="text-muted">// Flutter</span>
+tracker.purchase(12.0, 'EUR');</pre>
+                                <pre class="code-block mb-md" data-web-only><span class="text-muted">// E-commerce purchase</span>
 MiniNumbers.track("purchase", {
   revenue: 49.99, currency: "USD", product: "Pro Plan"
 });
@@ -716,8 +727,8 @@ MiniNumbers.track("donation", {
   revenue: 25.00, currency: "EUR"
 });</pre>
 
-                                <h4 class="subheading">Framework integrations</h4>
-                                <ul class="text-secondary pl-md-plus mb-md">
+                                <h4 class="subheading" data-web-only>Framework integrations</h4>
+                                <ul class="text-secondary pl-md-plus mb-md" data-web-only>
                                     <li><strong>Stripe:</strong> In your checkout success callback, call <code class="code-chip">MiniNumbers.track("purchase", { revenue: amount })</code></li>
                                     <li><strong>Shopify:</strong> Add the tracking call to your order confirmation page <code class="code-chip">thank_you</code> template</li>
                                     <li><strong>WooCommerce:</strong> Hook into <code class="code-chip">woocommerce_thankyou</code> and output the tracking call</li>
@@ -738,7 +749,7 @@ MiniNumbers.track("donation", {
                                     <li>Always include <code class="code-chip">currency</code> (an ISO code such as USD or EUR; USD when missing). Each currency is shown on its own and never added to another</li>
                                     <li>Track at the point of confirmed payment, not intent</li>
                                     <li>Use meaningful event names that map to your business model</li>
-                                    <li>Combine with UTM parameters for full attribution</li>
+                                    <li data-web-only>Combine with UTM parameters for full attribution</li>
                                 </ul>
                             </div>
                         </div>

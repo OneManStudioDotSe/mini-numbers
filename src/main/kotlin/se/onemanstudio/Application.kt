@@ -103,7 +103,9 @@ fun Application.module() {
         logger.info("Server port: ${config.server.port}")
         logger.info("Development mode: ${config.server.isDevelopment}")
 
-        val initialized = ServiceManager.initialize(config, logger)
+        // A PostgreSQL server that starts alongside this one (after a reboot, say) may not answer yet
+        val attempts = if (config.database.type == DatabaseType.POSTGRESQL) START_ATTEMPTS else 1
+        val initialized = retryStart(attempts, START_RETRY_WAIT_MS, logger) { ServiceManager.initialize(config, logger) }
         if (initialized) {
             logger.info("Services ready - normal mode active")
         } else {
@@ -196,6 +198,25 @@ fun Application.module() {
         logger.info("Setup: $baseUrl/setup")
     }
     logger.info("=" .repeat(70))
+}
+
+
+private const val START_ATTEMPTS = 10
+private const val START_RETRY_WAIT_MS = 3_000L
+
+/**
+ * Run [start] until it succeeds, at most [attempts] times with [waitMs] between two tries.
+ * @return whether a try succeeded
+ */
+internal fun retryStart(attempts: Int, waitMs: Long, logger: org.slf4j.Logger, start: () -> Boolean): Boolean {
+    repeat(attempts) { attempt ->
+        if (start()) return true
+        if (attempt < attempts - 1) {
+            logger.warn("Start-up failed (try ${attempt + 1} of $attempts), trying again in ${waitMs / 1000} s")
+            Thread.sleep(waitMs)
+        }
+    }
+    return false
 }
 
 /**

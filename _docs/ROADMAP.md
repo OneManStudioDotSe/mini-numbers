@@ -78,8 +78,8 @@ Left open by the audit of 2026-11-14 (its fixes are in the CHANGELOG):
 - **Visitor IP on Fly and Render is unverified.** With `TRUST_PROXY` the last `X-Forwarded-For` entry is used; if a
   platform appends its own proxy address after the visitor's, every visitor shares one address (one visitor hash,
   one rate-limit bucket). Check on a real deployment before recommending those platforms.
-- A server that cannot reach its database at start stays in the error state until it is restarted
-  (no retry), for example when PostgreSQL comes up after the app following a host reboot.
+- A server that cannot reach its PostgreSQL database at start tries again every 3 seconds, 10 times (since
+  1.7.2); after that it stays in the error state until it is restarted.
 - The crawler filter only knows bots that announce themselves (idea #3 covers the rest).
 - The lockout is per username and address, so guessing from many addresses is bounded only by the credential rate
   limit (300 a minute overall) and the password's strength; 2FA is idea #10.

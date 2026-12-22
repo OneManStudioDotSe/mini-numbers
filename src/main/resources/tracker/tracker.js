@@ -180,6 +180,7 @@
             // File download detection
             if (fileExts.test(url.pathname)) {
                 var fname = url.pathname.split('/').pop() || url.pathname;
+                try { fname = decodeURIComponent(fname); } catch (_) {}
                 var file = bare(link.href);
                 if (file) send('download', fname.substring(0, 100), { targetUrl: file });
                 return;

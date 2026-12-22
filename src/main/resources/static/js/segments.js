@@ -307,7 +307,7 @@ const SegmentsManager = {
         <tr>
           <td>${Utils.escapeHtml(s.name)}</td>
           <td>${s.description ? Utils.escapeHtml(s.description) : '<span class="text-muted">-</span>'}</td>
-          <td>${this.filterBadges(s.filters)}</td>
+          <td><div class="segment-card__filters">${this.filterBadges(s.filters)}</div></td>
           <td><div class="flex justify-end">
             <button class="btn btn-ghost btn-icon btn-sm" data-action="edit-segment" data-id="${s.id}" aria-label="Edit segment ${Utils.escapeHtml(s.name)}">
               <i class="ri-pencil-line"></i>

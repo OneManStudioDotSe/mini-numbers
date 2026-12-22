@@ -120,4 +120,35 @@ test.describe('segments', () => {
     await page.click('#close-segments-modal');
     await expect(card).toContainText('No segments yet');
   });
+
+  test('filter chips in the list stand out on every row, light and dark, and never break in two', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `segment chips ${Date.now()}`);
+    // Two segments, so one sits on a striped row; the second has filters too long for one line
+    for (const name of ['First', 'Second with three long filters']) {
+      const r = await page.request.post(`/admin/projects/${project.id}/segments`, { data: { name, filters: [
+        { field: 'browser', operator: 'contains', value: 'Chrome on a desktop computer', logic: 'AND' },
+        { field: 'country', operator: 'equals', value: 'United Kingdom of Great Britain', logic: 'OR' },
+        { field: 'path', operator: 'starts_with', value: '/a/rather/long/path/to/a/page', logic: 'AND' },
+      ] } });
+      expect(r.status(), await r.text()).toBe(201);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await page.locator('[data-section="conversions"] .dashboard-section__header').click();
+    await page.click('#manage-segments-btn');
+    const chips = page.locator('#segments-table-body .badge');
+    await expect(chips).toHaveCount(6);
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme);
+      const faults = await chips.evaluateAll(els => els.flatMap(el => {
+        const edge = getComputedStyle(el).boxShadow;
+        return [el.getClientRects().length === 1 ? null : `"${el.textContent}" breaks over ${el.getClientRects().length} lines`,
+          edge !== 'none' ? null : `"${el.textContent}" has no outline, so it vanishes on a row of its own colour`].filter(Boolean);
+      }));
+      expect(faults, theme).toEqual([]);
+    }
+  });
 });

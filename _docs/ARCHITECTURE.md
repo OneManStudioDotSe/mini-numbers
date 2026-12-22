@@ -705,6 +705,17 @@ assistant into `ProjectReport.aiReferrals` / `aiReferralVisits`, and reports `re
 views with any referrer) so the dashboard can show the share. Nothing is stored at collect time; the
 list lives in code and is extended by editing it. Rendered as the last Overview stat card (the seventh).
 
+### Forgetting, and start-up
+
+Two places make the privacy promise and both take the time as an argument, so tests set the clock
+(`ForgettingTest`): `AnalyticsSecurity.generateVisitorHash(ip, userAgent, projectId, now)` puts `now` into a
+rotation bucket counted from 1 January 2024 in steps of `HASH_ROTATION_HOURS`, and
+`ServiceManager.purgeOldEvents(retentionDays, now)` deletes the events older than the retention period (0 keeps
+all); the retention timer calls it one minute after start and every six hours.
+
+`retryStart()` in `Application.kt` runs `ServiceManager.initialize` up to 10 times, 3 seconds apart, when
+`DB_TYPE` is PostgreSQL, because a database that boots alongside the app may not answer yet. SQLite gets one try.
+
 ### Privacy posture chip
 
 `admin.js` `setupPrivacyPosture()` fetches `/admin/privacy` and renders the chip and the

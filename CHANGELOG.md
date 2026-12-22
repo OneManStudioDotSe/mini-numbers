@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An app project's Revenue tracking guide showed the website call `MiniNumbers.track()`; it now shows the
+  `purchase` and `refund` calls of the sample apps for Android, iOS and Flutter.
+- An app project's Overview now says that phones on one network running the same app version on the same model
+  can count as one visitor.
+- Tracker: a downloaded file's name was reported percent-encoded (`report%202026.pdf`); it is decoded now
+  (`report 2026.pdf`).
+- A segment's filters were hard to read in the Manage segments list: a filter chip had the colour of every
+  second row and vanished on it, and a long filter broke in the middle over two lines. Grey chips now have an
+  outline everywhere, and each filter stays in one piece.
+- With PostgreSQL, a server that started before its database answered (after a reboot of both, say) stayed in
+  error until someone restarted it. It now tries again every 3 seconds, up to 10 times, before it gives up.
+
+### Tests
+
+- `ForgettingTest` (6 server tests) puts the clock in the test's hands: a visitor's code lasts exactly its period
+  (an hour, a day, a week) and never comes back, and events older than the retention period are deleted while
+  newer ones stay. Hash rotation and the retention purge had no tests.
+
 ## [1.7.1] - 2026-12-22
 
 Reports that work on large sites, dialogs that fit a laptop screen, and a tidier look: two corner shapes and one

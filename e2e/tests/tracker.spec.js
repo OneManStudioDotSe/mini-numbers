@@ -134,6 +134,15 @@ test.describe('tracker.js on a tracked site', () => {
     expect(events.some(x => x.eventType === 'heartbeat')).toBe(true);
   });
 
+  test('a downloaded file is named as written, not percent-encoded', async ({ page }) => {
+    await serveTrackedSite(page, project.apiKey, '<a id="dl" href="/files/report%202026.pdf">pdf</a>');
+    await page.route('http://tracked.test/files/**', r => r.fulfill({ status: 200, body: 'pdf' }));
+    await page.goto('http://tracked.test/');
+    await page.click('#dl');
+    const events = await waitForEvents(api, project.id, e => e.some(x => x.eventName === 'report 2026.pdf' || x.eventName === 'report%202026.pdf'));
+    expect(events.find(x => x.eventType === 'download' && x.eventName.startsWith('report')).eventName).toBe('report 2026.pdf');
+  });
+
   test('detects outbound links and file downloads', async ({ page }) => {
     await serveTrackedSite(page, project.apiKey,
       '<a id="out" href="https://other.example.com/x?token=secret#part">out</a> <a id="dl" href="/files/report.pdf?sig=abc">pdf</a>');

@@ -66,14 +66,19 @@ object AnalyticsSecurity {
      * @param ip        Raw client IP (never stored, only used in-memory).
      * @param userAgent Raw User-Agent header.
      * @param projectId The project's UUID string — isolates hashes per project.
+     * @param now       The moment the visit is counted at; tests pass their own.
      * @return 64-character lowercase hex string.
      * @throws IllegalStateException if [init] has not been called yet.
      */
-    fun generateVisitorHash(ip: String, userAgent: String, projectId: String): String {
+    fun generateVisitorHash(
+        ip: String,
+        userAgent: String,
+        projectId: String,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): String {
         val salt = checkNotNull(serverSalt) { "Security module not initialized. Call init() first." }
 
         // Calculate rotation bucket based on configured hours
-        val now = LocalDateTime.now()
         val epochHours = ChronoUnit.HOURS.between(LocalDateTime.of(2024, 1, 1, 0, 0), now)
         val rotationBucket = epochHours / hashRotationHours
 

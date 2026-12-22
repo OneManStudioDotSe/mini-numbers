@@ -283,6 +283,14 @@ test.describe('dashboard', () => {
     // The sidebar marks each project as a website or an app
     const item = name => page.locator('.project-menu__item', { hasText: name });
     await expect(item('Demo app').locator('.project-menu__kind.ri-smartphone-line')).toHaveCount(1);
+
+    // An app is told why its visitors can read low, and its revenue guide shows the app's own call
+    await expect(page.locator('p[data-app-text^="High-level"]')).toContainText('can count as one visitor');
+    const guide = page.locator('#revenue-guide-content');
+    const shown = sel => guide.locator(sel).first().evaluate(el => getComputedStyle(el).display !== 'none');
+    await expect(guide.locator('pre[data-app-only]')).toContainText('MiniNumbers.purchase(12.0, "EUR")');
+    expect(await shown('pre[data-app-only]')).toBe(true);
+    expect(await shown('pre[data-web-only]')).toBe(false);
     await expect(item(site.name).locator('.project-menu__kind.ri-global-line')).toHaveCount(1);
   });
 

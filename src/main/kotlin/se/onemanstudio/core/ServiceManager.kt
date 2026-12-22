@@ -183,14 +183,9 @@ object ServiceManager {
             scheduleAtFixedRate(object : TimerTask() {
                 override fun run() {
                     try {
-                        if (retentionDays > 0) {
-                            val cutoff = LocalDateTime.now().minusDays(retentionDays.toLong())
-                            val deleted = transaction {
-                                Events.deleteWhere { Events.timestamp less cutoff }
-                            }
-                            if (deleted > 0) {
-                                logger.info("Data retention cleanup: deleted $deleted events older than $retentionDays days")
-                            }
+                        val deleted = purgeOldEvents(retentionDays)
+                        if (deleted > 0) {
+                            logger.info("Data retention cleanup: deleted $deleted events older than $retentionDays days")
                         }
                     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                         logger.error("Data retention cleanup failed: ${e.message}")
@@ -198,6 +193,16 @@ object ServiceManager {
                 }
             }, 60_000L, 6 * 60 * 60 * 1000L) // Start after 1 min, run every 6h
         }
+    }
+
+    /**
+     * Delete the events older than [retentionDays] days before [now]; 0 days keeps everything.
+     * @return how many events were deleted
+     */
+    internal fun purgeOldEvents(retentionDays: Int, now: LocalDateTime = LocalDateTime.now()): Int {
+        if (retentionDays <= 0) return 0
+        val cutoff = now.minusDays(retentionDays.toLong())
+        return transaction { Events.deleteWhere { Events.timestamp less cutoff } }
     }
 
     private fun stopRetentionCleanup() {
