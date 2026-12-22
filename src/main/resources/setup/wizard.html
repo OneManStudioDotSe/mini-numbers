@@ -74,9 +74,49 @@
                     This page is on plain HTTP, so signing in over HTTP is switched on. Put the server behind HTTPS before using it for a real site.
                 </div>
 
+                <fieldset class="privacy-choice" id="privacy-choice">
+                    <legend>How much to keep about each visitor</legend>
+                    <div class="radio-cards cards-three">
+                    <label class="radio-card">
+                        <input type="radio" name="privacyMode" value="STANDARD" checked>
+                        <div class="card-content">
+                            <div class="card-title">Standard</div>
+                            <ul class="card-facts">
+                                <li class="fact-yes">Country, region and city</li>
+                                <li class="fact-yes">Browser, system and device</li>
+                            </ul>
+                            <div class="card-description">Every card in the dashboard has data. Right for most sites.</div>
+                        </div>
+                    </label>
+                    <label class="radio-card">
+                        <input type="radio" name="privacyMode" value="STRICT">
+                        <div class="card-content">
+                            <div class="card-title">Strict</div>
+                            <ul class="card-facts">
+                                <li class="fact-yes">Country only</li>
+                                <li class="fact-yes">Browser, system and device</li>
+                            </ul>
+                            <div class="card-description">No regions or cities: the map stops at countries.</div>
+                        </div>
+                    </label>
+                    <label class="radio-card">
+                        <input type="radio" name="privacyMode" value="PARANOID">
+                        <div class="card-content">
+                            <div class="card-title">Paranoid</div>
+                            <ul class="card-facts">
+                                <li class="fact-no">No location at all</li>
+                                <li class="fact-no">No browser, system or device</li>
+                            </ul>
+                            <div class="card-description">The Audience cards stay empty. Pages, referrers and goals still work.</div>
+                        </div>
+                    </label>
+                    </div>
+                    <p class="field-tip">In every mode: no cookies, no stored IP addresses, and a visitor is forgotten after a day. To change it later, set <code>PRIVACY_MODE</code> in the settings file and restart.</p>
+                </fieldset>
+
                 <details class="wizard-advanced" id="advanced-settings">
                     <summary>Advanced settings</summary>
-                    <p class="field-tip">The defaults suit most sites: a SQLite file, standard privacy, port 8080.</p>
+                    <p class="field-tip">The defaults suit most sites: a SQLite file and port 8080.</p>
 
                     <h3>Storage</h3>
                     <p class="field-tip" id="storage-fixed-note" hidden></p>
@@ -124,31 +164,6 @@
                                 <input class="flex-1" type="password" id="db-pg-password" name="dbPgPassword" aria-label="PostgreSQL password" placeholder="Password">
                             </div>
                         </div>
-                    </div>
-
-                    <h3>Privacy</h3>
-                    <div class="radio-cards cards-vertical">
-                        <label class="radio-card">
-                            <input type="radio" name="privacyMode" value="STANDARD" checked>
-                            <div class="card-content">
-                                <div class="card-title">Standard</div>
-                                <div class="card-description">Full Geolocation (city/country) and Device detection. 100% cookie-free.</div>
-                            </div>
-                        </label>
-                        <label class="radio-card">
-                            <input type="radio" name="privacyMode" value="STRICT">
-                            <div class="card-content">
-                                <div class="card-title">Strict</div>
-                                <div class="card-description">Country-level location only. No City or Region data is processed.</div>
-                            </div>
-                        </label>
-                        <label class="radio-card">
-                            <input type="radio" name="privacyMode" value="PARANOID">
-                            <div class="card-content">
-                                <div class="card-title">Paranoid</div>
-                                <div class="card-description">No location or device data is stored.</div>
-                            </div>
-                        </label>
                     </div>
 
                     <h3>Server</h3>

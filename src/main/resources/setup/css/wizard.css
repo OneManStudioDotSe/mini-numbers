@@ -112,6 +112,8 @@ label { display: block; font-size: var(--font-size-xs-plus); font-weight: var(--
 /* Radio Cards */
 .radio-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
 .cards-vertical { grid-template-columns: 1fr; }
+.cards-three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 640px) { .cards-three { grid-template-columns: 1fr; } }
 .radio-card { cursor: pointer; position: relative; }
 /* Hidden from sight but still reachable with Tab and the arrow keys */
 .radio-card input { position: absolute; opacity: 0; width: 0; height: 0; }
@@ -124,6 +126,16 @@ label { display: block; font-size: var(--font-size-xs-plus); font-weight: var(--
 .radio-card input:checked + .card-content { border-color: var(--color-primary); background: rgba(var(--rgb-accent), 0.06); box-shadow: var(--focus-ring); }
 .card-title { font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); margin-bottom: 2px; }
 .card-description { font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--line-height-cozy); }
+
+/* What a privacy mode keeps: a tick for kept, a dash for not kept */
+.privacy-choice { border: 0; padding: 0; margin: 0 0 20px; min-width: 0; }
+.privacy-choice legend { padding: 0; margin-bottom: 8px; font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); }
+.privacy-choice .radio-cards { margin-bottom: 8px; }
+.card-facts { list-style: none; padding: 0; margin: 6px 0 8px; font-size: var(--font-size-xs); line-height: var(--line-height-cozy); }
+.card-facts li { padding-left: 18px; position: relative; }
+.card-facts li::before { position: absolute; left: 0; font-weight: var(--font-weight-semibold); }
+.fact-yes::before { content: '\2713'; color: var(--color-success); }
+.fact-no::before { content: '\2014'; color: var(--color-text-secondary); }
 
 /* Custom Checkbox */
 .checkbox-container { display: flex; align-items: center; position: relative; min-height: 24px; padding-left: 30px; cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); user-select: none; }

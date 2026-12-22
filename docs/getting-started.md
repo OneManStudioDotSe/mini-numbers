@@ -33,10 +33,12 @@ screen asks for two things:
 
 Press **Create account**. Mini Numbers starts straight away and shows the login page.
 
-Everything else has a default and sits behind **Advanced settings** on the same screen: storage (SQLite, one file,
-right for most sites, or PostgreSQL), the privacy mode (Standard, Strict or Paranoid; see [Privacy](privacy)), the
-port, allowed origins for the admin API, development mode and request limits. Open it only if you need to change
-one.
+The same screen asks how much to keep about each visitor: Standard, Strict or Paranoid, each with what it stores
+(see [Privacy](privacy)). Standard is preselected and right for most sites.
+
+Everything else has a default and sits behind **Advanced settings**: storage (SQLite, one file, right for most
+sites, or PostgreSQL), the port, allowed origins for the admin API, development mode and request limits. Open it
+only if you need to change one.
 
 Do this soon after starting the server: whoever opens the page first creates the account. To keep strangers out, the
 setup closes 30 minutes after the server starts. Restart the server to open it again

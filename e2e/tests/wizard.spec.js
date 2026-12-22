@@ -36,6 +36,25 @@ test.describe('setup wizard', () => {
     await expect(page.locator('#advanced-settings')).not.toHaveAttribute('open', '');
     await expect(page.locator('input[name="serverPort"]')).toBeHidden();
 
+    // The privacy choice is on the first screen, not tucked away: three modes, each saying what it keeps
+    const modes = page.locator('#privacy-choice .radio-card');
+    await expect(modes).toHaveCount(3);
+    await expect(page.locator('#privacy-choice input[value="STANDARD"]')).toBeChecked();
+    for (const [i, kept] of [[0, 'Country, region and city'], [1, 'Country only'], [2, 'No location at all']]) {
+      await expect(modes.nth(i)).toBeVisible();
+      await expect(modes.nth(i)).toContainText(kept);
+    }
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      // The three cards sit side by side and none is squeezed out of the form
+      const boxes = await modes.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { top: r.top, right: r.right, w: r.width }; }));
+      const form = await page.locator('#step-account').evaluate((e) => e.getBoundingClientRect().right);
+      expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
+      for (const b of boxes) { expect(b.w).toBeGreaterThan(120); expect(b.right).toBeLessThanOrEqual(form + 1); }
+      if (process.env.SHOT) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOT}/setup-privacy-${theme}.png`, fullPage: true }); }
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+
     // Nothing is saved from an empty or broken form
     await page.click('#btn-submit');
     await expect(page.locator('#error-adminUsername')).toHaveText('Choose a username');

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Setup: the privacy mode is chosen on the first screen instead of under Advanced settings. Standard, Strict and
+  Paranoid sit side by side, and each says what it keeps about a visitor and what that means for the dashboard.
+
 ## [1.7.2] - 2026-12-22
 
 Small fixes for app projects and the segments list, a server that waits for its PostgreSQL database at start, and
