@@ -9,6 +9,10 @@ import io.ktor.server.testing.*
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.junit.Test
 import io.ktor.server.sessions.*
 import se.onemanstudio.cli.ResetPasswordCommand
@@ -246,6 +250,53 @@ class AuthHardeningTest {
         assertEquals(HttpStatusCode.Conflict, admin.setActive(seedId, false))
         assertEquals(HttpStatusCode.Conflict, admin.delete("/admin/users/$seedId").status)
         assertEquals(HttpStatusCode.OK, admin.get("/admin/projects").status, "still an active admin")
+    }
+
+    @Test
+    fun `two admins acting on each other at the same moment cannot both lose their rights`() = testApplication {
+        application { module() }
+        val seed = createAuthClient()
+        assertEquals(HttpStatusCode.OK, seed.login("admin", "testpassword123").status)
+        val stamp = System.nanoTime()
+        val ids = listOf("race-a-$stamp", "race-b-$stamp").map { it to seed.createUser(it, "raceadmin12345", "admin") }
+        val clients = ids.map { (name, _) ->
+            createAuthClient().also { assertEquals(HttpStatusCode.OK, it.login(name, "raceadmin12345").status) }
+        }
+        suspend fun HttpClient.setRole(userId: String, role: String) = put("/admin/users/$userId/role") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"role":"$role"}""")
+        }.status
+        fun adminsLeft(): Long = transaction {
+            Users.selectAll().where {
+                (Users.username inList ids.map { it.first }) and (Users.role eq "admin") and (Users.isActive eq true)
+            }.count()
+        }
+
+        // Few rounds: each ends one of the two sessions, and signing in again counts against the sign-in limit
+        repeat(6) { round ->
+            coroutineScope {
+                listOf(
+                    async(Dispatchers.Default) { clients[0].setRole(ids[1].second, "viewer") },
+                    async(Dispatchers.Default) { clients[1].setRole(ids[0].second, "viewer") }
+                ).awaitAll()
+            }
+            assertEquals(1, adminsLeft(), "round $round: exactly one of the two demotions may win")
+            ids.forEach { (_, id) -> assertEquals(HttpStatusCode.OK, seed.setRole(id, "admin")) }
+
+            coroutineScope {
+                listOf(
+                    async(Dispatchers.Default) { clients[0].setActive(ids[1].second, false) },
+                    async(Dispatchers.Default) { clients[1].setActive(ids[0].second, false) }
+                ).awaitAll()
+            }
+            assertEquals(1, adminsLeft(), "round $round: exactly one of the two deactivations may win")
+            ids.forEachIndexed { index, (name, id) ->
+                assertEquals(HttpStatusCode.OK, seed.setActive(id, true))
+                if (clients[index].get("/admin/users").status != HttpStatusCode.OK) {
+                    assertEquals(HttpStatusCode.OK, clients[index].login(name, "raceadmin12345").status)
+                }
+            }
+        }
     }
 
     @Test

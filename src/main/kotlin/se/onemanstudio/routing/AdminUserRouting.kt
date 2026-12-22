@@ -115,13 +115,13 @@ fun Route.adminUserRoutes() {
         }
         if (call.refuseIfSelf(userId)) return@put
 
-        val updated = transaction {
+        val updated = call.ifStillAdmin {
             Users.update({
                 Users.id eq userId
             }) {
                 it[role] = request.role
             }
-        }
+        } ?: return@put call.respondNoLongerAdmin()
 
         if (updated > 0) {
             call.respond(HttpStatusCode.OK, buildJsonObject { put("success", true) })
@@ -145,9 +145,9 @@ fun Route.adminUserRoutes() {
         }
         if (call.refuseIfSelf(userId)) return@put
 
-        val found = transaction {
+        val found = call.ifStillAdmin {
             val username = Users.selectAll().where { Users.id eq userId }.singleOrNull()?.get(Users.username)
-                ?: return@transaction false
+                ?: return@ifStillAdmin false
             Users.update({ Users.id eq userId }) {
                 it[isActive] = request.isActive
                 // Sessions from before a deactivation stay ended when the account is switched on again
@@ -157,7 +157,7 @@ fun Route.adminUserRoutes() {
                 RefreshTokens.deleteWhere { RefreshTokens.username eq username }
             }
             true
-        }
+        } ?: return@put call.respondNoLongerAdmin()
 
         if (found) {
             call.respond(HttpStatusCode.OK, buildJsonObject { put("success", true) })
@@ -174,12 +174,12 @@ fun Route.adminUserRoutes() {
                 ApiError.badRequest("Invalid or missing user ID"))
         if (call.refuseIfSelf(userId)) return@delete
 
-        val deleted = transaction {
+        val deleted = call.ifStillAdmin {
             val username = Users.selectAll().where { Users.id eq userId }.singleOrNull()?.get(Users.username)
-                ?: return@transaction false
+                ?: return@ifStillAdmin false
             RefreshTokens.deleteWhere { RefreshTokens.username eq username }
             Users.deleteWhere { Users.id eq userId } > 0
-        }
+        } ?: return@delete call.respondNoLongerAdmin()
 
         if (deleted) {
             call.respond(HttpStatusCode.NoContent)
@@ -192,6 +192,30 @@ fun Route.adminUserRoutes() {
 /** The username of the authenticated caller, from the session cookie or the JWT. */
 private fun ApplicationCall.callerUsername(): String? =
     principal<UserSession>()?.username ?: principal<JWTPrincipal>()?.payload?.subject
+
+/** Held while one admin changes another user's role, active state or existence. */
+private val userChangeLock = Any()
+
+/**
+ * Runs [change] in a transaction, one such change at a time, and only if the caller is still an active admin
+ * when its turn comes; null if not. The role check at the top of a route is a separate step, so without this
+ * two admins demoting, deactivating or deleting each other at the same moment would both succeed and could
+ * leave no admin. The lock is in this process: the server runs as one instance.
+ */
+private fun <T : Any> ApplicationCall.ifStillAdmin(change: () -> T): T? {
+    val caller = callerUsername() ?: return null
+    return synchronized(userChangeLock) {
+        transaction {
+            val stillAdmin = Users.selectAll().where {
+                (Users.username eq caller) and (Users.role eq UserRole.ADMIN.name.lowercase()) and (Users.isActive eq true)
+            }.any()
+            if (stillAdmin) change() else null
+        }
+    }
+}
+
+private suspend fun ApplicationCall.respondNoLongerAdmin() =
+    respond(HttpStatusCode.Forbidden, ApiError(error = "Insufficient permissions", code = "FORBIDDEN"))
 
 /**
  * Admins may not demote, deactivate or delete their own account. The last active admin is

@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Two admins demoting, deactivating or deleting each other at the same moment could both succeed and leave no
+  admin. Such changes now happen one at a time, and the second is refused because that admin has just lost the
+  right.
 - Click areas under 24 px: small buttons (23 px, now 28), the widgets switch (20 px, now 24), the checkboxes in
   export, email reports and the setup page, and the release links in What's new.
 - A dashboard section's header had more space under its title than above it; the click area is now even.

@@ -378,6 +378,9 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 - `GET /admin/users`, `POST /admin/users`, `PUT /admin/users/{userId}/role`, `PUT /admin/users/{userId}/active`,
   `DELETE /admin/users/{userId}` — admin only. Deactivating or deleting a user revokes their refresh tokens; an admin
   cannot demote, deactivate or delete their own account (409), which is what keeps at least one active admin.
+  Role, active and delete changes run one at a time (`ifStillAdmin` in `AdminUserRouting.kt`) and re-check, inside
+  the transaction, that the caller is still an active admin (403 if not), so two admins acting on each other at
+  once cannot both succeed.
 
 ### Projects
 
