@@ -1,7 +1,7 @@
 # Go-live checklist
 
 The steps for putting a release on a production server and proving it works: Docker Compose with Caddy on a VPS,
-as in `docs/deployment.md` Option 1. Work top to bottom and tick as you go; each section says how to tell it worked.
+as in `docs/deployment.md`, Docker on a VPS. Work top to bottom and tick as you go; each section says how to tell it worked.
 What is in scope and verified is in [LAUNCH-AUDIT.md](LAUNCH-AUDIT.md).
 
 **Short path** (about 30 minutes, for a first deployment): DNS and firewall (§3), the two downloads and `.env` (§3),

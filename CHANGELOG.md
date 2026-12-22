@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corners come in two shapes only: a 12 px box (cards, dialogs, text fields, panels) and fully rounded (buttons,
   selects, chips). The 2, 6, 8, 16, 24 and 28 px corners are gone.
 - Every button, select and text field is 40 px tall (they were 32, 34, 36, 40 and 50); small buttons stay 28 px.
+- The install guide is shorter: Docker on a VPS first, the less common ways to run it folded away, and a prompt to
+  paste into an AI agent that installs Mini Numbers on your server and leaves the account for you to create.
 - Goal statistics read the events of both periods once, five columns each, instead of every column twice per
   goal.
 
