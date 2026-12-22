@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-22
+
+Small fixes for app projects and the segments list, a server that waits for its PostgreSQL database at start, and
+tests for the privacy promise.
+
+**Upgrading from 1.7.1**
+
+- Pull the new image (`1.7.2` or `latest`) or replace the JAR, and restart. There are no database or settings
+  changes.
+
 ### Fixed
 
 - An app project's Revenue tracking guide showed the website call `MiniNumbers.track()`; it now shows the

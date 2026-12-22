@@ -3,7 +3,7 @@
 The one place for what's next: owner actions, milestones, known gaps and feature ideas. What already shipped
 is in [CHANGELOG.md](../CHANGELOG.md); earlier audits and plans are in git history. Last updated 2026-12-20.
 
-**Versions:** 1.0.0 (2026-11-22) is the first public release; 1.7.1 (2026-12-22) is the current one and runs on the
+**Versions:** 1.0.0 (2026-11-22) is the first public release; 1.7.2 (2026-12-22) is the current one and runs on the
 owner's server, stats.falieris.com.
 
 **Positioning:** the easiest and most private analytics you can self-host — one program, SQLite built in, every
@@ -46,6 +46,7 @@ feature included. Not a race for feature parity with Plausible, Umami or PostHog
 - [x] **Release 1.6.0** (2026-12-20): the release JAR and the `1.6.0`, `1.6` and `latest` images are published.
 - [x] **Release 1.7.0** (2026-12-20): the release JAR and the `1.7.0`, `1.7` and `latest` images are published.
 - [x] **Release 1.7.1** (2026-12-22): the release JAR and the `1.7.1`, `1.7` and `latest` images are published.
+- [x] **Release 1.7.2** (2026-12-22): the release JAR and the `1.7.2`, `1.7` and `latest` images are published.
 - [x] **Run [GO-LIVE.md](GO-LIVE.md)** on the production server (2026-12-17, with 1.1.0): HTTPS, smoke test, recreated
       containers, nightly backup, firewall and the first real visits. An uptime monitor (a keyword check with GET; `/health`
       refuses HEAD) watches it since 2026-12-22.

@@ -5,7 +5,7 @@ info:
     Privacy-first, minimalist web analytics API. No cookies, no PII storage.
     Admin endpoints (`/admin/...`, also served as `/api/...`) need a signed-in session cookie from
     `POST /api/login` or a Bearer token from `POST /api/token`.
-  version: 1.7.1
+  version: 1.7.2
   license:
     name: MIT
 
