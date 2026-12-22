@@ -13,10 +13,10 @@ feature included. Not a race for feature parity with Plausible, Umami or PostHog
 
 ## Owner actions (blocking a public launch)
 
-- [ ] **Rotate the credentials** that were committed in `stats.db` (admin password, `SERVER_SALT`, three project
-      keys, one of them live on www.poofly.se) on the live instance, then update the Poofly snippet. The repository
-      is public, so they are burned; the history purge below does not make them invalid. The admin password: Settings
-      → Account → Change password, or `reset-password admin` on the server (see GO-LIVE.md §1).
+- [x] **Rotate the credentials** that were committed in `stats.db`: no longer applies. The live server
+      (stats.falieris.com) was installed fresh in December 2026 with its own secret, password and project keys, and
+      www.poofly.se no longer loads a tracker (checked 2026-12-22). Only an old instance that still runs somewhere
+      with the old `.env` would need new values.
 - [x] **Purge history** (2026-11-03): `stats.db`, `.env`, `server.log` and `test-*.db` stripped from every commit
       with `git filter-repo`, `main` force-pushed. The GeoLite2 file was kept
       on purpose (it is bundled into the JAR; see the next item). The Dependabot branches built on the old history are

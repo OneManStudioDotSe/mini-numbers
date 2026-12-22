@@ -178,7 +178,8 @@ test.describe('tracker.js on a tracked site', () => {
       expect(await depths()).toEqual([25]);
 
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await waitForEvents(api, project.id, e => e.some(x => x.eventType === 'scroll' && x.scrollDepth === 100));
+      // Each threshold is its own request and they can land in any order: wait for all four, not only the last
+      await waitForEvents(api, project.id, e => e.filter(x => x.eventType === 'scroll').length >= 4);
       expect(await depths()).toEqual([25, 50, 75, 100]);
     });
   }
