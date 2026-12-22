@@ -233,7 +233,37 @@ paths:
                   privacyMode: { type: string, enum: [STANDARD, STRICT, PARANOID] }
                   hashRotationHours: { type: integer }
                   dataRetentionDays: { type: integer, description: 0 means keep forever }
+                  changeable: { type: boolean, description: false when PRIVACY_MODE is set as an environment variable }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      summary: Change the privacy mode for the whole server
+      description: Admin only. Applies to the next event on every project and is saved to the settings file. Stored events are not changed.
+      tags: [Authentication]
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [privacyMode]
+              properties:
+                privacyMode: { type: string, enum: [STANDARD, STRICT, PARANOID] }
+      responses:
+        '200':
+          description: The mode now in force
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  privacyMode: { type: string, enum: [STANDARD, STRICT, PARANOID] }
+        '400': { description: Not one of the three modes }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Not an admin }
+        '409': { description: The mode is fixed by the PRIVACY_MODE environment variable }
 
   /admin/users:
     get:

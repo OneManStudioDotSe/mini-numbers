@@ -245,8 +245,42 @@ const Dashboard = {
   },
 
   /**
+   * Settings > Account: an admin changes the privacy mode for the whole server. The page reloads after a
+   * change, so the chip, the privacy dialog and its statement all describe the new mode.
+   */
+  setupPrivacyModeSetting(mode, changeable) {
+    const select = document.getElementById('privacy-mode-select');
+    const save = document.getElementById('privacy-mode-save');
+    if (!select || !save) return;
+    select.value = mode;
+    if (!changeable) {
+      select.disabled = true;
+      document.getElementById('privacy-mode-note').textContent =
+        'Set by the PRIVACY_MODE environment variable on the server. Change it there and restart.';
+      return;
+    }
+    select.addEventListener('change', () => { save.disabled = select.value === mode; });
+    save.addEventListener('click', async () => {
+      save.disabled = true;
+      try {
+        const response = await fetch('/admin/privacy', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ privacyMode: select.value })
+        });
+        if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `HTTP ${response.status}`);
+        location.reload();
+      } catch (error) {
+        console.error('Failed to change the privacy mode:', error);
+        Utils.toast.error(`The privacy mode was not changed: ${error.message}`);
+        select.value = mode;
+      }
+    });
+  },
+
+  /**
    * Privacy posture: a chip in the filter bar that says, in plain words, what this
-   * instance stores and for how long, with a modal for the details. Read-only.
+   * instance stores and for how long, with a modal for the details.
    */
   async setupPrivacyPosture() {
     const chip = document.getElementById('privacy-chip');
@@ -263,6 +297,7 @@ const Dashboard = {
     }
 
     const mode = String(posture.privacyMode || 'STANDARD').toUpperCase();
+    this.setupPrivacyModeSetting(mode, posture.changeable !== false);
     const hours = Number(posture.hashRotationHours) || 24;
     const retentionDays = Number(posture.dataRetentionDays) || 0;
     const window = hours % 24 === 0 ? `${hours / 24} day${hours === 24 ? '' : 's'}` : `${hours} hour${hours === 1 ? '' : 's'}`;

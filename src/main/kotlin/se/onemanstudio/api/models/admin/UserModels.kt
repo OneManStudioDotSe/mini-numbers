@@ -35,3 +35,7 @@ data class ChangePasswordRequest(
     val currentPassword: String,
     val newPassword: String
 )
+
+/** Body of PUT /admin/privacy: STANDARD, STRICT or PARANOID. */
+@Serializable
+data class PrivacyModeRequest(val privacyMode: String)

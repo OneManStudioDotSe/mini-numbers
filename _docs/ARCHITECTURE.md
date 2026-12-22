@@ -374,7 +374,8 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 - `POST /admin/me/password` — `{currentPassword, newPassword}`: any user changes their own password (min. 8 characters;
   403 on a wrong current password, which counts toward the lockout). Uses the credential rate limit and signs that
   account out everywhere, this session included (also at `/api/me/password`)
-- `GET /admin/privacy` — Privacy posture of the running config (`privacyMode`, `hashRotationHours`, `dataRetentionDays`); feeds the dashboard's privacy chip (also at `/api/privacy`)
+- `GET /admin/privacy` — Privacy posture of the running config (`privacyMode`, `hashRotationHours`, `dataRetentionDays`, `changeable`); feeds the dashboard's privacy chip (also at `/api/privacy`)
+- `PUT /admin/privacy` `{privacyMode}` — admin only. Sets `RunningPrivacy.mode` (read by `/collect` for every event, so no restart) and saves `PRIVACY_MODE` to `.env` (`ConfigLoader.savePrivacyMode`). 409 when `PRIVACY_MODE` is a real environment variable, which wins over the file. Stored events are not changed
 - `GET /admin/users`, `POST /admin/users`, `PUT /admin/users/{userId}/role`, `PUT /admin/users/{userId}/active`,
   `DELETE /admin/users/{userId}` — admin only. Deactivating or deleting a user revokes their refresh tokens; an admin
   cannot demote, deactivate or delete their own account (409), which is what keeps at least one active admin.

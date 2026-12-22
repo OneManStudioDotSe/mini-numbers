@@ -3329,6 +3329,10 @@ tbody tr {
   color: var(--color-text-secondary);
 }
 
+.privacy-mode-setting { margin-top: var(--spacing-lg); }
+.privacy-mode-setting .select { flex: 1 1 280px; min-width: 0; }
+.privacy-mode-setting p { margin-top: var(--spacing-xs); }
+
 .account-note {
   font-size: var(--font-size-sm);
   margin-bottom: var(--spacing-md);

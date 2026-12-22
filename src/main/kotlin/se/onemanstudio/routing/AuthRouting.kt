@@ -20,8 +20,11 @@ import se.onemanstudio.api.models.ApiError
 import se.onemanstudio.api.models.LoginRequest
 import se.onemanstudio.api.models.admin.ChangePasswordRequest
 import se.onemanstudio.api.models.admin.PasswordResetRequest
+import se.onemanstudio.api.models.admin.PrivacyModeRequest
 import se.onemanstudio.config.ConfigLoader
 import se.onemanstudio.config.models.AppConfig
+import se.onemanstudio.config.models.PrivacyMode
+import se.onemanstudio.config.models.RunningPrivacy
 import se.onemanstudio.core.JwtService
 import se.onemanstudio.core.MIN_PASSWORD_LENGTH
 import se.onemanstudio.core.cutOffSessions
@@ -35,6 +38,7 @@ import se.onemanstudio.db.RefreshTokens
 import se.onemanstudio.db.Users
 import se.onemanstudio.middleware.RateLimiter
 import se.onemanstudio.middleware.enforceRateLimit
+import se.onemanstudio.middleware.requireRole
 import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.util.UUID
@@ -331,10 +335,31 @@ fun Route.adminSessionRoutes(config: AppConfig, authLimiter: RateLimiter) {
     get("/privacy") {
         val privacy = config.privacy
         call.respond(buildJsonObject {
-            put("privacyMode", privacy.privacyMode.name)
+            put("privacyMode", RunningPrivacy.mode.name)
             put("hashRotationHours", privacy.hashRotationHours)
             put("dataRetentionDays", privacy.dataRetentionDays)
+            // False when PRIVACY_MODE is a real environment variable: that wins over the saved choice
+            put("changeable", !ConfigLoader.privacyModeSetByEnvironment())
         })
+    }
+
+    // Change the privacy mode for the whole server. It applies to the next event; stored events are not touched.
+    put("/privacy") {
+        if (!call.requireRole(UserRole.ADMIN)) return@put
+        val mode = try {
+            PrivacyMode.valueOf(call.receive<PrivacyModeRequest>().privacyMode.trim().uppercase())
+        } catch (_: Exception) {
+            return@put call.respond(HttpStatusCode.BadRequest,
+                ApiError.badRequest("privacyMode must be STANDARD, STRICT or PARANOID"))
+        }
+        if (ConfigLoader.privacyModeSetByEnvironment()) {
+            return@put call.respond(HttpStatusCode.Conflict, ApiError.badRequest(
+                "The privacy mode is set by the PRIVACY_MODE environment variable. Change it there and restart."))
+        }
+        ConfigLoader.savePrivacyMode(mode)
+        RunningPrivacy.mode = mode
+        call.application.environment.log.info("Privacy mode changed to ${mode.name}")
+        call.respond(buildJsonObject { put("privacyMode", mode.name) })
     }
 }
 

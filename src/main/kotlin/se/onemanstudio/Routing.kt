@@ -5,6 +5,7 @@ import io.ktor.server.auth.*
 import io.ktor.server.http.content.*
 import io.ktor.server.routing.*
 import se.onemanstudio.config.models.AppConfig
+import se.onemanstudio.config.models.RunningPrivacy
 import se.onemanstudio.middleware.AdminCorsGuard
 import se.onemanstudio.middleware.RateLimiter
 import se.onemanstudio.middleware.enforceRateLimit
@@ -15,7 +16,7 @@ private const val AUTH_LIMIT_PER_IP_PER_MINUTE = 20
 private const val AUTH_LIMIT_GLOBAL_PER_MINUTE = 300
 
 fun Application.configureRouting(config: AppConfig, rateLimiter: RateLimiter) {
-    val privacyMode = config.privacy.privacyMode
+    RunningPrivacy.mode = config.privacy.privacyMode
     val allowedOrigins = config.security.allowedOrigins
     val authLimiter = RateLimiter(
         maxTokensPerIp = AUTH_LIMIT_PER_IP_PER_MINUTE,
@@ -27,7 +28,7 @@ fun Application.configureRouting(config: AppConfig, rateLimiter: RateLimiter) {
         publicRoutes(config)
         
         // Collection endpoint (rate-limited)
-        collectionRoutes(rateLimiter, privacyMode)
+        collectionRoutes(rateLimiter)
 
         // Authentication & Password Reset (rate-limited per IP)
         authRoutes(authLimiter)

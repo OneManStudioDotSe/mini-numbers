@@ -91,4 +91,33 @@ test.describe('privacy statement', () => {
     expect(text).toContain('Paranoid privacy mode');
     expect(text).toContain('- Any location data');
   });
+
+  test('an admin changes the privacy mode in Settings and the chip follows', async ({ page }, testInfo) => {
+    const setMode = (mode) => page.request.put('/admin/privacy', { data: { privacyMode: mode } });
+    try {
+      await openDashboard(page, project);
+      await expect(page.locator('#privacy-chip-text')).toContainText('Standard');
+      await page.click('#open-settings-btn');
+      await page.click('#settings-tab-account');
+      const select = page.locator('#privacy-mode-select');
+      await expect(select).toHaveValue('STANDARD');
+      await expect(page.locator('#privacy-mode-save')).toBeDisabled(); // nothing to change yet
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+        await page.waitForTimeout(400);
+        await page.locator('#settings-modal .modal-content').screenshot({ path: testInfo.outputPath(`privacy-mode-${theme}.png`) });
+      }
+      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+
+      await select.selectOption('STRICT');
+      await Promise.all([page.waitForEvent('load'), page.click('#privacy-mode-save')]);
+      await page.locator('.project-menu__item', { hasText: project.name }).click();
+      await expect(page.locator('#privacy-chip-text')).toContainText('Strict');
+      await page.click('#privacy-chip');
+      await expect(page.locator('#privacy-stored')).toContainText('Country only');
+      expect((await (await page.request.get('/admin/privacy')).json()).privacyMode).toBe('STRICT');
+    } finally {
+      expect((await setMode('STANDARD')).ok()).toBe(true); // the other tests expect the default
+    }
+  });
 });

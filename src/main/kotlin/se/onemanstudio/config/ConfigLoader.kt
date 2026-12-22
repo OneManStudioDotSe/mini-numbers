@@ -132,6 +132,29 @@ object ConfigLoader {
     fun storageSetByEnvironment(lookup: (String) -> String? = System::getenv): String? =
         lookup("DB_TYPE")?.trim()?.uppercase()?.takeIf { it == "SQLITE" || it == "POSTGRESQL" }
 
+    /** Where [savePrivacyMode] writes. Tests point it at a temporary file so they never touch a real .env. */
+    internal var privacyModeFile: File = File(ENV_FILE_PATH)
+
+    /** True when the real environment fixes `PRIVACY_MODE`: it wins over the .env file, so the dashboard cannot change it. */
+    fun privacyModeSetByEnvironment(lookup: (String) -> String? = System::getenv): Boolean =
+        !lookup("PRIVACY_MODE").isNullOrBlank()
+
+    /**
+     * Write `PRIVACY_MODE` into the .env file (replacing its line, or adding one) so the choice survives a restart.
+     * The file is written beside itself first and then moved into place.
+     */
+    fun savePrivacyMode(mode: PrivacyMode, envFile: File = privacyModeFile) {
+        val line = "PRIVACY_MODE=${mode.name}"
+        val lines = if (envFile.exists()) envFile.readLines() else emptyList()
+        val at = lines.indexOfFirst { it.trim().startsWith("PRIVACY_MODE=") }
+        val updated = if (at >= 0) lines.toMutableList().also { it[at] = line } else lines + line
+        val temp = File(envFile.absoluteFile.parentFile, envFile.name + ".tmp")
+        temp.writeText(updated.joinToString("\n", postfix = "\n"))
+        temp.setReadable(false, false); temp.setReadable(true, true); temp.setWritable(true, true)
+        java.nio.file.Files.move(temp.toPath(), envFile.absoluteFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        System.setProperty("PRIVACY_MODE", mode.name)
+    }
+
     /**
      * True when `TRUST_PROXY=true`: the app sits behind a reverse proxy (Caddy, nginx, a hosting
      * platform) and should take the visitor's IP from the X-Forwarded-For header.

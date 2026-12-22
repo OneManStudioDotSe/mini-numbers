@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Account: an admin can change the privacy mode for the whole server. It applies to every project from
+  the next visit on, without a restart; visits already stored keep what they have. When `PRIVACY_MODE` is set as
+  an environment variable the control is locked and says so. API: `PUT /admin/privacy`.
+
 ### Changed
 
 - Setup: the privacy mode is chosen on the first screen instead of under Advanced settings. Standard, Strict and

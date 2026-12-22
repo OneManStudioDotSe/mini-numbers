@@ -1253,6 +1253,19 @@ MiniNumbers.track("donation", {
                         <span>Manage users</span>
                     </button>
                 </div>
+                <!-- Privacy mode for the whole server (admin.js setupPrivacyPosture) -->
+                <div class="form-group privacy-mode-setting" data-admin-only>
+                    <label for="privacy-mode-select">Privacy mode, for every project on this server</label>
+                    <div class="flex gap-sm flex-wrap items-center">
+                        <select id="privacy-mode-select" class="select">
+                            <option value="STANDARD">Standard: country, region and city, browser and device</option>
+                            <option value="STRICT">Strict: country only, browser and device</option>
+                            <option value="PARANOID">Paranoid: no location, no browser or device</option>
+                        </select>
+                        <button type="button" class="btn btn-ghost btn-sm" id="privacy-mode-save" disabled>Change mode</button>
+                    </div>
+                    <p class="text-secondary text-sm" id="privacy-mode-note">Applies to new visits. Visits already stored keep what they have.</p>
+                </div>
                 </div>
                 </div>
             </div>
@@ -1798,7 +1811,7 @@ SMTP_STARTTLS=true</pre>
                     <h3><i class="ri-history-line" aria-hidden="true"></i> Forgotten after</h3>
                     <ul id="privacy-forgotten"></ul>
                 </div>
-                <p class="privacy-posture__footer">Change these with <code>PRIVACY_MODE</code>, <code>HASH_ROTATION_HOURS</code> and <code>DATA_RETENTION_DAYS</code> in the server configuration.</p>
+                <p class="privacy-posture__footer">An admin changes the mode in Settings, under Account. The other two are <code>HASH_ROTATION_HOURS</code> and <code>DATA_RETENTION_DAYS</code> in the server configuration.</p>
                 <div class="privacy-posture__download">
                     <button type="button" class="btn btn-secondary btn-sm" id="privacy-download-btn">
                         <i class="ri-download-2-line" aria-hidden="true"></i>

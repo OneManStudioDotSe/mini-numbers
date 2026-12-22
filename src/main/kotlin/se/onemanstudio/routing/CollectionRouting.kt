@@ -14,6 +14,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import se.onemanstudio.api.models.ApiError
 import se.onemanstudio.api.models.collection.PageViewPayload
 import se.onemanstudio.config.models.PrivacyMode
+import se.onemanstudio.config.models.RunningPrivacy
 import se.onemanstudio.core.AnalyticsSecurity
 import se.onemanstudio.db.Events
 import se.onemanstudio.db.Projects
@@ -32,7 +33,7 @@ import se.onemanstudio.services.UserAgentParser
  */
 private val collectJson = Json { ignoreUnknownKeys = true }
 
-fun Route.collectionRoutes(rateLimiter: RateLimiter, privacyMode: PrivacyMode) {
+fun Route.collectionRoutes(rateLimiter: RateLimiter) {
     // Data Collection Endpoint
     post("/collect") {
         val apiKey = call.request.headers["X-Project-Key"]
@@ -102,7 +103,8 @@ fun Route.collectionRoutes(rateLimiter: RateLimiter, privacyMode: PrivacyMode) {
         }
         val vHash = AnalyticsSecurity.generateVisitorHash(ip, ua, project[Projects.id].toString())
 
-        // Apply privacy mode: restrict data collection based on level
+        // Apply privacy mode: restrict data collection based on level (read per event: an admin can change it)
+        val privacyMode = RunningPrivacy.mode
         val geoResult = when (privacyMode) {
             PrivacyMode.PARANOID -> se.onemanstudio.services.GeoResult()
             PrivacyMode.STRICT -> {

@@ -50,6 +50,10 @@ names, email addresses, form contents or page contents.
 Custom event properties are stored as you send them. Don't put personal data such as email addresses in
 `MiniNumbers.track(...)` properties.
 
+**Changing the mode.** You pick it on the setup screen. Later, an admin changes it in **Settings → Account**; it
+applies to every project from the next visit on, and visits already stored keep what they have. If `PRIVACY_MODE`
+is set as an environment variable (in Docker Compose, say), that value wins and the control is locked.
+
 The dashboard's privacy chip shows the mode and the forget window your server is actually using. Its dialog can
 download a privacy statement: a paragraph for your site's privacy policy, written from those settings, and the
 details behind it. Read its notes before you paste it; it is not legal advice.

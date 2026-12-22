@@ -307,6 +307,64 @@ class PrivacyRbacAndCacheTest {
     }
 
     @Test
+    fun `an admin changes the privacy mode for the next visit, it is saved, and a viewer cannot`() = testApplication {
+        val saved = "# settings\nPRIVACY_MODE=STANDARD\nSERVER_PORT=8080\n"
+        val envFile = java.io.File.createTempFile("privacy-mode", ".env").apply { writeText(saved) }
+        se.onemanstudio.config.ConfigLoader.privacyModeFile = envFile
+        try {
+            application { module() }
+            val admin = createAuthClient(); assertEquals(HttpStatusCode.OK, admin.login().status)
+            val (projectId, apiKey) = admin.createProject("privacy-change-${System.nanoTime()}")
+            suspend fun HttpClient.setMode(mode: String) = put("/admin/privacy") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"privacyMode":"$mode"}""")
+            }
+            suspend fun HttpClient.mode() =
+                Json.parseToJsonElement(get("/admin/privacy").bodyAsText()).jsonObject["privacyMode"]!!.jsonPrimitive.content
+
+            val before = Json.parseToJsonElement(admin.get("/admin/privacy").bodyAsText()).jsonObject
+            assertEquals("STANDARD", before["privacyMode"]!!.jsonPrimitive.content)
+            assertEquals("true", before["changeable"]!!.jsonPrimitive.content)
+
+            assertEquals(HttpStatusCode.BadRequest, admin.setMode("LOUD").status)
+            assertEquals(HttpStatusCode.Unauthorized, client.setMode("PARANOID").status)
+            val viewerName = "viewer-${System.nanoTime()}"
+            admin.post("/admin/users") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"username":"$viewerName","password":"viewerpass123","role":"viewer"}""")
+            }
+            val viewer = createAuthClient()
+            assertEquals(HttpStatusCode.OK, viewer.login(viewerName, "viewerpass123").status)
+            assertEquals(HttpStatusCode.Forbidden, viewer.setMode("PARANOID").status)
+            assertEquals(saved, envFile.readText(), "nothing is saved by a refused change")
+
+            assertEquals(HttpStatusCode.OK, admin.setMode("paranoid").status)
+            assertEquals("PARANOID", admin.mode())
+            assertEquals(saved.replace("STANDARD", "PARANOID"), envFile.readText(), "only its own line changes")
+
+            // The very next event is stored the new way, without a restart
+            assertEquals(HttpStatusCode.Accepted, admin.collect(apiKey, pageview).status)
+            val event = admin.firstEvent(projectId)
+            for (field in listOf("browser", "os", "device", "country")) assertNull(event.str(field), field)
+        } finally {
+            se.onemanstudio.config.ConfigLoader.privacyModeFile = java.io.File(".env")
+            System.clearProperty("PRIVACY_MODE")
+            envFile.delete()
+        }
+    }
+
+    @Test
+    fun `saving the privacy mode adds its line to a file that has none, and an environment variable blocks changes`() {
+        val envFile = java.io.File.createTempFile("privacy-mode", ".env").apply { writeText("SERVER_PORT=8080\n") }
+        try {
+            se.onemanstudio.config.ConfigLoader.savePrivacyMode(se.onemanstudio.config.models.PrivacyMode.STRICT, envFile)
+            assertEquals("SERVER_PORT=8080\nPRIVACY_MODE=STRICT\n", envFile.readText())
+            assertTrue(se.onemanstudio.config.ConfigLoader.privacyModeSetByEnvironment { "STRICT" })
+            assertFalse(se.onemanstudio.config.ConfigLoader.privacyModeSetByEnvironment { null })
+        } finally { System.clearProperty("PRIVACY_MODE"); envFile.delete() }
+    }
+
+    @Test
     fun `page view counts exclude heartbeats, custom and scroll events everywhere`() = testApplication {
         application { module() }
         val admin = createAuthClient(); assertEquals(HttpStatusCode.OK, admin.login().status)

@@ -51,7 +51,7 @@ Requests over a limit get HTTP 429 and the event is dropped. A request body over
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| `PRIVACY_MODE` | `STANDARD` | `STANDARD`, `STRICT` or `PARANOID` — what is stored, see [Privacy](privacy) |
+| `PRIVACY_MODE` | `STANDARD` | `STANDARD`, `STRICT` or `PARANOID` — what is stored, see [Privacy](privacy). Chosen on the setup screen; an admin can change it in **Settings → Account**, unless it is set as a real environment variable, which wins |
 | `HASH_ROTATION_HOURS` | `24` | After how many hours a returning visitor counts as new (1–8760) |
 | `DATA_RETENTION_DAYS` | `0` | Delete events older than this many days; `0` keeps everything. Checked every 6 hours |
 
