@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
+The privacy mode is a choice you make on the first screen and can change later from the dashboard.
+
+**Upgrading from 1.7.2**
+
+- Pull the new image (`1.8.0` or `latest`) or replace the JAR, and restart. There are no database changes, and
+  your privacy mode stays what it was.
+- The server now writes the `PRIVACY_MODE` line of its `.env` file when an admin changes the mode. If you set
+  `PRIVACY_MODE` as an environment variable instead, nothing changes for you and the control is locked.
+
 ### Added
 
 - Settings → Account: an admin can change the privacy mode for the whole server. It applies to every project from
