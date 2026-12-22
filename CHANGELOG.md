@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-22
+
+Reports that work on large sites, dialogs that fit a laptop screen, and a tidier look: two corner shapes and one
+control height.
+
+**Upgrading from 1.7.0**
+
+- Pull the new image (`1.7.1` or `latest`) or replace the JAR, and restart. There are no database or settings
+  changes.
+- Tracked sites get the new tracker on their next page load; nothing to change on them.
+
 ### Changed
 
 - The goals, funnels, segments and email reports dialogs fit a laptop screen: the form stays in view and only the
