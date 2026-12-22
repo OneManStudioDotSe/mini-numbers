@@ -31,6 +31,8 @@ without cookies, without storing IP addresses, and without handing data to anyon
 - **Small tracker.** About 2 KB gzipped, no cookies, works with single-page apps.
 - **MIT licensed.**
 
+A tour with screenshots: **[experiments.falieris.com/mini-numbers](https://experiments.falieris.com/mini-numbers/)**.
+
 How it stacks up against Plausible, Umami, Matomo, Liwan and others: **[comparison](https://onemanstudiodotse.github.io/mini-numbers/comparison.html)**.
 
 ## Quick start

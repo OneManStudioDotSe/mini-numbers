@@ -507,7 +507,8 @@ Status colours come in pairs, because a colour bright enough for a fill is too l
 `--color-success-fill`, `--color-danger-fill`, `--color-warning` and the badge and chart colours are for fills,
 borders and badges. There are no gradient or glass tokens: surfaces are flat.
 
-The landing site (`landing/`, a separate static site) follows the same rule with its own copy of the tokens:
+The landing site (`landing/`, a separate static site, published at https://experiments.falieris.com/mini-numbers/ by
+copying the folder into the falieris.com website's repository after a release) follows the same rule with its own copy of the tokens:
 `landing/variables.css` holds every value for both themes, `landing/landing.css` holds rules only, the pages
 carry no `style` attribute except data values (`--bar-width`), and `landing.js` reads canvas colours with its
 `token()` helper. A token the two share has the same name and value in both (the landing set is smaller and adds a few of its own,
