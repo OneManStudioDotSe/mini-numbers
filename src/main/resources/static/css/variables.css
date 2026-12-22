@@ -181,15 +181,18 @@
      BORDER RADIUS
      ============================================ */
 
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-full: 9999px;    /* Fully rounded */
-  --radius-2xs: 0.125rem;
-  --radius-xs: 0.375rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 1.75rem;
-  --radius-circle: 50%;
+  /* Two corner shapes only: a box (cards, dialogs, fields, panels) and fully rounded (buttons, selects, chips, dots).
+     The older names below all point at one of the two, so a rule cannot drift to a third. */
+  --radius-box: 0.75rem;
+  --radius-full: 9999px;
+  --radius-2xs: var(--radius-box);
+  --radius-xs: var(--radius-box);
+  --radius-sm: var(--radius-box);
+  --radius-md: var(--radius-box);
+  --radius-lg: var(--radius-box);
+  --radius-2xl: var(--radius-box);
+  --radius-3xl: var(--radius-box);
+  --radius-circle: var(--radius-full);
 
   /* ============================================
      TRANSITIONS
@@ -277,7 +280,7 @@
      ============================================ */
 
   --sidebar-width: 250px;
-  --control-height: 40px;          /* buttons and selects in the top bar */
+  --control-height: 40px;          /* every button, select and text field; small buttons (.btn-sm) are the one compact size */
   --max-content-width: 1400px;
   --skeleton-width: 60px;           /* placeholder bar while a number loads */
   --skeleton-width-sm: 50px;

@@ -3,7 +3,9 @@
 //  - every dialog fits the screen without scrolling (two lists that are long by nature may scroll inside),
 //    has the same header, title, close button and footer, and is announced as a dialog;
 //  - every click area is at least 24 x 24 px (WCAG 2.2, 2.5.8) and its padding is the same on both sides;
-//  - buttons and selects of one kind have one height, and none falls back to the browser's own font size.
+//  - buttons and selects of one kind have one height, and none falls back to the browser's own font size;
+//  - corners come in two shapes only (a 12 px box and fully rounded), and every button, select and text field is
+//    40 px tall, with small buttons (28 px) as the one compact size.
 const { test, expect } = require('@playwright/test');
 const { loginViaApi, createProject } = require('../helpers');
 
@@ -67,6 +69,30 @@ function badTargets(root, min) {
   }
   return [...new Set(problems)];
 }
+
+/** Corners that are neither square, the 12 px box nor fully rounded, and controls off the shared heights, inside `root`. */
+function offSystem(root) {
+  const scope = document.querySelector(root);
+  if (!scope) return [`${root} not found`];
+  const problems = [];
+  const nameOf = el => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : ''}`;
+  for (const el of [scope, ...scope.querySelectorAll('*')]) {
+    // the browser draws its own radio buttons and checkboxes
+    if (el.closest('svg') || el.matches('input[type=radio], input[type=checkbox]') || !el.checkVisibility || !el.checkVisibility()) continue;
+    const style = getComputedStyle(el);
+    for (const corner of ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft']) {
+      const radius = style[`border${corner}Radius`];
+      if (!['0px', '12px', '9999px'].includes(radius)) { problems.push(`${nameOf(el)} corner ${radius}`); break; }
+    }
+    if (el.matches('.btn, .select, input.input') && el.getBoundingClientRect().height > 0) {
+      const height = Math.round(el.getBoundingClientRect().height);
+      const expected = el.matches('.btn-sm') && !el.closest('.dashboard-header') ? 28 : 40;
+      if (height !== expected) problems.push(`${nameOf(el)} is ${height} px tall, not ${expected}`);
+    }
+  }
+  return [...new Set(problems)];
+}
+const shapes = (page, root) => page.evaluate(`(${offSystem.toString()})(${JSON.stringify(root)})`);
 
 /** badTargets run in the page. */
 const targets = (page, root) => page.evaluate(`(${badTargets.toString()})(${JSON.stringify(root)}, ${MIN_TARGET})`);
@@ -151,6 +177,7 @@ test.describe('interface consistency', () => {
         const found = [
           ...await page.evaluate(dialogProblems, { id, longByNature: LONG_BY_NATURE.includes(id), confirmation: CONFIRMATIONS.includes(id) }),
           ...await targets(page, `#${id} .modal-content`),
+          ...await shapes(page, `#${id} .modal-content`),
         ];
         problems.push(...found.map(p => (tab ? `${tab}: ${p}` : p)));
       }
@@ -167,7 +194,7 @@ test.describe('interface consistency', () => {
       .filter(e => !e.classList.contains('modal') && !['SCRIPT', 'STYLE', 'LINK'].includes(e.tagName))
       .map((e, i) => { e.dataset.uiRoot = String(i); return `[data-ui-root="${i}"]`; }));
     const problems = [];
-    for (const root of roots) problems.push(...await targets(page, root));
+    for (const root of roots) problems.push(...await targets(page, root), ...await shapes(page, root));
     const heights = await page.evaluate(() => {
       const heightsOf = elements => [...new Set(elements.filter(e => e.offsetParent && !e.closest('.modal')).map(e => Math.round(e.getBoundingClientRect().height)))];
       const header = document.querySelector('.dashboard-header');
@@ -184,10 +211,10 @@ test.describe('interface consistency', () => {
 
   test('the login and setup pages\' click areas are large enough and evenly padded', async ({ page }) => {
     await page.goto('/login');
-    expect(await targets(page, 'body'), 'login').toEqual([]);
+    expect([...await targets(page, 'body'), ...await shapes(page, 'body')], 'login').toEqual([]);
     await page.goto(`${WIZARD}/`);
     await page.click('#btn-get-started');
     await page.locator('#advanced-settings summary').click();
-    expect(await targets(page, 'body'), 'setup').toEqual([]);
+    expect([...await targets(page, 'body'), ...await shapes(page, 'body')], 'setup').toEqual([]);
   });
 });

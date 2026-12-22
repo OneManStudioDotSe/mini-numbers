@@ -39,6 +39,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import se.onemanstudio.api.models.StatEntry
 import se.onemanstudio.api.models.dashboard.*
 import se.onemanstudio.db.Events
+import se.onemanstudio.db.forEachRow
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -134,7 +135,7 @@ fun generateTimeSeries(
         Events.select(Events.timestamp, Events.visitorHash)
             .where { inPeriod(id, start, end, only) and (Events.eventType eq "pageview") }
             .fetchSize(FETCH_ROWS)
-            .forEach { event ->
+            .forEachRow { event ->
                 val timestamp = event[Events.timestamp]
                 val bucket = when (granularity) {
                     "hour" -> timestamp.truncatedTo(ChronoUnit.HOURS)
@@ -208,26 +209,55 @@ private class SessionSummary(firstEvent: LocalDateTime, val firstPath: String) {
     val bounced: Boolean get() = !severalPaths && !heartbeat
 }
 
-/**
- * One summary per session of the events that match [where]. Reads four columns a batch at a time and keeps one
- * small object per session, not the events. Must be called within an existing transaction.
- */
-private fun summarizeSessions(where: Op<Boolean>): Collection<SessionSummary> {
-    val sessions = HashMap<String, SessionSummary>()
-    Events.select(Events.sessionId, Events.eventType, Events.path, Events.timestamp)
-        .where { where }
-        .fetchSize(FETCH_ROWS)
-        .forEach { event ->
-            val at = event[Events.timestamp]
-            val path = event[Events.path]
-            val type = event[Events.eventType]
-            sessions.getOrPut(event[Events.sessionId]) { SessionSummary(at, path) }.add(type, path, at)
-        }
-    return sessions.values
+/** What a report needs from all the sessions of a period, added up one finished session at a time. */
+private class SessionTotals {
+    var count = 0L
+    var bounced = 0L
+    var converted = 0L
+    var seconds = 0L
+    val entryPages = HashMap<String, Long>()
+    val exitPages = HashMap<String, Long>()
+
+    fun add(session: SessionSummary) {
+        count++
+        if (session.bounced) bounced++
+        if (session.custom) converted++
+        seconds += session.seconds
+        session.entryPath?.let { entryPages.merge(it, 1L, Long::plus) }
+        session.exitPath?.let { exitPages.merge(it, 1L, Long::plus) }
+    }
+
+    val bounceRate: Double get() = if (count == 0L) 0.0 else bounced * 100.0 / count
+    val averageSeconds: Double get() = if (count == 0L) 0.0 else seconds.toDouble() / count
 }
 
-private fun bounceRateOf(sessions: Collection<SessionSummary>): Double =
-    if (sessions.isEmpty()) 0.0 else sessions.count { it.bounced }.toDouble() / sessions.size * 100.0
+/**
+ * The session totals of the events that match [where]. Reads four columns a batch at a time, in session order,
+ * so only the session being read is held: memory does not grow with the number of sessions.
+ * Must be called within an existing transaction.
+ */
+private fun summarizeSessions(where: Op<Boolean>): SessionTotals {
+    val totals = SessionTotals()
+    var openId: String? = null
+    var open: SessionSummary? = null
+    Events.select(Events.sessionId, Events.eventType, Events.path, Events.timestamp)
+        .where { where }
+        .orderBy(Events.sessionId)
+        .fetchSize(FETCH_ROWS)
+        .forEachRow { event ->
+            val id = event[Events.sessionId]
+            val at = event[Events.timestamp]
+            val path = event[Events.path]
+            val summary = open.takeIf { id == openId } ?: SessionSummary(at, path).also {
+                open?.let(totals::add)
+                openId = id
+                open = it
+            }
+            summary.add(event[Events.eventType], path, at)
+        }
+    open?.let(totals::add)
+    return totals
+}
 
 /**
  * Calculate bounce rate for a project within a time range.
@@ -235,7 +265,7 @@ private fun bounceRateOf(sessions: Collection<SessionSummary>): Double =
  * Must be called within an existing transaction.
  */
 fun calculateBounceRate(id: UUID, start: LocalDateTime, end: LocalDateTime): Double =
-    bounceRateOf(summarizeSessions(inPeriod(id, start, end, null)))
+    summarizeSessions(inPeriod(id, start, end, null)).bounceRate
 
 /**
  * Generate a comprehensive project report for the given time window.
@@ -250,7 +280,7 @@ fun calculateBounceRate(id: UUID, start: LocalDateTime, end: LocalDateTime): Dou
  * breakdown for any column (path, browser, OS, device, referrer, country).
  *
  * Session-level metrics (bounce rate, avg duration, entry/exit pages, conversion rate)
- * come from one pass over four columns that keeps a small summary per session ([summarizeSessions]),
+ * come from one pass over four columns in session order that keeps only running totals ([summarizeSessions]),
  * so the events themselves are never held in memory.
  *
  * @param id    Project UUID.
@@ -330,18 +360,17 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime, only: Op<
 
         // Session metrics: count, bounce rate, duration, entry/exit pages, conversion rate
         val sessions = summarizeSessions(inScope)
-        val totalSessions = sessions.size.toLong()
-        val bounceRate = bounceRateOf(sessions)
-        val avgSessionDuration = if (sessions.isNotEmpty()) sessions.map { it.seconds }.average() else 0.0
+        val totalSessions = sessions.count
+        val bounceRate = sessions.bounceRate
+        val avgSessionDuration = sessions.averageSeconds
 
-        fun topPaths(paths: List<String>) = paths.groupingBy { it }.eachCount()
-            .entries.sortedByDescending { it.value }
+        fun topPaths(paths: Map<String, Long>) = paths.entries.sortedByDescending { it.value }
             .take(TOP_ROWS)
-            .map { StatEntry(it.key, it.value.toLong()) }
+            .map { StatEntry(it.key, it.value) }
 
         // Entry and exit pages: the first and last page view of each session
-        val entryPages = topPaths(sessions.mapNotNull { it.entryPath })
-        val exitPages = topPaths(sessions.mapNotNull { it.exitPath })
+        val entryPages = topPaths(sessions.entryPages)
+        val exitPages = topPaths(sessions.exitPages)
 
         // Outbound links
         val outboundCountCol = Events.targetUrl.count()
@@ -374,7 +403,7 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime, only: Op<
             .map { StatEntry("${it[Events.region]}, ${it[Events.country] ?: "Unknown"}", it[regionCountCol]) }
 
         // Overall conversion rate: sessions with at least one custom event / total sessions
-        val sessionsWithConversion = sessions.count { it.custom }
+        val sessionsWithConversion = sessions.converted
         val conversionRate = if (totalSessions > 0) {
             (sessionsWithConversion.toDouble() / totalSessions) * 100.0
         } else 0.0
@@ -455,7 +484,7 @@ fun generateActivityHeatmap(
         Events.select(Events.timestamp)
             .where { inPeriod(projectId, cutoff, end, only) and (Events.eventType eq "pageview") }
             .fetchSize(FETCH_ROWS)
-            .forEach { event ->
+            .forEachRow { event ->
                 val timestamp = event[Events.timestamp]
                 counts.merge(Pair(timestamp.dayOfWeek.value % 7, timestamp.hour), 1L, Long::plus)
             }
@@ -510,7 +539,7 @@ fun generateContributionCalendar(projectId: UUID): ContributionCalendar {
         Events.select(Events.timestamp, Events.visitorHash)
             .where { (Events.projectId eq projectId) and (Events.timestamp greaterEq startDate) and (Events.eventType eq "pageview") }
             .fetchSize(FETCH_ROWS)
-            .forEach { event ->
+            .forEachRow { event ->
                 val (views, visitors) = perDay.getOrPut(event[Events.timestamp].toLocalDate()) { LongArray(1) to HashSet() }
                 views[0]++
                 visitors.add(event[Events.visitorHash])

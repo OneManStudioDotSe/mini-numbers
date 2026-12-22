@@ -24,6 +24,7 @@ import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import se.onemanstudio.db.ConversionGoals
 import se.onemanstudio.db.Events
+import se.onemanstudio.db.forEachRow
 import se.onemanstudio.db.FunnelSteps
 import se.onemanstudio.db.Funnels
 import se.onemanstudio.api.models.StatEntry
@@ -32,6 +33,67 @@ import java.time.Duration
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.collections.iterator
+
+/** Rows fetched from the database at a time while goal statistics pass over events. */
+private const val GOAL_FETCH_ROWS = 1000
+
+/** One goal as the pass over events needs it. */
+private class GoalMatch(val type: String, val value: String) {
+    /** A page view of the goal's path, or a custom event of its name. */
+    fun reachedBy(eventType: String, path: String, eventName: String?): Boolean = when (type) {
+        "url" -> eventType == "pageview" && path == value
+        "event" -> eventType == "custom" && eventName == value
+        else -> false
+    }
+}
+
+/** The sessions of one period, counted one finished session at a time: all of them, and those that reached each goal. */
+private class GoalPeriod(private val goals: List<GoalMatch>, private val from: LocalDateTime, private val to: LocalDateTime) {
+    var sessions = 0L
+    val converted = LongArray(goals.size)
+    private var seen = false
+    private val reached = BooleanArray(goals.size)
+
+    /** An event of the session being read. */
+    fun add(at: LocalDateTime, eventType: String, path: String, eventName: String?) {
+        if (at < from || at > to) return
+        seen = true
+        goals.forEachIndexed { index, goal -> if (goal.reachedBy(eventType, path, eventName)) reached[index] = true }
+    }
+
+    /** The session being read has ended: count it and start the next. */
+    fun endSession() {
+        if (seen) {
+            sessions++
+            reached.forEachIndexed { index, yes -> if (yes) converted[index]++ }
+        }
+        seen = false
+        reached.fill(false)
+    }
+
+    fun rate(goal: Int): Double = if (sessions == 0L) 0.0 else converted[goal] * 100.0 / sessions
+}
+
+/**
+ * One pass over a project's events from [start] to [end], in session order, feeding every period.
+ * Only the session being read is held, so memory does not grow with the number of sessions.
+ */
+private fun countGoalSessions(projectId: UUID, start: LocalDateTime, end: LocalDateTime, periods: List<GoalPeriod>) {
+    var openSession: String? = null
+    Events.select(Events.sessionId, Events.eventType, Events.path, Events.eventName, Events.timestamp)
+        .where { (Events.projectId eq projectId) and (Events.timestamp greaterEq start) and (Events.timestamp lessEq end) }
+        .orderBy(Events.sessionId)
+        .fetchSize(GOAL_FETCH_ROWS)
+        .forEachRow { row ->
+            val session = row[Events.sessionId]
+            if (session != openSession) {
+                periods.forEach { it.endSession() }
+                openSession = session
+            }
+            periods.forEach { it.add(row[Events.timestamp], row[Events.eventType], row[Events.path], row[Events.eventName]) }
+        }
+    periods.forEach { it.endSession() }
+}
 
 /**
  * Calculate conversions for a single goal within a time period.
@@ -44,35 +106,14 @@ fun calculateGoalConversions(
     start: LocalDateTime,
     end: LocalDateTime
 ): Pair<Long, Double> {
-    val events = Events.selectAll().where {
-        (Events.projectId eq projectId) and
-        (Events.timestamp greaterEq start) and
-        (Events.timestamp lessEq end)
-    }.toList()
-
-    // Total unique sessions in period
-    val totalSessions = events.map { it[Events.sessionId] }.distinct().size
-    if (totalSessions == 0) return Pair(0L, 0.0)
-
-    // Find sessions that match the goal criteria
-    val convertedSessions = when (goalType) {
-        "url" -> events.filter {
-            it[Events.eventType] == "pageview" && it[Events.path] == matchValue
-        }.map { it[Events.sessionId] }.distinct().size
-
-        "event" -> events.filter {
-            it[Events.eventType] == "custom" && it[Events.eventName] == matchValue
-        }.map { it[Events.sessionId] }.distinct().size
-
-        else -> 0
-    }
-
-    val rate = (convertedSessions.toDouble() / totalSessions) * 100.0
-    return Pair(convertedSessions.toLong(), rate)
+    val period = GoalPeriod(listOf(GoalMatch(goalType, matchValue)), start, end)
+    countGoalSessions(projectId, start, end, listOf(period))
+    return Pair(period.converted[0], period.rate(0))
 }
 
 /**
  * Calculate stats for all active goals in a project, with current vs previous period comparison.
+ * One pass over the events of both periods, five columns each, whatever the number of goals.
  */
 fun calculateGoalStats(projectId: UUID, filter: String): List<GoalStats> {
     return transaction {
@@ -84,39 +125,25 @@ fun calculateGoalStats(projectId: UUID, filter: String): List<GoalStats> {
 
         val (currentStart, currentEnd) = getCurrentPeriod(filter)
         val (previousStart, previousEnd) = getPreviousPeriod(filter)
+        val matches = goals.map { GoalMatch(it[ConversionGoals.goalType], it[ConversionGoals.matchValue]) }
+        val current = GoalPeriod(matches, currentStart, currentEnd)
+        val previous = GoalPeriod(matches, previousStart, previousEnd)
+        countGoalSessions(projectId, previousStart, currentEnd, listOf(current, previous))
 
-        goals.map { goal ->
-            val goalResponse = GoalResponse(
-                id = goal[ConversionGoals.id].toString(),
-                name = goal[ConversionGoals.name],
-                goalType = goal[ConversionGoals.goalType],
-                matchValue = goal[ConversionGoals.matchValue],
-                isActive = goal[ConversionGoals.isActive],
-                createdAt = goal[ConversionGoals.createdAt].toApiString()
-            )
-
-            val (currentConversions, currentRate) = calculateGoalConversions(
-                goal[ConversionGoals.goalType],
-                goal[ConversionGoals.matchValue],
-                projectId,
-                currentStart,
-                currentEnd
-            )
-
-            val (previousConversions, previousRate) = calculateGoalConversions(
-                goal[ConversionGoals.goalType],
-                goal[ConversionGoals.matchValue],
-                projectId,
-                previousStart,
-                previousEnd
-            )
-
+        goals.mapIndexed { index, goal ->
             GoalStats(
-                goal = goalResponse,
-                conversions = currentConversions,
-                conversionRate = currentRate,
-                previousConversions = previousConversions,
-                previousConversionRate = previousRate
+                goal = GoalResponse(
+                    id = goal[ConversionGoals.id].toString(),
+                    name = goal[ConversionGoals.name],
+                    goalType = goal[ConversionGoals.goalType],
+                    matchValue = goal[ConversionGoals.matchValue],
+                    isActive = goal[ConversionGoals.isActive],
+                    createdAt = goal[ConversionGoals.createdAt].toApiString()
+                ),
+                conversions = current.converted[index],
+                conversionRate = current.rate(index),
+                previousConversions = previous.converted[index],
+                previousConversionRate = previous.rate(index)
             )
         }
     }

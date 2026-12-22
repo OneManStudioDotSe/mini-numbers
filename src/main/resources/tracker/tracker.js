@@ -67,16 +67,13 @@
     function queueDrain() {
         try {
             var queue = JSON.parse(localStorage.getItem(MN_QUEUE_KEY) || '[]');
-            if (!Array.isArray(queue) || !queue.length) return;
-            var remaining = [];
+            // Take the queue before sending: several tabs of one site come back online at the same moment,
+            // and the others must find nothing left to send a second time.
+            localStorage.removeItem(MN_QUEUE_KEY);
+            if (!Array.isArray(queue)) return;
             for (var i = 0; i < queue.length; i++) {
-                var ok = navigator.sendBeacon(endpoint + '?key=' + key, JSON.stringify(queue[i]));
-                if (!ok) remaining.push(queue[i]);
-            }
-            if (remaining.length) {
-                localStorage.setItem(MN_QUEUE_KEY, JSON.stringify(remaining));
-            } else {
-                localStorage.removeItem(MN_QUEUE_KEY);
+                // A refused event goes back, behind whatever another tab queued meanwhile
+                if (!navigator.sendBeacon(endpoint + '?key=' + key, JSON.stringify(queue[i]))) queuePush(queue[i]);
             }
         } catch (e) { /* storage unavailable */ }
     }

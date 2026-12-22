@@ -86,6 +86,27 @@ test.describe('tracker.js on a tracked site', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('mn_queue'))).toBeNull();
   });
 
+  test('two tabs coming back online send a queued event once, not once each', async ({ page, context }) => {
+    await serveTrackedSite(page, project.apiKey);
+    await page.goto('http://tracked.test/');
+    const second = await context.newPage();
+    await serveTrackedSite(second, project.apiKey);
+    await second.goto('http://tracked.test/');
+    await waitForEvents(api, project.id, e => e.filter(x => x.eventType === 'pageview').length >= 2);
+    await context.setOffline(true);
+    await page.evaluate(() => window.MiniNumbers.track('offline_once'));
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('mn_queue') || '[]')).length >= 1);
+    await context.setOffline(false);
+    // The browser tells every tab of the site at the same moment
+    await Promise.all([page, second].map(tab => tab.evaluate(() => window.dispatchEvent(new Event('online')))));
+    await waitForEvents(api, project.id, e => e.some(x => x.eventName === 'offline_once'), 40);
+    await page.waitForTimeout(1500); // time for a second copy to arrive, if one was sent
+    const events = await rawEvents(api, project.id);
+    expect(events.filter(x => x.eventName === 'offline_once')).toHaveLength(1);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('mn_queue'))).toBeNull();
+    await second.close();
+  });
+
   test('heartbeats are not kept while offline, so they cannot fill the queue ahead of page views (audit #30)', async ({ page, context }) => {
     await serveTrackedSite(page, project.apiKey);
     await page.goto('http://tracked.test/');

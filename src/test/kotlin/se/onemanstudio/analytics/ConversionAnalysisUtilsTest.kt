@@ -7,9 +7,11 @@ import org.junit.After
 import org.junit.Test
 import org.slf4j.LoggerFactory
 import se.onemanstudio.utils.calculateGoalConversions
+import se.onemanstudio.utils.calculateGoalStats
 import se.onemanstudio.config.models.*
 import se.onemanstudio.config.models.DatabaseConfig
 import se.onemanstudio.core.ServiceManager
+import se.onemanstudio.db.ConversionGoals
 import se.onemanstudio.db.Events
 import se.onemanstudio.db.Funnels
 import se.onemanstudio.db.FunnelSteps
@@ -88,6 +90,52 @@ class ConversionAnalysisUtilsTest {
     }
 
     // ==================== Goal Conversion Tests ====================
+
+    @Test
+    fun `goal stats count each goal in both periods from one read of the events`() {
+        ensureTestDb()
+        val projectId = createProject()
+        val now = LocalDateTime.now()
+        fun goal(name: String, type: String, match: String, active: Boolean = true) = transaction {
+            ConversionGoals.insert {
+                it[id] = UUID.randomUUID()
+                it[ConversionGoals.projectId] = projectId
+                it[ConversionGoals.name] = name
+                it[goalType] = type
+                it[matchValue] = match
+                it[isActive] = active
+            }
+        }
+        goal("Checkout", "url", "/checkout")
+        goal("Signup", "event", "signup")
+        goal("Paused", "url", "/home", active = false)
+
+        // This week: four sessions, two reach the checkout (one of them twice), one signs up
+        insertEvent(projectId, "a", "/checkout", timestamp = now.minusDays(1))
+        insertEvent(projectId, "a", "/checkout", timestamp = now.minusDays(1).plusMinutes(1))
+        insertEvent(projectId, "b", "/checkout", timestamp = now.minusDays(2))
+        insertEvent(projectId, "c", "/home", "custom", "signup", now.minusDays(3))
+        insertEvent(projectId, "d", "/home", timestamp = now.minusDays(4))
+        // The week before: two sessions, one reaches the checkout; a page view named like the event is not a signup
+        insertEvent(projectId, "e", "/checkout", timestamp = now.minusDays(9))
+        insertEvent(projectId, "f", "/signup", timestamp = now.minusDays(10))
+        // Older than both periods
+        insertEvent(projectId, "g", "/checkout", timestamp = now.minusDays(20))
+
+        val stats = calculateGoalStats(projectId, "7d").associateBy { it.goal.name }
+
+        assertEquals(setOf("Checkout", "Signup"), stats.keys, "only active goals")
+        val checkout = stats.getValue("Checkout")
+        assertEquals(2L, checkout.conversions)
+        assertEquals(50.0, checkout.conversionRate, 0.01)
+        assertEquals(1L, checkout.previousConversions)
+        assertEquals(50.0, checkout.previousConversionRate, 0.01)
+        val signup = stats.getValue("Signup")
+        assertEquals(1L, signup.conversions)
+        assertEquals(25.0, signup.conversionRate, 0.01)
+        assertEquals(0L, signup.previousConversions)
+        assertEquals(0.0, signup.previousConversionRate, 0.01)
+    }
 
     @Test
     fun `URL goal counts sessions that visited matching page`() {

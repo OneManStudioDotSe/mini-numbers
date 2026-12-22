@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The buttons inside those forms are one size, and every dialog's close button has the same name for screen
   readers.
 - Dialogs use the screen's full height minus their margin, so the privacy dialog no longer scrolls on a laptop.
+- Corners come in two shapes only: a 12 px box (cards, dialogs, text fields, panels) and fully rounded (buttons,
+  selects, chips). The 2, 6, 8, 16, 24 and 28 px corners are gone.
+- Every button, select and text field is 40 px tall (they were 32, 34, 36, 40 and 50); small buttons stay 28 px.
+- Goal statistics read the events of both periods once, five columns each, instead of every column twice per
+  goal.
 
 ### Fixed
 
@@ -22,12 +27,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   export, email reports and the setup page, and the release links in What's new.
 - A dashboard section's header had more space under its title than above it; the click area is now even.
 - The New project dialog's close button had no name for screen readers.
+- An app project's "App versions" card showed the browser globe icon, and its email report form offered
+  Referrers, which an app never sends.
+- Reports on a large project ran out of memory: with a million events and 256 MB, the dashboard report, goal
+  statistics and revenue failed with an error. Events are now read one row at a time and sessions are added up
+  as they pass, so memory no longer grows with the number of events or sessions.
+- Tracker: when several tabs of a site came back online together, each could send the same queued events, and one
+  tab could erase what another had queued meanwhile. A tab now takes the queue before it sends.
 
 ### Tests
 
 - `ui-consistency.spec.js` (19 browser tests) opens every dialog at 1280 x 720 and checks that it fits without
   scrolling, is built like the others, and that click areas on the dashboard, login and setup pages are at least
-  24 px and evenly padded.
+  24 px and evenly padded. It also fails on a corner that is not one of the two shapes and on a control that is
+  not 40 px (or 28 px for a small button).
 
 ## [1.7.0] - 2026-12-20
 

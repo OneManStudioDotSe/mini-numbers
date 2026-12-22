@@ -486,6 +486,11 @@
   display: none !important;
 }
 
+/* ...and what only an app shows (its own icon on a card) is hidden for a website */
+html:not([data-project-kind="app"]) [data-app-only] {
+  display: none !important;
+}
+
 /* Tabs inside a tab (Settings → Connect): the open inner panel hides with its outer one */
 .tab-panel .tab-panel.active {
   visibility: inherit;
@@ -518,6 +523,7 @@
   justify-content: center;
   gap: var(--spacing-xs);
   padding: var(--button-padding-y) var(--button-padding-x);
+  min-height: var(--control-height);
   border-radius: var(--button-radius);
   border: none;
   font-size: var(--font-size-sm);
@@ -582,8 +588,8 @@
 
 /* Icon Button */
 .btn-icon {
-  width: 36px;
-  height: 36px;
+  width: var(--control-height);
+  height: var(--control-height);
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -651,6 +657,7 @@
 
 .input,
 .select {
+  min-height: var(--control-height);
   padding: var(--input-padding-y) var(--input-padding-x);
   border-radius: var(--input-radius);
   border: var(--input-border-width) solid var(--color-border);
@@ -670,6 +677,7 @@
 
 .select {
   cursor: pointer;
+  border-radius: var(--radius-full);
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -976,7 +984,7 @@ tbody tr:nth-child(even):hover td {
   width: 100%;
   justify-content: flex-start;
   color: var(--color-sidebar-text);
-  padding: var(--spacing-md);
+  padding: 0 var(--spacing-md);
   font-size: var(--font-size-sm);
 }
 
@@ -1676,11 +1684,16 @@ tbody tr:nth-child(even):hover td {
 
 .btn-icon {
   padding: var(--spacing-xs);
-  width: 32px;
-  height: 32px;
+  width: var(--control-height);
+  height: var(--control-height);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.btn-icon.btn-sm {
+  width: 28px;
+  height: 28px;
 }
 
 .btn-icon i {
@@ -1983,6 +1996,14 @@ tbody tr:nth-child(even):hover td {
 .modal-body--manage > .form-section {
   padding: var(--spacing-md);
   margin-bottom: var(--spacing-md);
+}
+
+.modal-body--manage .form-group {
+  margin-bottom: var(--spacing-sm);
+}
+
+.modal-body--manage .form-group label {
+  margin-top: var(--spacing-sm);
 }
 
 .modal-body--manage > .callout-row,

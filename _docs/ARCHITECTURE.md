@@ -401,8 +401,12 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
   stored on a visit's first page view only, so the dashboard narrows that one chart itself.
   Definitions: a view is a page view; a visitor is a visitor hash with a page view in the period; a session's
   length is the time from its first event to its last; a session bounced with one path and no heartbeat.
-  Reports never hold event rows: each pass selects the columns it needs with `fetchSize(1000)`, and
-  `summarizeSessions` keeps one small object per session (bounce, duration, entry and exit page, conversion).
+  Reports never hold event rows: each pass selects the columns it needs and reads them with `forEachRow`
+  (`db/StreamRows.kt`), one row at a time. Exposed's own `forEach`/`map` copy a whole SQLite result into a list
+  first, so do not use them for a pass over many events. Passes that need whole sessions (`summarizeSessions`,
+  goal statistics, revenue attribution) read in session order and keep running totals, never one object per
+  session. Measured on 1,000,000 events and 200,000 sessions with a 256 MB heap: every report endpoint answers,
+  the full comparison report in 7 to 10 s.
   `?page=&limit=` on the projects, goals, funnels and segments lists answers a `Page` (`api/models/Page.kt`).
   Browsers, operating systems, devices, referrers, countries and custom events list the top 10 plus one
   `Other` row for the rest (`topWithOther`), so shares add up; the other lists stay a plain top 10.
@@ -473,6 +477,10 @@ The admin panel, login page and first-run setup page share `static/css/`. **Ever
   font size, weight, radius, shadow, blur, z-index or transition duration of their own: a rule uses a semantic
   token (`--color-primary`, `--font-size-sm`, `--radius-md`) or a palette colour with its own opacity
   (`rgba(var(--rgb-accent), 0.1)`).
+- Two corner shapes and one control height. `--radius-box` (12 px: cards, dialogs, text fields, panels) and
+  `--radius-full` (buttons, selects, chips, dots); the older `--radius-*` names all point at one of the two.
+  `--control-height` (40 px) is the height of every button, select and text field; `.btn-sm` (28 px) is the one
+  compact size. `ui-consistency.spec.js` fails on anything else.
 - The pages carry no `style` attribute except `display: none` for something that starts hidden. Markup written
   by `static/js/*.js` is the same, except for values computed from data (a bar's width, a grid position).
   One-off looks are classes at the end of `components.css` ("Shared pieces", then utilities such as `.mb-md`

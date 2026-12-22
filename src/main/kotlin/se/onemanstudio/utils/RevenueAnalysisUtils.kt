@@ -15,12 +15,16 @@ import se.onemanstudio.api.models.admin.RevenueAttribution
 import se.onemanstudio.api.models.admin.RevenueByEvent
 import se.onemanstudio.api.models.admin.RevenueStats
 import se.onemanstudio.db.Events
+import se.onemanstudio.db.forEachRow
 import java.net.URI
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.math.abs
 import kotlin.collections.iterator
+
+/** Rows fetched from the database at a time while session sources are read. */
+private const val SOURCE_FETCH_ROWS = 1000
 
 /**
  * Buying sessions as a share of a source's sessions. A buying session without a page view in the period is
@@ -56,11 +60,11 @@ object RevenueAnalysisUtils {
      * Resolve the traffic source label for a session from its first pageview.
      * Priority: UTM campaign → UTM source → referrer domain → "Direct".
      */
-    private fun resolveSessionSource(rows: List<org.jetbrains.exposed.v1.core.ResultRow>): String {
-        val first = rows.minByOrNull { it[Events.timestamp] }
-        val ref = first?.get(Events.referrer)
-        val utmSource = first?.get(Events.utmSource)
-        val utmCampaign = first?.get(Events.utmCampaign)
+    /** Where a session came from, read from its first page view: the campaign, else the referrer's host, else Direct. */
+    private fun sourceOf(firstPageView: ResultRow): String {
+        val ref = firstPageView[Events.referrer]
+        val utmSource = firstPageView[Events.utmSource]
+        val utmCampaign = firstPageView[Events.utmCampaign]
         return when {
             !utmCampaign.isNullOrBlank() -> "utm:$utmCampaign"
             !utmSource.isNullOrBlank() -> "utm:$utmSource"
@@ -112,7 +116,7 @@ object RevenueAnalysisUtils {
      */
     fun calculateRevenue(projectId: UUID, start: LocalDateTime, end: LocalDateTime): RevenueStats {
         return transaction {
-            fun amountsBetween(from: LocalDateTime, to: LocalDateTime) = Events.selectAll().where {
+            fun amountsBetween(from: LocalDateTime, to: LocalDateTime) = Events.select(Events.properties).where {
                 (Events.projectId eq projectId) and
                 (Events.timestamp greaterEq from) and
                 (Events.timestamp lessEq to) and
@@ -123,12 +127,13 @@ object RevenueAnalysisUtils {
             val current = amountsBetween(start, end)
 
             // Unique visitors in period for revenue-per-visitor
-            val uniqueVisitors = Events.selectAll().where {
+            val visitorCount = Events.visitorHash.countDistinct()
+            val uniqueVisitors = Events.select(visitorCount).where {
                 (Events.projectId eq projectId) and
                 (Events.timestamp greaterEq start) and
                 (Events.timestamp lessEq end) and
                 (Events.eventType eq "pageview")
-            }.map { it[Events.visitorHash] }.toSet().size.toLong()
+            }.single()[visitorCount]
 
             // Previous period for comparison
             val previous = amountsBetween(start.minus(Duration.between(start, end)), start)
@@ -158,7 +163,7 @@ object RevenueAnalysisUtils {
      */
     fun calculateRevenueByEvent(projectId: UUID, start: LocalDateTime, end: LocalDateTime): List<RevenueByEvent> {
         return transaction {
-            val rows = Events.selectAll().where {
+            val rows = Events.select(Events.eventName, Events.properties).where {
                 (Events.projectId eq projectId) and
                 (Events.timestamp greaterEq start) and
                 (Events.timestamp lessEq end) and
@@ -194,7 +199,7 @@ object RevenueAnalysisUtils {
     fun calculateRevenueAttribution(projectId: UUID, start: LocalDateTime, end: LocalDateTime): List<RevenueAttribution> {
         return transaction {
             // Get all revenue events with their session IDs
-            val revenueEvents = Events.selectAll().where {
+            val revenueEvents = Events.select(Events.sessionId, Events.properties).where {
                 (Events.projectId eq projectId) and
                 (Events.timestamp greaterEq start) and
                 (Events.timestamp lessEq end) and
@@ -207,19 +212,38 @@ object RevenueAnalysisUtils {
 
             if (revenueEvents.isEmpty()) return@transaction emptyList()
 
-            // Each session's source, from its first page view in the period. One query for every session: it gives
-            // the source of the buying sessions and the session totals the conversion rate divides by
-            val sessionSources = Events.select(
+            // Each session's source, from its first page view in the period. One pass over every session, in
+            // session order, that keeps the source of the buying sessions and the session totals per source the
+            // conversion rate divides by, not the sessions themselves
+            val buyers = revenueEvents.mapTo(HashSet()) { it.first }
+            val sessionSources = HashMap<String, String>()
+            val totalSessionsBySource = HashMap<String, Int>()
+            var first: ResultRow? = null
+            fun endSession() {
+                val pageView = first ?: return
+                val source = sourceOf(pageView)
+                totalSessionsBySource.merge(source, 1, Int::plus)
+                if (pageView[Events.sessionId] in buyers) sessionSources[pageView[Events.sessionId]] = source
+            }
+            Events.select(
                 Events.sessionId, Events.timestamp, Events.referrer, Events.utmSource, Events.utmCampaign
             ).where {
                 (Events.projectId eq projectId) and
                 (Events.timestamp greaterEq start) and
                 (Events.timestamp lessEq end) and
                 (Events.eventType eq "pageview")
-            }.toList()
-                .groupBy { it[Events.sessionId] }
-                .mapValues { (_, rows) -> resolveSessionSource(rows) }
-            val totalSessionsBySource = sessionSources.values.groupingBy { it }.eachCount()
+            }.orderBy(Events.sessionId)
+                .fetchSize(SOURCE_FETCH_ROWS)
+                .forEachRow { row ->
+                    val open = first
+                    if (open == null || open[Events.sessionId] != row[Events.sessionId]) {
+                        endSession()
+                        first = row
+                    } else if (row[Events.timestamp] < open[Events.timestamp]) {
+                        first = row
+                    }
+                }
+            endSession()
 
             // Map revenue events to a source and currency; a session with several purchases counts once as a converting session
             val eventsBySource = revenueEvents.groupBy { (sessionId, amount) ->

@@ -214,7 +214,7 @@ const SegmentsManager = {
         <option value="starts_with">starts with</option>
       </select>
       <input type="text" class="input flex-1" data-filter="value" placeholder="Value..." aria-label="Filter value">
-      <button type="button" class="btn btn-ghost btn-icon" data-action="remove-segment-filter" aria-label="Remove filter">
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" data-action="remove-segment-filter" aria-label="Remove filter">
         <i class="ri-close-line"></i>
       </button>
     `;
@@ -309,10 +309,10 @@ const SegmentsManager = {
           <td>${s.description ? Utils.escapeHtml(s.description) : '<span class="text-muted">-</span>'}</td>
           <td>${this.filterBadges(s.filters)}</td>
           <td><div class="flex justify-end">
-            <button class="btn btn-ghost btn-icon" data-action="edit-segment" data-id="${s.id}" aria-label="Edit segment ${Utils.escapeHtml(s.name)}">
+            <button class="btn btn-ghost btn-icon btn-sm" data-action="edit-segment" data-id="${s.id}" aria-label="Edit segment ${Utils.escapeHtml(s.name)}">
               <i class="ri-pencil-line"></i>
             </button>
-            <button class="btn btn-ghost btn-icon" data-action="delete-segment" data-id="${s.id}" aria-label="Delete segment ${Utils.escapeHtml(s.name)}">
+            <button class="btn btn-ghost btn-icon btn-sm" data-action="delete-segment" data-id="${s.id}" aria-label="Delete segment ${Utils.escapeHtml(s.name)}">
               <i class="ri-delete-bin-line"></i>
             </button>
           </div></td>
