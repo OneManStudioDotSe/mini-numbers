@@ -1536,13 +1536,6 @@ ${items(forgotten)}
       const el = document.getElementById('realtime-number');
       const count = data.activeVisitors || 0;
 
-      // Auto-simulate for demo project when no real live visitors
-      if (count === 0 && this.isDemoProject()) {
-        const demoCount = Math.floor(Math.random() * 38) + 5;
-        if (el) animateCountUp(el, demoCount, 400, v => v.toString());
-        return;
-      }
-
       if (el) {
         animateCountUp(el, count, 400, v => v.toString());
       }
@@ -1653,11 +1646,6 @@ ${items(forgotten)}
       if (!feedEl) return;
 
       if (!data || data.length === 0) {
-        // Auto-simulate for demo project when no real live events
-        if (this.isDemoProject()) {
-          this.renderSimulatedLiveFeed(Math.floor(Math.random() * 6) + 3);
-          return;
-        }
         feedEl.innerHTML = '<div class="text-muted">No recent activity</div>';
         return;
       }

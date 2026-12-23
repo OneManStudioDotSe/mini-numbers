@@ -21,7 +21,7 @@ import java.time.Duration
 import java.time.LocalDateTime
 
 /** The events table's country column */
-private const val MAX_COUNTRY_LENGTH = 100
+internal const val MAX_COUNTRY_LENGTH = 100
 
 fun Route.adminAnalyticsRoutes() {
     // Main dashboard report

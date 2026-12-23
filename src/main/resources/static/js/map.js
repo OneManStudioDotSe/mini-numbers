@@ -141,7 +141,7 @@ const MapManager = {
           const projectId = typeof Dashboard !== 'undefined' && Dashboard.state
             ? Dashboard.state.currentProjectId : null;
           if (projectId) {
-            GlobeManager.startPolling(projectId, 'realtime');
+            GlobeManager.startPolling(projectId, GlobeManager.currentRange);
           }
         });
       } else {
@@ -155,6 +155,11 @@ const MapManager = {
 
       // Setup range selector event handlers
       this.setupGlobeRangeSelector();
+
+      // The first range is the dashboard's own period, and carries its name
+      const period = document.getElementById('globe-range-period');
+      const chosen = document.getElementById('time-filter')?.selectedOptions[0];
+      if (period && chosen) period.textContent = chosen.textContent;
     } else {
       // Show chart (icon bar chart), hide globe and old map
       if (iconBarChart) iconBarChart.style.display = '';

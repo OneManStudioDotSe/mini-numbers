@@ -29,6 +29,8 @@ import java.util.UUID
 
 import se.onemanstudio.api.models.admin.DemoDataRequest
 import se.onemanstudio.api.models.admin.DemoDataResponse
+import se.onemanstudio.utils.getCurrentPeriod
+import se.onemanstudio.utils.reportScope
 import se.onemanstudio.utils.toApiString
 import se.onemanstudio.utils.nowApiString
 
@@ -308,6 +310,19 @@ fun Route.adminProjectRoutes() {
                 ApiError.badRequest("Invalid or missing project ID"))
 
         val range = call.request.queryParameters["range"] ?: "realtime"
+
+        // range=period: the dashboard's own period and Filter by, so the globe shows what the country bars count
+        if (range == "period") {
+            val filter = call.request.queryParameters["filter"] ?: "7d"
+            val dimension = call.request.queryParameters["dimension"]
+            val value = call.request.queryParameters["value"]?.take(MAX_COUNTRY_LENGTH)
+            val only = reportScope(dimension, value)
+            val scopeKey = if (only == null) "" else ":$dimension=$value"
+            return@get call.respond(QueryCache.getOrCompute("$id:globe:period:$filter$scopeKey") {
+                computeGlobeData(id, getCurrentPeriod(filter).first, only)
+            })
+        }
+
         val cutoff = when (range) {
             "1m" -> LocalDateTime.now().minusMinutes(1)
             "1h" -> LocalDateTime.now().minusHours(1)

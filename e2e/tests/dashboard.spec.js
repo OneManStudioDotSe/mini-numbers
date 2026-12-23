@@ -644,6 +644,61 @@ test.describe('dashboard', () => {
     expect(errors).toEqual([]);
   });
 
+  // The globe once had its own ranges (5 minutes to a day), kept the last picture when a range had no visits and
+  // drew made-up cities on a demo project, so it never agreed with the bars next to it
+  test('the globe shows the same period and the same countries as the bars, and an empty range is an empty globe', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `globe period ${Date.now()}`);
+    await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 400, timeScope: 30 } });
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await expect(page.locator('#total-views')).not.toHaveText(/^(0|-|)$/, { timeout: 15_000 });
+    await page.click('[aria-controls="section-audience-content"]');
+    const globeFor = (part) => page.waitForResponse(r => r.url().includes(`/projects/${project.id}/globe`) && r.url().includes(part));
+    const [first] = await Promise.all([globeFor('range=period&filter=7d'), page.locator('#geo-view-toggle [data-view="globe"]').click()]);
+    await expect.poll(() => page.evaluate(() => GlobeManager.lastFrame?.mode), { timeout: 20_000 }).toBe('globe');
+
+    // Page views per country on the globe, against the bars' numbers for the same period
+    const perCountry = (places) => Object.fromEntries(Object.entries(places.reduce((sum, p) => ({ ...sum, [p.country]: (sum[p.country] || 0) + p.count }), {})).sort());
+    const bars = () => page.evaluate(() => Object.fromEntries(Dashboard.state.data.current.countries.map(c => [c.label, c.value]).sort()));
+    const drawn = () => page.evaluate(() => GlobeManager.data.map(p => ({ country: p.country, count: p.count })));
+    expect(perCountry((await first.json()).visitors)).toEqual(await bars());
+    await expect.poll(async () => perCountry(await drawn())).toEqual(await bars());
+    await expect(page.locator('#globe-range-period')).toHaveText('Last 7 days');
+    await expect(page.locator('#globe-range-period')).toHaveClass(/active/);
+
+    // A new period at the top: the globe asks again and carries its name
+    const [month] = await Promise.all([globeFor('range=period&filter=30d'), page.selectOption('#time-filter', '30d')]);
+    const monthPlaces = (await month.json()).visitors;
+    await expect(page.locator('#globe-range-period')).toHaveText('Last 30 days');
+    await expect.poll(async () => perCountry(await drawn())).toEqual(perCountry(monthPlaces));
+    expect(perCountry(monthPlaces)).toEqual(await bars());
+    expect(monthPlaces.reduce((n, p) => n + p.count, 0)).toBeGreaterThan((await first.json()).visitors.reduce((n, p) => n + p.count, 0));
+
+    // Filter by a country: only that country is on the globe
+    const country = Object.keys(await bars())[0];
+    await page.selectOption('#filter-dimension', 'country');
+    const [narrowed] = await Promise.all([globeFor(`dimension=country&value=${country}`), page.selectOption('#filter-value', country)]);
+    expect(Object.keys(perCountry((await narrowed.json()).visitors))).toEqual([country]);
+    await expect.poll(async () => Object.keys(perCountry(await drawn()))).toEqual([country]);
+    await page.selectOption('#filter-dimension', '');
+
+    // Live is the last 5 minutes. The demo visits are older, so the globe is empty: no leftovers, no made-up cities
+    const [live] = await Promise.all([globeFor('range=realtime'), page.locator('.globe-range-btn[data-range="realtime"]').click()]);
+    expect((await live.json()).visitors).toEqual([]);
+    await expect.poll(drawn).toEqual([]);
+    await expect(page.locator('#globe-canvas canvas')).toHaveAttribute('aria-label', /no visitors in this period/);
+    // and back
+    await page.locator('#globe-range-period').click();
+    await expect.poll(async () => (await drawn()).length).toBeGreaterThan(0);
+
+    // The live counter and feed say the same: nobody right now, also on a project named like the demo one
+    await page.evaluate(() => { Dashboard.state.currentProjectName = 'Demo project'; return Promise.all([Dashboard.updateRealtimeCount(), Dashboard.updateLiveFeed()]); });
+    await expect(page.locator('#realtime-number')).toHaveText('0');
+    await expect(page.locator('#live-feed')).toHaveText('No recent activity');
+  });
+
   // The old WebGL globe drew labels and columns in the scene, so zooming in blew them up and blurred the photo
   test('the globe stays sharp and readable when zoomed, and unfolds into a flat map and back', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));

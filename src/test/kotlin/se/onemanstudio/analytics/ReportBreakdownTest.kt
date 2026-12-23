@@ -15,6 +15,7 @@ import se.onemanstudio.utils.OTHER_LABEL
 import se.onemanstudio.utils.generateActivityHeatmap
 import se.onemanstudio.routing.computeGlobeData
 import se.onemanstudio.utils.generateReport
+import se.onemanstudio.utils.getCurrentPeriod
 import se.onemanstudio.utils.generateTimeSeries
 import se.onemanstudio.utils.reportScope
 import java.time.LocalDateTime
@@ -218,5 +219,30 @@ class ReportBreakdownTest {
 
         assertEquals(1, globe.visitors.single().count)
         assertEquals(1, globe.totalActive)
+    }
+
+    @Test
+    fun `the globe of a period shows the page views its country bars count`() {
+        val now = LocalDateTime.now()
+        val projectId = initAndSeed { pid ->
+            event(pid, "a", "pageview", now.minusDays(2), from = "SE")
+            event(pid, "b", "pageview", now.minusDays(5), from = "SE")
+            event(pid, "c", "pageview", now.minusDays(20), from = "SE")
+            event(pid, "d", "pageview", now.minusHours(1)) // no place: in neither
+        }
+
+        val week = getCurrentPeriod("7d")
+        val globe = computeGlobeData(projectId, week.first)
+        val bars = generateReport(projectId, week.first, week.second).countries
+
+        assertEquals(listOf(StatEntry("SE", 2)), bars)
+        assertEquals(listOf("SE" to 2L), globe.visitors.map { it.country to it.count })
+        assertEquals(2, globe.totalActive)
+        assertEquals(3, computeGlobeData(projectId, getCurrentPeriod("30d").first).visitors.single().count)
+        // Filter by narrows the globe like the report
+        assertEquals(0, computeGlobeData(projectId, week.first, reportScope("country", "NO")).visitors.size)
+        assertEquals(2, computeGlobeData(projectId, week.first, reportScope("country", "SE")).visitors.single().count)
+        // and a period without visits is an empty globe
+        assertEquals(0, computeGlobeData(projectId, now.minusMinutes(5)).visitors.size)
     }
 }

@@ -22,45 +22,50 @@ fun safeParseUUID(value: String?): UUID? {
 /**
  * Compute aggregated globe visualization data.
  * Groups visitors by rounded lat/lon (1 decimal place, ~11km) for clustering.
+ * [only] narrows it like the report's Filter by, so the globe of a period shows the visits its bars count.
  */
-fun computeGlobeData(projectId: UUID, cutoff: LocalDateTime): GlobeData {
+fun computeGlobeData(projectId: UUID, cutoff: LocalDateTime, only: Op<Boolean>? = null): GlobeData {
     return transaction {
         // Page views only, like the report: a heartbeat every 30 seconds is not a visit
-        val events = Events.select(
-            Events.latitude, Events.longitude, Events.city, Events.country, Events.timestamp, Events.visitorHash
-        ).where {
-            (Events.projectId eq projectId) and
-                    (Events.timestamp greaterEq cutoff) and
-                    (Events.eventType eq "pageview") and
-                    (Events.latitude.isNotNull()) and
-                    (Events.longitude.isNotNull())
-        }.toList()
+        val inScope = (Events.projectId eq projectId) and
+                (Events.timestamp greaterEq cutoff) and
+                (Events.eventType eq "pageview") and
+                (Events.latitude.isNotNull()) and
+                (Events.longitude.isNotNull())
+        val scoped = if (only == null) inScope else inScope and only
+
+        // Counted by the database per stored place, so a long period does not load every event into memory
+        val views = Events.id.count()
+        val lastSeen = Events.timestamp.max()
+        val places = Events.select(Events.latitude, Events.longitude, Events.city, Events.country, views, lastSeen)
+            .where { scoped }
+            .groupBy(Events.latitude, Events.longitude, Events.city, Events.country)
+            .toList()
 
         // Round coordinates to 1 decimal place for clustering
         data class GeoKey(val lat: Double, val lng: Double)
 
-        val grouped = events
-            .filter { it[Events.latitude] != null && it[Events.longitude] != null }
-            .groupBy { row ->
-                GeoKey(
-                    (row[Events.latitude]!! * 10.0).roundToInt() / 10.0,
-                    (row[Events.longitude]!! * 10.0).roundToInt() / 10.0
-                )
-            }
+        val grouped = places.groupBy { row ->
+            GeoKey(
+                (row[Events.latitude]!! * 10.0).roundToInt() / 10.0,
+                (row[Events.longitude]!! * 10.0).roundToInt() / 10.0
+            )
+        }
 
         val visitors = grouped.map { (key, rows) ->
-            val mostRecent = rows.maxByOrNull { it[Events.timestamp] }
+            val mostRecent = rows.maxByOrNull { it[lastSeen] ?: LocalDateTime.MIN }
             GlobeVisitor(
                 lat = key.lat,
                 lng = key.lng,
                 city = mostRecent?.get(Events.city),
                 country = mostRecent?.get(Events.country),
-                count = rows.size.toLong(),
-                lastSeen = (mostRecent?.get(Events.timestamp) ?: LocalDateTime.now()).toString()
+                count = rows.sumOf { it[views] },
+                lastSeen = (mostRecent?.get(lastSeen) ?: LocalDateTime.now()).toString()
             )
         }.sortedByDescending { it.count }
 
-        val totalActive = events.map { it[Events.visitorHash] }.distinct().size.toLong()
+        val distinctVisitors = Events.visitorHash.countDistinct()
+        val totalActive = Events.select(distinctVisitors).where { scoped }.single()[distinctVisitors]
 
         GlobeData(visitors = visitors, totalActive = totalActive)
     }

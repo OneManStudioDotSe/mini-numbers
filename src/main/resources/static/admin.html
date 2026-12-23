@@ -461,12 +461,10 @@
                             <div id="map-countries" class="map-container hidden"></div>
                             <div id="globe-container" class="globe-container hidden">
                                 <div class="globe-range-selector" id="globe-range-selector">
-                                    <button class="globe-range-btn active" data-range="realtime">
-                                        <span class="live-indicator" aria-hidden="true"></span> Real-time
+                                    <button class="globe-range-btn active" data-range="period" id="globe-range-period" title="The period chosen at the top, like the bars">Last 7 days</button>
+                                    <button class="globe-range-btn" data-range="realtime" title="The last 5 minutes, updated every 5 seconds">
+                                        <span class="live-indicator" aria-hidden="true"></span> Live
                                     </button>
-                                    <button class="globe-range-btn" data-range="1m">1 min</button>
-                                    <button class="globe-range-btn" data-range="1h">1 hour</button>
-                                    <button class="globe-range-btn" data-range="1d">1 day</button>
                                 </div>
                                 <div id="globe-canvas" class="globe-canvas"></div>
                                 <div class="globe-zoom" id="globe-zoom">

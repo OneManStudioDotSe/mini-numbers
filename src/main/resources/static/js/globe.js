@@ -12,7 +12,7 @@ const GlobeManager = {
   loaded: false,
   loading: null,
   pollInterval: null,
-  currentRange: 'realtime',
+  currentRange: 'period', // the dashboard's own period; 'realtime' is the last 5 minutes
   container: null,
   idleTimer: null,
   resizeObserver: null,
@@ -863,7 +863,7 @@ const GlobeManager = {
   /**
    * Start polling for globe data
    * @param {string} projectId - Project UUID
-   * @param {string} range - Time range: 'realtime', '1m', '1h', '1d'
+   * @param {string} range - 'period' (the dashboard's period) or 'realtime'
    */
   startPolling(projectId, range) {
     this.stopPolling();
@@ -883,20 +883,23 @@ const GlobeManager = {
   },
 
   /**
-   * Fetch globe data from API and update visualization
+   * Fetch globe data from API and update visualization. 'period' asks for the dashboard's own period and Filter by,
+   * so the globe shows the visits the country bars count.
    */
   async fetchAndUpdate(projectId, range) {
+    const request = (this.request = (this.request || 0) + 1);
+    let query = `range=${range}`;
+    if (range === 'period' && typeof Dashboard !== 'undefined') {
+      const chosen = Dashboard.state.filters;
+      query += `&filter=${Dashboard.state.currentFilter}`;
+      if (Dashboard.filtersWholeReport()) query += `&dimension=${chosen.dimension}&value=${encodeURIComponent(chosen.value)}`;
+    }
     try {
-      const data = await Utils.api.fetch(
-        `/admin/projects/${projectId}/globe?range=${range}`,
-        { useCache: false }
-      );
-      if (data && data.visitors && data.visitors.length > 0) {
-        this.update(data.visitors);
-      } else if (typeof Dashboard !== 'undefined' && Dashboard.isDemoProject()) {
-        // Auto-show demo markers for demo project when no real live data
-        this.showDemoMarkers();
-      }
+      const data = await Utils.api.fetch(`/admin/projects/${projectId}/globe?${query}`, { useCache: false });
+      // An answer for a range or project that is no longer the chosen one must not be drawn
+      if (request !== this.request) return;
+      // No visits is an answer too: an empty globe, not whatever was on it before
+      this.update(data?.visitors || []);
     } catch (error) {
       console.error('Failed to fetch globe data:', error);
     }
@@ -906,6 +909,7 @@ const GlobeManager = {
    * Stop polling for data
    */
   stopPolling() {
+    this.request = (this.request || 0) + 1; // an answer still on its way is no longer wanted
     if (this.pollInterval) {
       clearInterval(this.pollInterval);
       this.pollInterval = null;
@@ -919,33 +923,6 @@ const GlobeManager = {
     if (!this.instance) return;
     this.readColors();
     this.requestDraw();
-  },
-
-  /**
-   * Demo marker data for demo project visualization
-   */
-  _demoMarkers: [
-    { lat: 40.7128, lng: -74.0060, city: 'New York', country: 'United States', count: 12 },
-    { lat: 51.5074, lng: -0.1278, city: 'London', country: 'United Kingdom', count: 8 },
-    { lat: 35.6762, lng: 139.6503, city: 'Tokyo', country: 'Japan', count: 15 },
-    { lat: -33.8688, lng: 151.2093, city: 'Sydney', country: 'Australia', count: 5 },
-    { lat: 48.8566, lng: 2.3522, city: 'Paris', country: 'France', count: 7 },
-    { lat: -23.5505, lng: -46.6333, city: 'São Paulo', country: 'Brazil', count: 9 },
-    { lat: 55.7558, lng: 37.6173, city: 'Moscow', country: 'Russia', count: 4 },
-    { lat: 19.0760, lng: 72.8777, city: 'Mumbai', country: 'India', count: 11 },
-    { lat: 1.3521, lng: 103.8198, city: 'Singapore', country: 'Singapore', count: 6 },
-    { lat: -1.2921, lng: 36.8219, city: 'Nairobi', country: 'Kenya', count: 3 },
-  ],
-
-  /**
-   * Show demo markers with slight count variation to feel alive
-   */
-  showDemoMarkers() {
-    const data = this._demoMarkers.map(d => ({
-      ...d,
-      count: Math.max(1, d.count + Math.floor(Math.random() * 5) - 2)
-    }));
-    this.update(data);
   },
 
   /**

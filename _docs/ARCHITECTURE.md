@@ -397,7 +397,9 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 
 - `GET /admin/projects/{id}/stats`, `GET /admin/projects/{id}/live` (the latest 20 page views and custom events of
   the last 5 minutes, newest first; a custom event carries its `eventName`), `GET /admin/projects/{id}/realtime-count`
-- `GET /admin/projects/{id}/globe`
+- `GET /admin/projects/{id}/globe?range=period&filter=7d` (plus the report's `dimension` and `value`): page views by
+  place for the dashboard's own period, the same visits the report's countries count; `range=realtime` is the last
+  5 minutes. Counted per place by the database (`computeGlobeData`), so a long period does not load every event.
 - `GET /admin/projects/{id}/report?filter=7d`, `GET /admin/projects/{id}/report/comparison?filter=7d`
   The comparison takes `&dimension=country|device|browser|os&value=…` (the dashboard's Filter by): `reportScope`
   turns it into a condition that `generateReport`, the activity grid and the time series all apply, and the answer
@@ -552,7 +554,9 @@ lacks the shared header, title or close button, or holds a click area under 24 p
 
 `static/js/globe.js` `GlobeManager` draws the Geographic distribution globe with d3-geo on a 2D canvas sized to the
 card × `devicePixelRatio` (a ResizeObserver keeps it in step); `map.js` and `admin.js` only call `init`,
-`startPolling`, `stopPolling` and `destroy`, and the `/globe` endpoint and range selector are unchanged.
+`startPolling`, `stopPolling` and `destroy`. The range selector has two choices: the dashboard's period (the default,
+named after it, asked again whenever the report reloads, with its Filter by) and Live (the last 5 minutes, every
+5 seconds). An answer without visits empties the globe, and an answer for a range that is no longer chosen is dropped.
 
 - **Scripts and data.** `loadLibrary()` loads d3-array 3.2.5, d3-geo 3.1.2 and topojson-client 3.1.0 from jsDelivr
   (pinned, SRI, in that order: d3-geo's browser build takes d3-array from the same global), then
