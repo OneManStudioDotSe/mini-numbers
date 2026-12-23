@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-23
+
+The globe shows the period chosen at the top, like the bars beside it, and nothing on the dashboard is made up.
+
+**Upgrading from 1.8.1**
+
+- Pull the new image (`1.8.2` or `latest`) or replace the JAR, and restart. There are no database or settings
+  changes.
+
+### Fixed
+
+- Geographic distribution: the globe did not show the period chosen at the top. It had its own ranges (the last 5
+  minutes, 1 minute, 1 hour, 1 day), so it never agreed with the country bars beside it. It now shows the chosen
+  period and Filter by, the same page views the bars count, and asks again when you change either. **Live** (the
+  last 5 minutes, updated every 5 seconds) is the second choice; the 1 minute, 1 hour and 1 day buttons are gone.
+- The globe kept its last picture when a range had no visits, so switching range or project could leave old places
+  on it. No visits is now an empty globe.
+- On a project named Demo project or Demo app, the globe drew ten made-up cities with random numbers whenever it
+  had nothing to show. It only shows stored visits now. The live visitor count and the live feed did the same on
+  those projects, with an invented number and invented visits; they now say 0 and "No recent activity".
+
 ## [1.8.1] - 2026-12-23
 
 Small fixes: messages show on top of dialogs, and an edited email report no longer sends a catch-up report.

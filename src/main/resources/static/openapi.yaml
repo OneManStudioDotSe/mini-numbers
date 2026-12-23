@@ -5,7 +5,7 @@ info:
     Privacy-first, minimalist web analytics API. No cookies, no PII storage.
     Admin endpoints (`/admin/...`, also served as `/api/...`) need a signed-in session cookie from
     `POST /api/login` or a Bearer token from `POST /api/token`.
-  version: 1.8.1
+  version: 1.8.2
   license:
     name: MIT
 
@@ -976,7 +976,7 @@ paths:
   /admin/projects/{id}/globe:
     get:
       summary: Globe visualization data
-      description: Returns aggregated visitor locations grouped by rounded coordinates for globe rendering. Use `range=realtime` for live data (not cached), or a time range for cached results.
+      description: Returns page views grouped by rounded coordinates for globe rendering. `range=period` with `filter` (and the report's `dimension` and `value`) covers the same period and visits as the report's countries, cached for 30 seconds. `range=realtime` is the last 5 minutes, not cached. `1m`, `1h` and `1d` are kept for older clients.
       tags: [Analytics]
       parameters:
         - name: id
@@ -985,7 +985,18 @@ paths:
           schema: { type: string, format: uuid }
         - name: range
           in: query
-          schema: { type: string, enum: [realtime, 1m, 1h, 1d], default: realtime }
+          schema: { type: string, enum: [period, realtime, 1m, 1h, 1d], default: realtime }
+        - name: filter
+          in: query
+          description: With `range=period`, the report's period.
+          schema: { type: string, enum: [24h, 3d, 7d, 30d, 365d], default: 7d }
+        - name: dimension
+          in: query
+          description: With `range=period`, narrows to one value like the report (Filter by).
+          schema: { type: string, enum: [country, device, browser, os] }
+        - name: value
+          in: query
+          schema: { type: string }
       responses:
         '200':
           description: Globe data
