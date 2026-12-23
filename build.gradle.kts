@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "se.onemanstudio"
-version = "1.8.0"
+version = "1.8.1"
 
 application {
     mainClass = "se.onemanstudio.ApplicationKt"

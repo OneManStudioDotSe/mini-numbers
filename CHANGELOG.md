@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-23
+
+Small fixes: messages show on top of dialogs, and an edited email report no longer sends a catch-up report.
+
+**Upgrading from 1.8.0**
+
+- Pull the new image (`1.8.1` or `latest`) or replace the JAR, and restart. There are no database or settings
+  changes.
+
+### Fixed
+
+- A message (toast) about something you did in a dialog appeared behind the dialog and its blur. Messages now sit
+  on top of dialogs.
+- Email reports: changing a report's schedule, hour, day or timezone, or switching a paused report back on, could
+  send a catch-up report at once for a time that had already passed. The report now starts counting from the
+  edit, as a new report does.
+- Setup: the first screen no longer says a name and password are all it needs, now that the privacy mode is
+  chosen there too.
+
 ## [1.8.0] - 2026-12-22
 
 The privacy mode is a choice you make on the first screen and can change later from the dashboard.
