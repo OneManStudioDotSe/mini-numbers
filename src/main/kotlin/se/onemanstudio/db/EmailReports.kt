@@ -24,6 +24,7 @@ object EmailReports : Table("email_reports") {
     val includeSections = varchar("include_sections", 500).default("overview,pages,referrers,geo,events")
     val isActive = bool("is_active").default(true)
     val lastSentAt = datetime("last_sent_at").nullable()
+    // Also moved to "now" when the schedule changes or the report is switched back on: no slot before it is owed
     val createdAt = datetime("created_at").clientDefault { LocalDateTime.now() }
 
     override val primaryKey = PrimaryKey(id)

@@ -185,6 +185,22 @@ test.describe('interface consistency', () => {
     });
   }
 
+  test('a message shows on top of an open dialog, not behind it', async ({ page }) => {
+    await openDashboard(page);
+    await page.click('#open-settings-btn'); // the widest dialog: it reaches under the corner where messages appear
+    await expect(page.locator('#settings-modal')).toHaveClass(/show/);
+    await page.evaluate(() => Utils.toast.success('Saved while a dialog is open'));
+    const toast = page.locator('.toast').last();
+    await expect(toast).toBeVisible();
+    await page.waitForTimeout(400); // its slide-in
+    // What is drawn at the message's centre is the message itself, not the dialog or its backdrop
+    const onTop = await toast.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+    expect(onTop).toBe(true);
+  });
+
   test('the dashboard\'s click areas are large enough and evenly padded, and controls of a kind match', async ({ page }) => {
     await openDashboard(page);
     await page.evaluate(() => document.querySelectorAll('.dashboard-section__header[aria-expanded="false"]').forEach(h => h.click()));

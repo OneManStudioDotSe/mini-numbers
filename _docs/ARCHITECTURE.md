@@ -661,7 +661,7 @@ browser zone; unknown ids are rejected); `includeSections` picks the rendered bl
 (`overview`, `pages`, `referrers`, `geo`, `events`); everything from the database is escaped.
 The hourly scheduler sends a report when its most recent slot (hour, and day for weekly/monthly)
 has not been sent yet, so a slot missed while the server was down or the mail server refused is
-sent at the next check, once (slots before the report was created are not owed; `EmailService.isDue`);
+sent at the next check, once (slots before the report was created are not owed, and `createdAt` moves to now when its schedule, hour, day or timezone changes or it is switched back on, so an edit never sends a catch-up; `EmailService.isDue`);
 a manual test send does not count. The subject's `{period}` is plain words ("last 7 days"). Disabled entirely unless `SMTP_HOST` and `SMTP_FROM` are set —
 see Configuration reference above; the dialog then says "Not configured" and a test send answers 400 with the
 settings to add. `email-reports.js` is the admin UI modal. `email-reports.spec.js` sends a real test email to

@@ -649,16 +649,25 @@ private fun Route.emailReportRoutes() {
         }
 
         val updated = transaction {
-            val exists = EmailReports.selectAll().where {
+            val current = EmailReports.selectAll().where {
                 (EmailReports.id eq reportId) and
                         (EmailReports.projectId eq pid)
-            }.count() > 0
+            }.singleOrNull()
+            val exists = current != null
 
-            if (exists) {
+            if (current != null) {
+                // A new schedule, or a report switched back on, starts counting from now: the slot that already
+                // passed under the new schedule is not owed, so saving does not send a catch-up report at once
+                val rescheduled = request.schedule?.let { it.uppercase() != current[EmailReports.schedule] } == true ||
+                    request.sendHour?.let { it.coerceIn(0, 23) != current[EmailReports.sendHour] } == true ||
+                    request.sendDay?.let { it.coerceIn(1, 28) != current[EmailReports.sendDay] } == true ||
+                    request.timezone?.let { it != current[EmailReports.timezone] } == true ||
+                    (request.isActive == true && !current[EmailReports.isActive])
                 EmailReports.update({
                     (EmailReports.id eq reportId) and
                             (EmailReports.projectId eq pid)
                 }) {
+                    if (rescheduled) it[EmailReports.createdAt] = LocalDateTime.now()
                     request.isActive?.let { v -> it[EmailReports.isActive] = v }
                     request.schedule?.let { v -> it[EmailReports.schedule] = v.uppercase() }
                     request.sendHour?.let { v -> it[EmailReports.sendHour] = v.coerceIn(0, 23) }

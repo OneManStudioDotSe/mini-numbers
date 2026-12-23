@@ -6,6 +6,9 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.junit.Test
 import se.onemanstudio.module
 import kotlin.test.*
@@ -210,5 +213,56 @@ class EmailReportEndpointTest {
         }
 
         assertEquals(HttpStatusCode.NotFound, response.status)
+    }
+
+    @Test
+    fun `a new schedule or a resumed report owes nothing from before the edit, other edits change nothing`() = testApplication {
+        application { module() }
+        val authClient = createAuthClient()
+        assertEquals(HttpStatusCode.OK, authClient.login().status, "login")
+        val projectId = assertNotNull(authClient.createTestProject("Email Test 8", "email-test8.com"), "projectId")
+        authClient.post("/admin/projects/$projectId/email-reports") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"recipientEmail":"ann@example.com","schedule":"DAILY","sendHour":3}""")
+        }
+        val table = se.onemanstudio.db.EmailReports
+        val pid = java.util.UUID.fromString(projectId)
+        fun row() = org.jetbrains.exposed.v1.jdbc.transactions.transaction {
+            table.selectAll().where { table.projectId eq pid }.single()
+        }
+        val longAgo = java.time.LocalDateTime.now().minusDays(10).withNano(0)
+        fun backdate() = org.jetbrains.exposed.v1.jdbc.transactions.transaction {
+            table.update({ table.projectId eq pid }) { it[createdAt] = longAgo }
+        }
+        val id = row()[table.id]
+        suspend fun edit(body: String) = assertEquals(HttpStatusCode.OK,
+            authClient.put("/admin/projects/$projectId/email-reports/$id") {
+                contentType(ContentType.Application.Json); setBody(body)
+            }.status, body)
+        // The service's own question: is this report owed a send right now?
+        fun owed(): Boolean {
+            val r = row()
+            val zone = java.time.ZoneId.of(r[table.timezone])
+            val created = r[table.createdAt].atZone(java.time.ZoneId.systemDefault()).withZoneSameInstant(zone)
+                .truncatedTo(java.time.temporal.ChronoUnit.HOURS).toInstant()
+            return se.onemanstudio.services.EmailService.isDue(r[table.schedule], r[table.sendHour], r[table.sendDay],
+                null, java.time.ZonedDateTime.now(zone), created)
+        }
+        // An hour that has already passed today (or yesterday's, just after midnight): always a slot in the past
+        val passedHour = java.time.ZonedDateTime.now(java.time.ZoneId.of("UTC")).minusHours(2).hour
+
+        backdate(); assertTrue(owed(), "an old report with a passed slot is owed")
+        edit("""{"sendHour":$passedHour}""")
+        assertTrue(row()[table.createdAt] > longAgo, "a new hour restarts the count")
+        assertFalse(owed(), "the hour that already passed is not sent at once")
+
+        backdate(); edit("""{"headerText":"Hello","sendHour":$passedHour}""")
+        assertEquals(longAgo, row()[table.createdAt], "the same hour and a new header are not a new schedule")
+        assertTrue(owed(), "so what was owed is still owed")
+
+        edit("""{"isActive":false}"""); assertEquals(longAgo, row()[table.createdAt], "pausing changes nothing")
+        edit("""{"isActive":true}""")
+        assertTrue(row()[table.createdAt] > longAgo, "resuming restarts the count")
+        assertFalse(owed(), "a resumed report does not catch up at once")
     }
 }

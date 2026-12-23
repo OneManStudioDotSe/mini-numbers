@@ -204,7 +204,8 @@ object EmailService {
             val zone = runCatching { ZoneId.of(report[EmailReports.timezone]) }.getOrDefault(ZoneOffset.UTC)
             val now = ZonedDateTime.ofInstant(at, zone)
             val lastSent = report[EmailReports.lastSentAt]?.atZone(ZoneId.systemDefault())?.toInstant()
-            // A report is not owed the slots that passed before it was created (in its hour, it still is)
+            // A report is not owed the slots that passed before it was created, rescheduled or switched back on
+            // (createdAt moves on those edits; in that hour, it still is owed)
             val createdHour = report[EmailReports.createdAt].atZone(ZoneId.systemDefault())
                 .withZoneSameInstant(zone).truncatedTo(ChronoUnit.HOURS).toInstant()
 
