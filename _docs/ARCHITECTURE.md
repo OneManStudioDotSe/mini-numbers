@@ -810,9 +810,13 @@ One app on Android and iOS uses one project and one tracking ID: collection neve
 splits the platforms, and the browser label carries the platform (`"CornerShop 2.3 · Android"`), since each store
 ships a version on its own schedule. The label is shortened in the name so that it fits the 50-character column.
 
-Each sidebar item starts with `.project-menu__kind`, a globe or a phone icon. The sidebar's **Demo app** button
-(`createOrBrowseDemoProject('app')`) opens or creates the project named "Demo app" (kind `app`) next to the website
-"Demo project"; `isDemoProject()` accepts both names. For an app, demo data has screens, `"CornerShop 2.x · iOS|Android"`
+Each sidebar item starts with `.project-menu__kind`, a globe or a phone icon, followed by the name and the domain on one
+line each (ending in "…" when too long, so hovering, which makes room for the delete button, never changes the row's
+height). The sidebar footer's "Try a demo" group
+(`#sidebar-demos`) holds two half-width buttons: **Site** (`#demo-project-btn`) opens or creates the website "Demo
+project", and **App** (`#demo-app-btn`, `createOrBrowseDemoProject('app')`) the project named "Demo app" (kind `app`).
+`loadProjects()` hides each button once its project exists (the other then fills the row) and the whole group once
+both do; `isDemoProject()` accepts both names. For an app, demo data has screens, `"CornerShop 2.x · iOS|Android"`
 versions with the matching OS, phones and tablets, outbound links, and no referrer, UTM tags, scroll depth or
 downloads. Its goals, funnel and segments use screens, platforms and versions. For both kinds, a quarter of the
 non-bounce demo sessions walk the seeded funnel's steps in order (`funnelWalk`), stopping at a random step.

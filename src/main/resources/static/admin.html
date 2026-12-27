@@ -46,14 +46,19 @@
         </div>
 
         <div class="sidebar-footer">
-            <button class="btn btn-ghost sidebar-btn" id="demo-project-btn" data-admin-only onclick="Dashboard.createOrBrowseDemoProject()">
-                <i class="ri-play-circle-line"></i>
-                <span>Demo project</span>
-            </button>
-            <button class="btn btn-ghost sidebar-btn" id="demo-app-btn" data-admin-only onclick="Dashboard.createOrBrowseDemoProject('app')">
-                <i class="ri-smartphone-line"></i>
-                <span>Demo app</span>
-            </button>
+            <div class="sidebar-demos" id="sidebar-demos" role="group" aria-labelledby="sidebar-demos-label" data-admin-only>
+                <span class="sidebar-demos__label" id="sidebar-demos-label">Try a demo</span>
+                <div class="sidebar-demos__row">
+                    <button class="btn btn-ghost sidebar-btn" id="demo-project-btn" data-admin-only onclick="Dashboard.createOrBrowseDemoProject()">
+                        <i class="ri-global-line"></i>
+                        <span>Site</span>
+                    </button>
+                    <button class="btn btn-ghost sidebar-btn" id="demo-app-btn" data-admin-only onclick="Dashboard.createOrBrowseDemoProject('app')">
+                        <i class="ri-smartphone-line"></i>
+                        <span>App</span>
+                    </button>
+                </div>
+            </div>
             <button class="btn btn-primary sidebar-btn" id="new-project-btn" data-admin-only onclick="Dashboard.showCreateProjectDialog()">
                 <i class="ri-add-line"></i>
                 <span>New project</span>

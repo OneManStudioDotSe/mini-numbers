@@ -771,10 +771,15 @@ tbody tr:nth-child(even):hover td {
    ============================================ */
 
 .sidebar-header {
-  margin-bottom: var(--spacing-xl);
-  padding-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-md);
   border-bottom: 1px solid var(--color-sidebar-hover);
   text-align: center;
+}
+
+/* Smaller than the dialog art it shares a class with */
+.sidebar-header .sidebar-logo {
+  height: var(--sidebar-logo-height);
 }
 
 .sidebar-header h2 {
@@ -794,7 +799,7 @@ tbody tr:nth-child(even):hover td {
   font-weight: var(--font-weight-semibold);
   text-transform: var(--label-case);
   letter-spacing: var(--letter-spacing-wider);
-  margin-bottom: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
   padding: 0 var(--spacing-sm);
 }
 
@@ -820,7 +825,7 @@ tbody tr:nth-child(even):hover td {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
   cursor: pointer;
   border-radius: var(--radius-md);
   color: var(--color-sidebar-text);
@@ -841,7 +846,7 @@ tbody tr:nth-child(even):hover td {
 
 .project-menu__kind {
   flex-shrink: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-base);
   color: var(--color-sidebar-text-muted);
   transition: color var(--transition-fast);
 }
@@ -854,15 +859,12 @@ tbody tr:nth-child(even):hover td {
   color: var(--color-sidebar-accent);
 }
 
-.project-menu__item + .project-menu__item {
-  border-top: 1px solid rgba(var(--rgb-white), 0.06);
-}
-
-/* Names wrap between words; a single word too long for the row ends in "…" before the delete button */
+/* One line each, ending in "…" when too long (before the delete button on hover), so a row keeps its height */
 .project-menu__name,
 .project-menu__domain {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .project-menu__name {
@@ -991,6 +993,29 @@ tbody tr:nth-child(even):hover td {
 .sidebar-btn:hover {
   background-color: var(--color-sidebar-hover);
   color: var(--color-sidebar-text);
+}
+
+/* "Try a demo": the website and app demos share a row; the one left fills it once the other exists */
+.sidebar-demos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.sidebar-demos__label {
+  padding: 0 var(--spacing-md);
+  font-size: var(--font-size-xs);
+  color: var(--color-sidebar-text-muted);
+}
+
+.sidebar-demos__row {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.sidebar-demos__row .sidebar-btn {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /* ============================================
@@ -2106,7 +2131,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
 .sidebar-subtitle {
   font-size: var(--font-size-xs);
   color: var(--color-sidebar-text-muted);
-  margin-top: var(--spacing-lg);
+  margin-top: var(--spacing-sm);
   letter-spacing: var(--letter-spacing-wider);
 }
 

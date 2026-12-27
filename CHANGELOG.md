@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The sidebar is more compact, so more projects fit before it scrolls. The logo and the space around it are
+  smaller, the project rows are thinner and have no lines between them, and the two demos share one row under
+  "Try a demo" as **Site** and **App**.
+
+### Fixed
+
+- Hovering a project in the sidebar could make its row taller: a name that just fitted wrapped onto a second line
+  when the delete button appeared. Names and domains now stay on one line and end in "…" when they are too long.
+
 ## [1.8.2] - 2026-12-23
 
 The globe shows the period chosen at the top, like the bars beside it, and nothing on the dashboard is made up.

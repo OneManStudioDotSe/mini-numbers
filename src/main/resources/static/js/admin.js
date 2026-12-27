@@ -497,7 +497,7 @@ ${items(forgotten)}
       // Handle empty state (no projects)
       if (!projects || projects.length === 0) {
         // Show the demo buttons when no projects exist
-        for (const id of ['demo-project-btn', 'demo-app-btn']) {
+        for (const id of ['sidebar-demos', 'demo-project-btn', 'demo-app-btn']) {
           const demoBtn = document.getElementById(id);
           if (demoBtn) demoBtn.style.display = '';
         }
@@ -517,11 +517,16 @@ ${items(forgotten)}
       // Show the projects section
       if (section) section.style.display = '';
 
-      // Hide each demo button once its demo project exists
+      // Hide each demo button once its demo project exists, and the "Try a demo" group once both do
+      let demosLeft = 0;
       for (const [id, demoName] of [['demo-project-btn', 'Demo project'], ['demo-app-btn', 'Demo app']]) {
+        const exists = projects.some(p => p.name === demoName);
         const demoBtn = document.getElementById(id);
-        if (demoBtn) demoBtn.style.display = projects.some(p => p.name === demoName) ? 'none' : '';
+        if (demoBtn) demoBtn.style.display = exists ? 'none' : '';
+        if (!exists) demosLeft++;
       }
+      const demos = document.getElementById('sidebar-demos');
+      if (demos) demos.style.display = demosLeft ? '' : 'none';
 
       // Show projects list with domain info
       menu.innerHTML = projects

@@ -507,6 +507,24 @@ test.describe('dashboard', () => {
     expect(layout.clipped, 'nothing of the name is drawn past its end').toBe(true);
   });
 
+  // A name of several words wrapped onto more lines, and onto one more when hovering made room for the delete button
+  test('project rows keep one height, at rest and on hover', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const t = Date.now();
+    const short = `Hub ${t}`;
+    const long = `Weekend Board Games Hub Stats ${t}`;
+    await createProject(page.request, short);
+    await createProject(page.request, long);
+    await page.goto('/admin-panel');
+    const height = name => page.locator('.project-menu__item', { hasText: name })
+      .evaluate(el => Math.round(el.getBoundingClientRect().height));
+    const rest = await height(short);
+    expect(await height(long), 'a long name at rest').toBe(rest);
+    await page.locator('.project-menu__item', { hasText: long }).hover();
+    expect(await height(long), 'a long name on hover').toBe(rest);
+  });
+
   test('renders demo data, opens Raw events as an accessible dialog, and works in both themes', async ({ page, request }, testInfo) => {
     await loginViaApi(page.request);
     const project = await createProject(page.request);
