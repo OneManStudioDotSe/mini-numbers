@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-27
+
+A more compact sidebar: more projects fit, the demos share one row, and rows no longer grow when you hover them.
+
+**Upgrading from 1.8.2**
+
+- Pull the new image (`1.8.3` or `latest`) or replace the JAR, and restart. There are no database or settings
+  changes.
+
 ### Changed
 
 - The sidebar is more compact, so more projects fit before it scrolls. The logo and the space around it are
