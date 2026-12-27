@@ -169,74 +169,78 @@
                 </button>
                 <div class="dashboard-section__content" id="section-overview-content">
                     <!-- Primary Stat Cards -->
-                    <div class="grid grid-cols-4" role="region" aria-label="Key metrics">
-                        <div class="card stat-card" role="status" aria-label="Total page views" data-app-label="Total screen views">
-                            <div class="stat-card__header">
-                                <div class="stat-card__icon" aria-hidden="true"><i class="ri-eye-line"></i></div>
-                                <small data-app-text="Total screen views">Total page views</small>
+                    <div class="stat-grid">
+                        <div class="grid grid-cols-4" role="region" aria-label="Key metrics">
+                            <div class="card stat-card" role="status" aria-label="Total page views" data-app-label="Total screen views">
+                                <div class="stat-card__header">
+                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-eye-line"></i></div>
+                                    <small data-app-text="Total screen views">Total page views</small>
+                                </div>
+                                <div class="stat-card__value" id="total-views"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
+                                <canvas id="sparkline-views" class="stat-card__sparkline"></canvas>
+                                <div class="stat-card__comparison" id="views-comparison">Loading...</div>
                             </div>
-                            <div class="stat-card__value" id="total-views"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
-                            <canvas id="sparkline-views" class="stat-card__sparkline"></canvas>
-                            <div class="stat-card__comparison" id="views-comparison">Loading...</div>
-                        </div>
 
-                        <div class="card stat-card" role="status" aria-label="Unique visitors">
-                            <div class="stat-card__header">
-                                <div class="stat-card__icon" aria-hidden="true"><i class="ri-group-line"></i></div>
-                                <small>Unique visitors</small>
+                            <div class="card stat-card" role="status" aria-label="Unique visitors">
+                                <div class="stat-card__header">
+                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-group-line"></i></div>
+                                    <small>Unique visitors</small>
+                                </div>
+                                <div class="stat-card__value" id="unique-visitors"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
+                                <canvas id="sparkline-visitors" class="stat-card__sparkline"></canvas>
+                                <div class="stat-card__comparison" id="visitors-comparison">Loading...</div>
                             </div>
-                            <div class="stat-card__value" id="unique-visitors"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
-                            <canvas id="sparkline-visitors" class="stat-card__sparkline"></canvas>
-                            <div class="stat-card__comparison" id="visitors-comparison">Loading...</div>
-                        </div>
 
-                        <div class="card stat-card" role="status" aria-label="Total sessions">
-                            <div class="stat-card__header">
-                                <div class="stat-card__icon" aria-hidden="true"><i class="ri-stack-line"></i></div>
-                                <small>Total sessions</small>
+                            <div class="card stat-card" role="status" aria-label="Total sessions">
+                                <div class="stat-card__header">
+                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-stack-line"></i></div>
+                                    <small>Total sessions</small>
+                                </div>
+                                <div class="stat-card__value" id="total-sessions"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
+                                <div class="stat-card__comparison" id="sessions-comparison">Loading...</div>
                             </div>
-                            <div class="stat-card__value" id="total-sessions"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
-                            <div class="stat-card__comparison" id="sessions-comparison">Loading...</div>
-                        </div>
 
-                        <div class="card stat-card" role="status" aria-label="Bounce rate">
-                            <div class="stat-card__header">
-                                <div class="stat-card__icon" aria-hidden="true"><i class="ri-logout-box-r-line"></i></div>
-                                <small>Bounce rate</small>
+                            <div class="card stat-card" role="status" aria-label="Bounce rate">
+                                <div class="stat-card__header">
+                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-logout-box-r-line"></i></div>
+                                    <small>Bounce rate</small>
+                                </div>
+                                <div class="stat-card__value" id="bounce-rate"><span class="skeleton skeleton-text w-skeleton-sm">&nbsp;</span></div>
+                                <div class="stat-card__comparison" id="bounce-comparison">Loading...</div>
                             </div>
-                            <div class="stat-card__value" id="bounce-rate"><span class="skeleton skeleton-text w-skeleton-sm">&nbsp;</span></div>
-                            <div class="stat-card__comparison" id="bounce-comparison">Loading...</div>
                         </div>
                     </div>
 
                     <!-- Extended Metrics -->
-                    <div class="grid grid-cols-3 mt-lg" role="region" aria-label="Extended metrics">
-                        <div class="card stat-card" role="status" aria-label="Average session duration">
-                            <div class="stat-card__header">
-                                <div class="stat-card__icon" aria-hidden="true"><i class="ri-timer-line"></i></div>
-                                <small>Avg. session duration</small>
+                    <div class="stat-grid">
+                        <div class="grid grid-cols-3 mt-lg" role="region" aria-label="Extended metrics">
+                            <div class="card stat-card" role="status" aria-label="Average session duration">
+                                <div class="stat-card__header">
+                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-timer-line"></i></div>
+                                    <small>Avg. session duration</small>
+                                </div>
+                                <div class="stat-card__value" id="avg-session-duration"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
+                                <div class="stat-card__comparison" id="session-duration-comparison">Loading...</div>
                             </div>
-                            <div class="stat-card__value" id="avg-session-duration"><span class="skeleton skeleton-text w-skeleton">&nbsp;</span></div>
-                            <div class="stat-card__comparison" id="session-duration-comparison">Loading...</div>
-                        </div>
 
-                        <div class="card stat-card" role="status" aria-label="Conversion rate">
-                            <div class="stat-card__header">
-                                <div class="stat-card__icon" aria-hidden="true"><i class="ri-exchange-funds-line"></i></div>
-                                <small>Conversion rate</small>
+                            <div class="card stat-card" role="status" aria-label="Conversion rate">
+                                <div class="stat-card__header">
+                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-exchange-funds-line"></i></div>
+                                    <small>Conversion rate</small>
+                                </div>
+                                <div class="stat-card__value" id="overall-conversion-rate"><span class="skeleton skeleton-text w-skeleton-sm">&nbsp;</span></div>
+                                <div class="stat-card__comparison" id="conversion-rate-comparison">Loading...</div>
                             </div>
-                            <div class="stat-card__value" id="overall-conversion-rate"><span class="skeleton skeleton-text w-skeleton-sm">&nbsp;</span></div>
-                            <div class="stat-card__comparison" id="conversion-rate-comparison">Loading...</div>
-                        </div>
 
-                        <div class="card stat-card" role="status" aria-label="AI assistant referrals" data-web-only>
-                            <div class="stat-card__header">
-                                <div class="stat-card__icon" aria-hidden="true"><i class="ri-robot-2-line"></i></div>
-                                <small>AI assistant referrals</small>
+                            <div class="card stat-card" role="status" aria-label="AI assistant referrals" data-web-only>
+                                <div class="stat-card__header">
+                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-robot-2-line"></i></div>
+                                    <small>AI assistant referrals</small>
+                                </div>
+                                <div class="stat-card__value" id="ai-referrals"><span class="skeleton skeleton-text w-skeleton-sm">&nbsp;</span></div>
+                                <div class="stat-card__detail" id="ai-referrals-detail"></div>
+                                <div class="stat-card__comparison" id="ai-referrals-comparison">Loading...</div>
                             </div>
-                            <div class="stat-card__value" id="ai-referrals"><span class="skeleton skeleton-text w-skeleton-sm">&nbsp;</span></div>
-                            <div class="stat-card__detail" id="ai-referrals-detail"></div>
-                            <div class="stat-card__comparison" id="ai-referrals-comparison">Loading...</div>
                         </div>
                     </div>
 
@@ -578,21 +582,23 @@
                 </button>
                 <div class="dashboard-section__content" id="section-time-content">
                     <!-- Peak Time Cards -->
-                    <div class="grid grid-cols-3 mb-lg">
-                        <div class="card stat-card">
-                            <div class="stat-card__label">Busiest Day</div>
-                            <div class="stat-card__value text-lg" id="peak-day-value">-</div>
-                            <div class="stat-card__sub" id="peak-day-count">0 visits</div>
-                        </div>
-                        <div class="card stat-card">
-                            <div class="stat-card__label">Peak Hour</div>
-                            <div class="stat-card__value text-lg" id="peak-hour-value">-</div>
-                            <div class="stat-card__sub" id="peak-hour-count">0 visits</div>
-                        </div>
-                        <div class="card stat-card">
-                            <div class="stat-card__label">Top Month</div>
-                            <div class="stat-card__value text-lg" id="peak-month-value">-</div>
-                            <div class="stat-card__sub" id="peak-month-count">0 visits</div>
+                    <div class="stat-grid">
+                        <div class="grid grid-cols-3 mb-lg">
+                            <div class="card stat-card">
+                                <div class="stat-card__label">Busiest Day</div>
+                                <div class="stat-card__value text-lg" id="peak-day-value">-</div>
+                                <div class="stat-card__sub" id="peak-day-count">0 visits</div>
+                            </div>
+                            <div class="card stat-card">
+                                <div class="stat-card__label">Peak Hour</div>
+                                <div class="stat-card__value text-lg" id="peak-hour-value">-</div>
+                                <div class="stat-card__sub" id="peak-hour-count">0 visits</div>
+                            </div>
+                            <div class="card stat-card">
+                                <div class="stat-card__label">Top Month</div>
+                                <div class="stat-card__value text-lg" id="peak-month-value">-</div>
+                                <div class="stat-card__sub" id="peak-month-count">0 visits</div>
+                            </div>
                         </div>
                     </div>
 
@@ -758,35 +764,37 @@ MiniNumbers.track("donation", {
                         </div>
 
                         <!-- Revenue Stat Cards (proper styling) -->
-                        <div class="grid grid-cols-4 gap-md mb-lg">
-                            <div class="card stat-card">
-                                <div class="stat-card__header">
-                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-money-dollar-circle-line"></i></div>
-                                    <small>Net revenue</small>
+                        <div class="stat-grid">
+                            <div class="grid grid-cols-4 gap-md mb-lg">
+                                <div class="card stat-card">
+                                    <div class="stat-card__header">
+                                        <div class="stat-card__icon" aria-hidden="true"><i class="ri-money-dollar-circle-line"></i></div>
+                                        <small>Net revenue</small>
+                                    </div>
+                                    <div class="stat-card__value" id="revenue-total">0.00</div>
+                                    <div class="revenue-refunds" id="revenue-refunds"></div>
                                 </div>
-                                <div class="stat-card__value" id="revenue-total">0.00</div>
-                                <div class="revenue-refunds" id="revenue-refunds"></div>
-                            </div>
-                            <div class="card stat-card">
-                                <div class="stat-card__header">
-                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-shopping-cart-line"></i></div>
-                                    <small>Avg. order value</small>
+                                <div class="card stat-card">
+                                    <div class="stat-card__header">
+                                        <div class="stat-card__icon" aria-hidden="true"><i class="ri-shopping-cart-line"></i></div>
+                                        <small>Avg. order value</small>
+                                    </div>
+                                    <div class="stat-card__value" id="revenue-aov">0.00</div>
                                 </div>
-                                <div class="stat-card__value" id="revenue-aov">0.00</div>
-                            </div>
-                            <div class="card stat-card">
-                                <div class="stat-card__header">
-                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-user-star-line"></i></div>
-                                    <small>Revenue / visitor</small>
+                                <div class="card stat-card">
+                                    <div class="stat-card__header">
+                                        <div class="stat-card__icon" aria-hidden="true"><i class="ri-user-star-line"></i></div>
+                                        <small>Revenue / visitor</small>
+                                    </div>
+                                    <div class="stat-card__value" id="revenue-rpv">0.00</div>
                                 </div>
-                                <div class="stat-card__value" id="revenue-rpv">0.00</div>
-                            </div>
-                            <div class="card stat-card">
-                                <div class="stat-card__header">
-                                    <div class="stat-card__icon" aria-hidden="true"><i class="ri-exchange-line"></i></div>
-                                    <small>Transactions</small>
+                                <div class="card stat-card">
+                                    <div class="stat-card__header">
+                                        <div class="stat-card__icon" aria-hidden="true"><i class="ri-exchange-line"></i></div>
+                                        <small>Transactions</small>
+                                    </div>
+                                    <div class="stat-card__value" id="revenue-transactions">0</div>
                                 </div>
-                                <div class="stat-card__value" id="revenue-transactions">0</div>
                             </div>
                         </div>
 
@@ -808,7 +816,7 @@ MiniNumbers.track("donation", {
                             </h3>
                         </div>
                         <div class="table-container">
-                            <table>
+                            <table class="revenue-attribution">
                                 <thead>
                                     <tr>
                                         <th>Source</th>

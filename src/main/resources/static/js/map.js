@@ -31,9 +31,7 @@ const MapManager = {
       const topCountries = countryData.slice(0, 15);
       this._countryData = topCountries;
 
-      // Use icon bar chart with country flags
-      const container = canvas.parentElement;
-      container.style.height = `${Math.max(300, topCountries.length * 36 + 16)}px`;
+      // Use icon bar chart with country flags; the container is as tall as its rows (CSS)
       ChartManager.createIconBarChart(canvasId, topCountries, 'country', countryData.reduce((sum, c) => sum + c.value, 0));
 
       return null;
@@ -65,8 +63,6 @@ const MapManager = {
 
     const canvas = document.getElementById('chart-countries');
     if (canvas) {
-      const container = canvas.parentElement;
-      container.style.height = `${Math.max(300, topCountries.length * 36 + 16)}px`;
       ChartManager.createIconBarChart('chart-countries', topCountries, 'country', countryData.reduce((sum, c) => sum + c.value, 0));
     }
   },

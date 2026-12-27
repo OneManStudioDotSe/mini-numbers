@@ -121,8 +121,11 @@ a:hover {
 }
 
 /* Header */
+/* When the title and the controls do not fit on one line, the controls move under the title (and wrap
+   among themselves), instead of squeezing the title to nothing */
 .dashboard-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--spacing-xl);
@@ -132,7 +135,7 @@ a:hover {
 
 .dashboard-header h1 {
   margin: 0;
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -140,7 +143,10 @@ a:hover {
 }
 
 .dashboard-header > div {
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  max-width: 100%;
 }
 
 /* ============================================
@@ -395,6 +401,14 @@ input:focus-visible {
   .dashboard-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .dashboard-header h1 {
+    flex-basis: auto; /* the header is a column here: 12rem would be the title's height */
+  }
+
+  .dashboard-header > div {
+    justify-content: flex-start;
   }
 
   .grid {

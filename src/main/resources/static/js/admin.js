@@ -1488,9 +1488,13 @@ ${items(forgotten)}
         outboundSection.style.display = '';
         if (data.outboundLinks?.length) {
           this.renderBarChartWithShowMore('chart-outbound-links', data.outboundLinks, 5);
+        } else {
+          this.showChartEmpty('chart-outbound-links', 'No clicks on links to other sites in this period.');
         }
         if (data.fileDownloads?.length) {
           this.renderBarChartWithShowMore('chart-file-downloads', data.fileDownloads, 5);
+        } else {
+          this.showChartEmpty('chart-file-downloads', 'No file downloads in this period.');
         }
       } else {
         outboundSection.style.display = 'none';
@@ -1756,14 +1760,13 @@ ${items(forgotten)}
     });
     canvas.style.display = '';
 
+    container.classList.toggle('chart-card__container--radar', type === 'radar');
+    container.classList.toggle('chart-card__container--gauge', type !== 'bar' && type !== 'radar');
     if (type === 'bar') {
-      container.classList.remove('chart-card__container--radar');
       ChartManager.createIconBarChart(chartId, items, iconType);
     } else if (type === 'radar') {
-      container.classList.add('chart-card__container--radar');
       ChartManager.createRadarChart(chartId, items);
     } else {
-      container.classList.remove('chart-card__container--radar');
       ChartManager.createGaugeChart(chartId, items, iconType);
     }
   },
@@ -3116,6 +3119,29 @@ ${items(forgotten)}
   },
 
   /**
+   * In place of a chart whose list is empty while the card beside it has data: drops the old chart and its
+   * Show more button, and shows one muted line instead of a blank card
+   * @param {string} chartId - Canvas ID
+   * @param {string} text - What is missing, for example "No file downloads in this period."
+   */
+  showChartEmpty(chartId, text) {
+    const canvas = document.getElementById(chartId);
+    if (!canvas) return;
+    ChartManager.destroy(chartId);
+    const container = canvas.parentElement;
+    container.parentElement.querySelector('.show-more-btn')?.remove();
+    canvas.style.display = 'none';
+    container.style.height = 'auto';
+    let line = container.querySelector('.chart-card__empty');
+    if (!line) {
+      line = document.createElement('p');
+      line.className = 'chart-card__empty';
+      container.appendChild(line);
+    }
+    line.textContent = text;
+  },
+
+  /**
    * Render a bar chart with "show more" button if items exceed visible count
    * @param {string} chartId - Canvas element ID
    * @param {Array} allItems - All items to display
@@ -3128,14 +3154,16 @@ ${items(forgotten)}
     const container = canvas.parentElement;
     const card = container.parentElement;
 
-    // Remove existing show more button
+    // Remove existing show more button, and the line an empty list left in place of the chart
     const existingBtn = card.querySelector('.show-more-btn');
     if (existingBtn) existingBtn.remove();
+    container.querySelector('.chart-card__empty')?.remove();
+    canvas.style.display = '';
 
     const needsShowMore = allItems.length > visibleCount;
     const itemsToShow = needsShowMore ? allItems.slice(0, visibleCount) : allItems;
-    // 40px per item (20px bar + 20px gap) + 40px padding
-    const fit = (count) => { container.style.height = `${Math.max(200, count * 40 + 40)}px`; };
+    // 36px per item (20px bar + 16px gap) + 40px for the axis, so a short list leaves no empty band
+    const fit = (count) => { container.style.height = `${Math.max(96, count * 36 + 40)}px`; };
 
     fit(itemsToShow.length);
     ChartManager.createBarChart(chartId, itemsToShow);
@@ -3183,11 +3211,11 @@ ${items(forgotten)}
     const needsShowMore = allItems.length > visibleCount;
 
     // Every row is drawn once and the ones after visibleCount are hidden, so showing more changes no row on screen.
-    // Height: 36px per item + 16px padding
+    // The container is as tall as the rows on show (CSS)
     ChartManager.createIconBarChart(chartId, allItems, iconType, total);
+    container.style.height = '';
     const rows = [...container.querySelectorAll('.icon-bar-chart__item')];
     const show = (count) => {
-      container.style.height = `${Math.max(200, Math.min(count, allItems.length) * 36 + 16)}px`;
       rows.forEach((row, i) => { row.hidden = i >= count; });
     };
     show(visibleCount);

@@ -66,7 +66,7 @@
 }
 
 .stat-card__value {
-  margin: var(--spacing-sm) 0;
+  margin: var(--spacing-xs) 0;
   letter-spacing: var(--letter-spacing-snug);
   font-size: var(--font-size-3xl);
   color: var(--color-text-primary);
@@ -77,10 +77,11 @@
   height: 40px;
   width: 100%;
   max-height: 40px;
-  margin: var(--spacing-sm) 0;
 }
 
+/* Last in the card, so the comparisons of a row of cards line up at the bottom */
 .stat-card__comparison {
+  margin-top: auto;
   display: flex;
   flex-wrap: wrap; /* a part that does not fit drops to the next line whole, instead of breaking mid-phrase */
   align-items: baseline;
@@ -103,6 +104,66 @@
   color: var(--color-text-muted);
   margin-top: var(--spacing-xs);
   min-height: 1.2em;
+}
+
+/* A row of number cards (.stat-grid around a .grid): all in one row when each card gets about 12rem,
+   otherwise two to a row with a lone last card taking a whole row (never three above one), and one to a row
+   when even two would be squeezed. The wrapper is what is measured, so a row inside a card fits too */
+.stat-grid {
+  container-type: inline-size;
+}
+
+.stat-grid > .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important; /* over the viewport rules in base.css */
+}
+
+.stat-grid > .grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+@container (min-width: 38rem) {
+  .stat-grid > .grid-cols-3 {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .stat-grid > .grid-cols-3 > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+@container (min-width: 52rem) {
+  .stat-grid > .grid-cols-4 {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+/* Small cards (two to a row on a phone): less padding, a smaller figure, no icon badge */
+@container (max-width: 30rem) {
+  .stat-grid .stat-card {
+    padding: var(--spacing-md);
+  }
+
+  .stat-grid .stat-card__value:not(.text-lg) { /* the peak-time cards set their own, smaller size */
+    font-size: var(--font-size-2xl);
+  }
+
+  .stat-grid .stat-card__icon {
+    display: none;
+  }
+
+  .stat-grid .stat-card__header {
+    justify-content: flex-end; /* the header runs right to left: keeps the label on the left without its badge */
+  }
+}
+
+@container (max-width: 20rem) {
+  .stat-grid > .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }
 
 /* Privacy posture chip in the filter bar + its modal */
@@ -226,16 +287,32 @@
   color: var(--color-text-muted);
 }
 
-/* Chart Cards */
-.chart-card {
-  min-height: 300px;
-}
-
+/* Chart Cards: as tall as what they show. On a narrow card the actions (a button, a toggle, a count) move under
+   the title instead of squeezing both onto two lines */
 .chart-card__header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: var(--spacing-sm);
   margin-bottom: var(--spacing-lg);
+}
+
+/* The header's margin is the space under a title; .card h3 would add its own on top */
+.chart-card__header > .chart-card__title {
+  margin-bottom: 0;
+}
+
+.chart-card__actions .btn {
+  white-space: nowrap;
+}
+
+/* In place of a chart whose list is empty (admin.js showChartEmpty) */
+.chart-card__empty {
+  margin: 0;
+  padding: var(--spacing-md) 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 /* In a narrow card (three to a row on a mid-size screen) a title is a size smaller, and a long one ("App versions")
@@ -382,6 +459,17 @@
   height: 200px;
 }
 
+/* An HTML list of bars (countries, custom events, a bar view) is as tall as its rows */
+.chart-card__container:has(> .icon-bar-chart) {
+  height: auto;
+}
+
+/* Smaller gauges on a phone, where each card is a whole row */
+@media (max-width: 640px) {
+  .chart-card__container--gauge {
+    height: 160px;
+  }
+}
 
 /* View Toggle */
 .view-toggle {
@@ -2865,18 +2953,21 @@ input[readonly] { opacity: 0.7; cursor: default; }
    ICON BAR CHARTS
    ============================================ */
 
+/* Rows share one set of columns (subgrid), so the name column is as wide as the longest name, up to half of
+   the list, and every bar still starts at the same place */
 .icon-bar-chart {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(40px, 1fr) auto;
+  gap: 2px var(--spacing-sm);
   width: 100%;
   padding: var(--spacing-xs) 0;
 }
 
 .icon-bar-chart__item {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--spacing-sm);
   padding: var(--spacing-xs) var(--spacing-sm);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -2894,7 +2985,6 @@ input[readonly] { opacity: 0.7; cursor: default; }
   align-items: center;
   gap: var(--spacing-xs);
   min-width: 130px;
-  flex-shrink: 0;
 }
 
 .icon-bar-chart__icon {
@@ -2919,11 +3009,10 @@ input[readonly] { opacity: 0.7; cursor: default; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 110px;
+  min-width: 0;
 }
 
 .icon-bar-chart__bar-wrap {
-  flex: 1;
   height: 8px;
   background: var(--color-bg-tertiary);
   border-radius: var(--radius-full);
@@ -3013,10 +3102,6 @@ input[readonly] { opacity: 0.7; cursor: default; }
     min-width: 100px;
   }
 
-  .icon-bar-chart__name {
-    max-width: 80px;
-  }
-
   .icon-bar-chart__value {
     min-width: 50px;
   }
@@ -3083,6 +3168,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
+  min-width: 0;
   text-align: left;
 }
 
@@ -3100,6 +3186,7 @@ input[readonly] { opacity: 0.7; cursor: default; }
 }
 
 .dashboard-section__title > div {
+  min-width: 0;
   text-align: left;
 }
 
@@ -3116,6 +3203,18 @@ input[readonly] { opacity: 0.7; cursor: default; }
   font-weight: var(--font-weight-normal);
   line-height: var(--line-height-cozy);
   color: var(--color-text-muted);
+}
+
+/* A closed section takes one line for its description, ending in "…", and sits closer to the next one; open,
+   it shows the whole description */
+.dashboard-section[data-expanded="false"] {
+  margin-bottom: var(--spacing-sm);
+}
+
+.dashboard-section[data-expanded="false"] .dashboard-section__title p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dashboard-section__chevron {
@@ -3155,7 +3254,8 @@ input[readonly] { opacity: 0.7; cursor: default; }
 }
 
 /* Remove extra top margin from first grid inside content */
-.dashboard-section__content > .grid:first-child {
+.dashboard-section__content > .grid:first-child,
+.dashboard-section__content > .stat-grid:first-child > .grid {
   margin-top: 0;
 }
 
@@ -3684,6 +3784,14 @@ label.check-label--tight { gap: var(--spacing-xs); }
 .revenue-amount { display: flex; align-items: baseline; flex-wrap: wrap; white-space: nowrap; }
 .revenue-amounts--multi { font-size: var(--font-size-xl); }
 .revenue-refunds { font-size: var(--font-size-xs); color: var(--color-danger); margin-top: var(--spacing-xs); }
+/* On a phone the attribution table drops Transactions and Avg. value (revenue ÷ transactions), and a long source
+   ("utm:brand_awareness") may break anywhere, so source, revenue and conversion rate fit without scrolling sideways */
+@media (max-width: 480px) {
+  .revenue-attribution :is(th, td):nth-child(3),
+  .revenue-attribution :is(th, td):nth-child(4) { display: none; }
+  .revenue-attribution :is(th, td) { padding-inline: var(--spacing-sm); }
+  .revenue-attribution td:first-child { overflow-wrap: anywhere; }
+}
 /* The stat cards' "vs previous period" line, on its own row under the amount */
 .revenue-comparison { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--spacing-xs); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal); letter-spacing: normal; line-height: var(--line-height-normal, 1.5); margin-top: var(--spacing-xs); }
 .revenue-comparison.positive { color: var(--color-success); }

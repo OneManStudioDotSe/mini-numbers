@@ -525,6 +525,80 @@ test.describe('dashboard', () => {
     expect(await height(long), 'a long name on hover').toBe(rest);
   });
 
+  // Rows of cards placed by their top edge: [2, 2] is two rows of two
+  const rowsOf = grid => grid.evaluate(g => {
+    const tops = {};
+    for (const c of g.children) if (c.offsetParent) tops[Math.round(c.getBoundingClientRect().top)] = (tops[Math.round(c.getBoundingClientRect().top)] || 0) + 1;
+    return Object.values(tops);
+  });
+
+  // At 1024 px the title shrank to nothing, the settings button was cut off, the number cards fell into 3 + 1 and
+  // 2 + 1, and every closed section took 110 px or more
+  test('fits a laptop screen: whole title and controls, even rows of numbers, one-line closed sections', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `Laptop ${Date.now()}`);
+    expect((await page.request.post(`/admin/projects/${project.id}/demo-data`, { data: { count: 100, timeScope: 7 } })).status()).toBe(200);
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    await expect(page.locator('#total-views')).not.toHaveText(/^(0|-|)$/, { timeout: 15_000 });
+    // The header as a demo project has it, with Generate demo data too (only those names show it, and a project of
+    // that name here would hide the sidebar's demo buttons from the other tests)
+    await page.evaluate(() => { document.getElementById('generate-demo-btn').style.display = 'flex'; });
+
+    const fit = await page.evaluate(() => ({
+      title: document.querySelector('#active-title').getBoundingClientRect().width,
+      settings: document.querySelector('#open-settings-btn').getBoundingClientRect().right,
+      page: document.documentElement.scrollWidth,
+      screen: innerWidth,
+    }));
+    expect(fit.title, 'the project name has room').toBeGreaterThan(150);
+    expect(fit.settings, 'the settings button is on screen').toBeLessThanOrEqual(fit.screen);
+    expect(fit.page, 'no sideways scrolling').toBeLessThanOrEqual(fit.screen);
+
+    expect(await rowsOf(page.locator('[aria-label="Key metrics"]')), 'four cards: two rows of two').toEqual([2, 2]);
+    expect(await rowsOf(page.locator('[aria-label="Extended metrics"]')), 'three cards: one row').toEqual([3]);
+
+    const closed = page.locator('.dashboard-section[data-expanded="false"]');
+    expect(await closed.count(), 'some sections start closed').toBeGreaterThan(0);
+    for (const height of await closed.evaluateAll(all => all.map(s => s.getBoundingClientRect().height))) {
+      expect(height, 'a closed section is a title and one line').toBeLessThan(90);
+    }
+  });
+
+  // On a phone a bar list cut names at 80 px ("add_to_cart"), and a card with nothing to show stayed blank beside
+  // its neighbour
+  test('on a phone: whole names in a bar list, a line in an empty card, number cards two to a row', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `Phone ${Date.now()}`);
+    const send = data => page.request.post('/collect', { headers: { 'X-Project-Key': project.apiKey }, data: { sessionId: 'phone-layout', path: '/', ...data } });
+    for (const data of [{ type: 'pageview' }, { type: 'custom', eventName: 'newsletter_subscribe' },
+      { type: 'outbound', eventName: 'outbound', targetUrl: 'https://partner.example.org/offer' }]) {
+      const sent = await send(data);
+      expect(sent.status(), await sent.text()).toBe(202);
+    }
+    await page.goto('/admin-panel');
+    await page.evaluate(name => [...document.querySelectorAll('.project-menu__item')].find(e => e.dataset.name === name).click(), project.name);
+    await expect(page.locator('#total-views')).toHaveText('1', { timeout: 15_000 });
+    for (const inside of ['#outbound-section', '#chart-custom-events']) {
+      const section = page.locator('.dashboard-section', { has: page.locator(inside) });
+      if (await section.getAttribute('data-expanded') === 'false') await section.locator('.dashboard-section__header').click();
+    }
+
+    const downloads = page.locator('.chart-card', { has: page.locator('#chart-file-downloads') });
+    await expect(downloads.locator('.chart-card__empty')).toHaveText('No file downloads in this period.');
+    await expect(page.locator('#chart-file-downloads')).toBeHidden();
+
+    const name = page.locator('.icon-bar-chart__name', { hasText: 'newsletter_subscribe' });
+    await expect(name).toBeVisible();
+    expect(await name.evaluate(el => el.scrollWidth - el.clientWidth), 'the whole name shows').toBeLessThanOrEqual(1);
+
+    expect(await rowsOf(page.locator('[aria-label="Key metrics"]')), 'four cards: two rows of two').toEqual([2, 2]);
+  });
+
   test('renders demo data, opens Raw events as an accessible dialog, and works in both themes', async ({ page, request }, testInfo) => {
     await loginViaApi(page.request);
     const project = await createProject(page.request);

@@ -619,7 +619,7 @@ const ChartManager = {
         <div class="icon-bar-chart__item" data-label="${Utils.escapeHtml(item.label)}" data-value="${item.value}">
           <div class="icon-bar-chart__label">
             ${iconHtml}
-            <span class="icon-bar-chart__name">${Utils.escapeHtml(displayLabel)}</span>
+            <span class="icon-bar-chart__name" title="${Utils.escapeHtml(displayLabel)}">${Utils.escapeHtml(displayLabel)}</span>
           </div>
           <div class="icon-bar-chart__bar-wrap">
             <div class="icon-bar-chart__bar" style="width: ${pctOfTotal}%"></div>

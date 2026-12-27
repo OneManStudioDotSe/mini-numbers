@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The dashboard uses its space better. Cards are as tall as what they show, with less space under their titles. Rows
+  of number cards no longer break three above one: they fill one row, or two to a row, also on a phone. Closed
+  sections take one line for their description. On a phone the browser, system and device rings are smaller.
+
+### Fixed
+
+- At some widths (around 1024 px) the project name in the dashboard header shrank to nothing and the settings button
+  was cut off. The controls now move under the name when both do not fit.
+- Bar lists cut names short ("google.com/search", "United Kingdom", "add_to_cart"). The name column is now as wide as
+  the longest name, up to half the card, and a name that is still cut shows in full when you point at it.
+- When a period had outbound links but no file downloads (or the other way round), the empty card stayed blank. It
+  now says so, for example "No file downloads in this period."
+- On a phone the revenue attribution table scrolled sideways. It now shows source, revenue and conversion rate.
+- On a narrow card the title and its button or toggle (Manage goals, Manage segments) squeezed each other. The
+  button now moves under the title.
+
 ## [1.8.3] - 2026-12-27
 
 A more compact sidebar: more projects fit, the demos share one row, and rows no longer grow when you hover them.

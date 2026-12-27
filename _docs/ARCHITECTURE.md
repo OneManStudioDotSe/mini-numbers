@@ -536,10 +536,40 @@ previous project behind" compares every card after a switch with a fresh load of
 `ChartManager.setBarItems()`, which stops any running animation, swaps the rows of the existing Chart.js instance with
 `update('none')` and resizes it in the same frame (`barData()` gives `createBarChart` and it the same labels and
 colours). `renderIconBarChartWithShowMore` draws every row of an icon list once and hides those after the first
-`visibleCount` with `hidden`; the button only flips `hidden` and the height. The e2e test "Show more and Show less add
-and remove rows without drawing the chart again" checks that the chart and the list element survive both taps.
+`visibleCount` with `hidden`; the button only flips `hidden` (the container is as tall as its rows on show, by CSS). The
+e2e test "Show more and Show less add and remove rows without drawing the chart again" checks that the chart and the
+list element survive both taps.
+
+### Dashboard layout
+
+- The header (`.dashboard-header`) wraps: when the title (at least 12rem) and the controls do not fit on one line, the
+  controls move under the title and wrap among themselves, so the title is never squeezed to nothing.
+- Number cards sit in a `.stat-grid` wrapper around their `.grid` (Overview key and extended metrics, peak times,
+  revenue). The wrapper is a size container: all cards in one row when the row is at least 38rem (three cards) or
+  52rem (four), otherwise two to a row with a lone last card spanning the row, and one to a row under 20rem. Under
+  30rem the cards get less padding, a smaller figure and no icon badge. The comparison line has `margin-top: auto`, so
+  the comparisons of a row line up.
+- Chart cards have no minimum height. A container holding an icon bar list (`:has(> .icon-bar-chart)`, countries
+  included; `map.js` sets no height) is as tall as its rows, and `renderBarChartWithShowMore` sizes a Chart.js bar
+  list at 36 px a row plus 40 px for the axis, at least 96 px. A title's own margin is dropped inside
+  `.chart-card__header`, whose margin is the space under it, and the header wraps its actions under the title in a
+  narrow card.
+- An icon bar list is a grid with subgrid rows: the name column is as wide as the longest name, up to half the list,
+  and every bar starts at the same place. A cut name has the full name as its `title`.
+- `renderChartByType` marks the ring view's container `--gauge`; on a phone it is 160 px tall instead of 200.
+- A closed dashboard section shows one line of its description (ending in "…") and has a smaller margin below it.
+- On a phone (480 px or less) the revenue attribution table (`.revenue-attribution`) hides Transactions and Avg.
+  value, and a source may break anywhere.
+
+The e2e tests "fits a laptop screen…" (1024 px) and "on a phone…" (390 px) in `dashboard.spec.js` cover the header,
+the number-card rows, closed sections, bar-list names and the empty card.
 
 ### Lists and empty states
+
+When one card of a pair has data and the other has none (Outbound links and File downloads), `showChartEmpty(chartId,
+text)` destroys the empty card's chart, hides its canvas and shows one muted line (`.chart-card__empty`), for example
+"No file downloads in this period."; `renderBarChartWithShowMore` removes the line again. When neither has data the
+section is hidden, as before.
 
 A container with `role="list"` may hold only `role="listitem"` children, or screen readers report a broken list (axe
 `aria-required-children`, critical). Where a list can be loading or empty, its box has no role and the renderer adds
