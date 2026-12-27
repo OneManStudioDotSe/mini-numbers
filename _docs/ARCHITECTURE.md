@@ -578,7 +578,9 @@ when there are segments, and the "No segments yet" note and the first "Loading..
 `a11y.spec.js` scans the dashboard of a new project without segments in both themes.
 `ui-consistency.spec.js` opens every dialog at 1280 x 720 and fails when one scrolls (a list marked `.modal-list` may),
 lacks the shared header, title or close button, or holds a click area under 24 px; a new dialog must be added to its
-`DIALOGS` list.
+`DIALOGS` list. A close button (`.modal-close`, and a toast's `.toast__close`) holds one `ri-close-line` icon, never the
+"×" character, which sits on the text baseline below the middle of the button; the same spec fails when the icon is
+more than 1 px off centre.
 
 ### Globe
 

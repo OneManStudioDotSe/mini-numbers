@@ -341,7 +341,7 @@ const Utils = {
         <div class="toast__content">
           <div class="toast__message"></div>
         </div>
-        <button class="toast__close" aria-label="Close">×</button>
+        <button class="toast__close" aria-label="Close"><i class="ri-close-line" aria-hidden="true"></i></button>
       `;
       toast.querySelector('.toast__message').textContent = message;
 

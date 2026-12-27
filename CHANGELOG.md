@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone the revenue attribution table scrolled sideways. It now shows source, revenue and conversion rate.
 - On a narrow card the title and its button or toggle (Manage goals, Manage segments) squeezed each other. The
   button now moves under the title.
+- The close button of every dialog, and of a message, showed its "×" below the middle of the button. It is now an
+  icon, centred.
 
 ## [1.8.3] - 2026-12-27
 

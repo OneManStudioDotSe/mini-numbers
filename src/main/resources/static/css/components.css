@@ -1536,6 +1536,9 @@ tbody tr:nth-child(even):hover td {
 }
 
 .toast__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   color: var(--color-text-muted);
@@ -2061,10 +2064,12 @@ tbody tr:nth-child(even):hover td {
   font-size: var(--font-size-xl);
 }
 
+/* An icon (ri-close-line), not the "×" character: a character sits on the text baseline, below the middle of the
+   button, while an icon is drawn centred in its box */
 .modal-close {
   background: none;
   border: none;
-  font-size: var(--font-size-3xl);
+  font-size: var(--font-size-2xl);
   color: var(--color-text-muted);
   cursor: pointer;
   width: 32px;

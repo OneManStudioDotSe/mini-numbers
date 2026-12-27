@@ -97,6 +97,18 @@ const shapes = (page, root) => page.evaluate(`(${offSystem.toString()})(${JSON.s
 /** badTargets run in the page. */
 const targets = (page, root) => page.evaluate(`(${badTargets.toString()})(${JSON.stringify(root)}, ${MIN_TARGET})`);
 
+/**
+ * How far the icon of an icon-only button sits from the button's centre, in px; null when the button holds anything
+ * but one icon. Runs in the page (locator.evaluate).
+ */
+function iconOffCentre(button) {
+  const icon = button.querySelector('i[class^="ri-"]');
+  if (!icon || button.children.length !== 1 || button.textContent.trim()) return null;
+  const b = button.getBoundingClientRect();
+  const i = icon.getBoundingClientRect();
+  return Math.max(Math.abs(i.left + i.width / 2 - (b.left + b.width / 2)), Math.abs(i.top + i.height / 2 - (b.top + b.height / 2)));
+}
+
 /** What is wrong with the open dialog `id`, as readable lines. */
 function dialogProblems({ id, longByNature, confirmation }) {
   const modal = document.getElementById(id);
@@ -172,6 +184,12 @@ test.describe('interface consistency', () => {
         ? await page.$$eval('#settings-modal [data-settings-tab]', tabs => tabs.filter(t => t.offsetParent).map(t => t.id))
         : [null];
       const problems = [];
+      const close = page.locator(`#${id} .modal-header .modal-close`);
+      if (await close.count()) {
+        const off = await close.evaluate(iconOffCentre);
+        if (off === null) problems.push('close button is not one icon (a character such as × sits below the middle)');
+        else if (off > 1) problems.push(`close icon is ${off.toFixed(1)} px off centre`);
+      }
       for (const tab of states) {
         if (tab) { await page.click(`#${tab}`); await page.waitForTimeout(150); }
         const found = [
@@ -199,6 +217,8 @@ test.describe('interface consistency', () => {
       return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
     });
     expect(onTop).toBe(true);
+    // Its close button is an icon in the middle of its box, like a dialog's
+    expect(await toast.locator('.toast__close').evaluate(iconOffCentre), 'close icon off centre (null: not an icon)').toBeLessThanOrEqual(1);
   });
 
   test('the dashboard\'s click areas are large enough and evenly padded, and controls of a kind match', async ({ page }) => {
