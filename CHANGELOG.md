@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.4] - 2026-12-27
+
+A dashboard that uses its space better: no squeezed title or cut names, number cards in even rows, no blank cards,
+and close buttons with their icon in the middle.
+
+**Upgrading from 1.8.3**
+
+- Pull the new image (`1.8.4` or `latest`) or replace the JAR, and restart. There are no database or settings
+  changes.
+
 ### Changed
 
 - The dashboard uses its space better. Cards are as tall as what they show, with less space under their titles. Rows

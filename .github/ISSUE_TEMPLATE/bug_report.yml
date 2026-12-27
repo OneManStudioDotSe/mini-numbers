@@ -7,7 +7,7 @@ body:
     attributes:
       label: Mini Numbers version
       description: From `/health` or the release you installed
-      placeholder: "1.8.3"
+      placeholder: "1.8.4"
     validations:
       required: true
   - type: dropdown
