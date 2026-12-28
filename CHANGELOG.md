@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-28
+
+One row per browser instead of one per version, a Bots row that shows how many bots were turned away, tighter cards,
+and the version and What's new in a footer at the bottom of every page.
+
+**Upgrading from 1.8.4**
+
+- Pull the new image (`1.9.0` or `latest`) or replace the JAR, and restart. A new `bot_hits` table is created on
+  start; nothing else changes in the database or the settings.
+- Headless Chrome now counts as a bot. If your own automated tests visit a tracked site with headless Chrome, give
+  them a normal browser User-Agent, or their visits are turned away. Headless Chrome visits stored before the upgrade
+  stay, and show under Chrome.
+
 ### Added
 
 - A "Bots" row at the end of the Browsers card: how many page views came from bots in the period. Bots are still
