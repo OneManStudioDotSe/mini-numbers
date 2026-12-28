@@ -160,6 +160,7 @@ fun Route.adminProjectRoutes() {
                 EmailReports.deleteWhere { EmailReports.projectId eq uuid }
                 Annotations.deleteWhere { Annotations.projectId eq uuid }
                 Events.deleteWhere { Events.projectId eq uuid }
+                BotHits.deleteWhere { BotHits.projectId eq uuid }
                 Projects.deleteWhere { Projects.id eq uuid }
             }
             QueryCache.invalidateProject(uuid.toString())
@@ -316,7 +317,7 @@ fun Route.adminProjectRoutes() {
             val filter = call.request.queryParameters["filter"] ?: "7d"
             val dimension = call.request.queryParameters["dimension"]
             val value = call.request.queryParameters["value"]?.take(MAX_COUNTRY_LENGTH)
-            val only = reportScope(dimension, value)
+            val only = reportScope(id, dimension, value)
             val scopeKey = if (only == null) "" else ":$dimension=$value"
             return@get call.respond(QueryCache.getOrCompute("$id:globe:period:$filter$scopeKey") {
                 computeGlobeData(id, getCurrentPeriod(filter).first, only)

@@ -68,7 +68,7 @@ object DatabaseFactory {
             // Create tables and add any missing columns (supports schema evolution)
             SchemaUtils.createMissingTablesAndColumns(
                 Projects, Events, ConversionGoals, Funnels, FunnelSteps, Segments, RefreshTokens, Users, EmailReports,
-                Annotations
+                Annotations, BotHits
             )
             dropRemovedTables()
         }
@@ -106,6 +106,7 @@ object DatabaseFactory {
             ConversionGoals.deleteAll()
             Segments.deleteAll()
             Events.deleteAll()
+            BotHits.deleteAll()
             Projects.deleteAll()
         }
     }

@@ -19,7 +19,8 @@ else. This page says exactly what it keeps.
   to the server's log either.
 - **Addresses are trimmed.** The referrer and clicked outbound links or downloads are stored without their query
   string, which could carry search terms, tokens or email addresses.
-- **Crawlers aren't counted.** A bot that announces itself in its User-Agent is not stored.
+- **Bots aren't counted.** A bot that announces itself in its User-Agent, or a headless Chrome run by a script, is
+  not stored. Only how many page views came from bots each hour is kept, for the Bots row in the Browsers card.
 - **Visitors are anonymous.** A returning visitor is recognised only until the next "forget" moment you choose
   (default: 24 hours), and never across different websites.
 - **"Don't track me" is respected.** Browsers that send Global Privacy Control or Do Not Track aren't counted

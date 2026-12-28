@@ -5,6 +5,7 @@ import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.slf4j.Logger
 import se.onemanstudio.config.models.AppConfig
+import se.onemanstudio.db.BotHits
 import se.onemanstudio.db.DatabaseFactory
 import se.onemanstudio.db.Events
 import se.onemanstudio.db.Users
@@ -196,13 +197,17 @@ object ServiceManager {
     }
 
     /**
-     * Delete the events older than [retentionDays] days before [now]; 0 days keeps everything.
+     * Delete the events older than [retentionDays] days before [now], and the bot count of those hours; 0 days keeps
+     * everything.
      * @return how many events were deleted
      */
     internal fun purgeOldEvents(retentionDays: Int, now: LocalDateTime = LocalDateTime.now()): Int {
         if (retentionDays <= 0) return 0
         val cutoff = now.minusDays(retentionDays.toLong())
-        return transaction { Events.deleteWhere { Events.timestamp less cutoff } }
+        return transaction {
+            BotHits.deleteWhere { BotHits.hour less cutoff }
+            Events.deleteWhere { Events.timestamp less cutoff }
+        }
     }
 
     private fun stopRetentionCleanup() {

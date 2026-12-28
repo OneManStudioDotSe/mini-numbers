@@ -38,8 +38,11 @@ import org.jetbrains.exposed.v1.jdbc.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import se.onemanstudio.api.models.StatEntry
 import se.onemanstudio.api.models.dashboard.*
+import se.onemanstudio.db.BotHits
 import se.onemanstudio.db.Events
+import se.onemanstudio.db.Projects
 import se.onemanstudio.db.forEachRow
+import se.onemanstudio.services.UserAgentParser
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -78,32 +81,57 @@ private const val FETCH_ROWS = 1000
  * The condition that narrows a report to one country, device, browser or operating system (the dashboard's
  * Filter by), or null for an unknown dimension or no value. These are stored on every event, so views, visitors
  * and sessions all narrow together; a referrer is stored only on a visit's first page view and is not offered.
+ * A website's browser is a whole browser ([browserFamilies]): every label of it the project has stored.
  */
-fun reportScope(dimension: String?, value: String?): Op<Boolean>? {
-    val column = when (dimension) {
-        "country" -> Events.country
-        "device" -> Events.device
-        "browser" -> Events.browser
-        "os" -> Events.os
+fun reportScope(projectId: UUID, dimension: String?, value: String?): Op<Boolean>? {
+    if (value.isNullOrBlank()) return null
+    return when (dimension) {
+        "country" -> Events.country eq value
+        "device" -> Events.device eq value
+        "os" -> Events.os eq value
+        "browser" -> if (isApp(projectId)) Events.browser eq value else Events.browser inList browserLabels(projectId, value)
         else -> null
     }
-    return if (column == null || value.isNullOrBlank()) null else column eq value
 }
+
+/** An app's "browser" is its own version and platform ("CornerShop 2.3 · iOS"), a website's a browser. */
+private fun isApp(projectId: UUID): Boolean = transaction {
+    Projects.select(Projects.kind).where { Projects.id eq projectId }.singleOrNull()?.get(Projects.kind) == "app"
+}
+
+/** Every label of one browser the project has stored, such as "Chrome 158", "Chrome 159" and "Chrome Mobile 159". */
+private fun browserLabels(projectId: UUID, family: String): List<String> = transaction {
+    Events.select(Events.browser)
+        .where { (Events.projectId eq projectId) and Events.browser.isNotNull() }
+        .withDistinct()
+        .mapNotNull { it[Events.browser] }
+        .filter { UserAgentParser.browserFamily(it) == family }
+}
+
+/**
+ * A website's browser list, one row per browser: every version and variant of Chrome is one Chrome row. An app keeps
+ * one row per version, which is what its list is for.
+ */
+private fun browserFamilies(groups: List<StatEntry>): List<StatEntry> = groups
+    .groupBy({ UserAgentParser.browserFamily(it.label) }, { it.value })
+    .map { (family, views) -> StatEntry(family, views.sum()) }
+    .sortedByDescending { it.value }
 
 /**
  * The countries, devices, browsers and operating systems of all traffic in the period, most page views first, under
  * the report's own list names. A narrowed report holds one value of its dimension; Filter by lists these instead.
  */
 fun filterOptions(id: UUID, start: LocalDateTime, end: LocalDateTime): Map<String, List<StatEntry>> = transaction {
+    val families = !isApp(id)
     mapOf("countries" to Events.country, "devices" to Events.device, "browsers" to Events.browser, "oss" to Events.os)
-        .mapValues { (_, column) ->
+        .mapValues { (list, column) ->
             val views = column.count()
-            Events.select(column, views)
+            val groups = Events.select(column, views)
                 .where { inPeriod(id, start, end, null) and (Events.eventType eq "pageview") and column.isNotNull() }
                 .groupBy(column)
                 .orderBy(views, SortOrder.DESC)
-                .limit(TOP_ROWS)
                 .map { StatEntry(it[column].toString(), it[views]) }
+            (if (list == "browsers" && families) browserFamilies(groups) else groups).take(TOP_ROWS)
         }
 }
 
@@ -306,8 +334,13 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime, only: Op<
             .count()
 
         // COUNT(col) skips empty values, so the empty group would always read 0 ("Unknown · 0"): it is left out.
-        // withOther adds what the top 10 leave out as one "Other" row, for the lists the dashboard shows as shares
-        fun getBreakdown(col: Column<*>, withOther: Boolean = false): List<StatEntry> {
+        // withOther adds what the top 10 leave out as one "Other" row, for the lists the dashboard shows as shares;
+        // fold merges rows first (a website's browsers, one row per browser)
+        fun getBreakdown(
+            col: Column<*>,
+            withOther: Boolean = false,
+            fold: (List<StatEntry>) -> List<StatEntry> = { it }
+        ): List<StatEntry> {
             val countCol = col.count()
             val groups = pageViews.copy()
                 .adjustSelect { this.select(col, countCol) }
@@ -315,6 +348,7 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime, only: Op<
                 .groupBy(col)
                 .orderBy(countCol, SortOrder.DESC)
                 .map { StatEntry(it[col]?.toString() ?: "Unknown", it[countCol]) }
+                .let(fold)
             return if (withOther) topWithOther(groups) else groups.take(TOP_ROWS)
         }
 
@@ -408,11 +442,29 @@ fun generateReport(id: UUID, start: LocalDateTime, end: LocalDateTime, only: Op<
             (sessionsWithConversion.toDouble() / totalSessions) * 100.0
         } else 0.0
 
+        // A website's browsers are one row per browser; an app's are its versions
+        val browsers = if (isApp(id)) {
+            getBreakdown(Events.browser, withOther = true)
+        } else {
+            getBreakdown(Events.browser, withOther = true, fold = ::browserFamilies)
+        }
+
+        // Bots are turned away at /collect and only counted per hour: they have no browser, country or device to
+        // narrow by, so a narrowed report has none
+        val botTotal = BotHits.views.sum()
+        val botViews = if (only != null) 0L else BotHits.select(botTotal)
+            .where {
+                (BotHits.projectId eq id) and
+                    (BotHits.hour greaterEq start.truncatedTo(ChronoUnit.HOURS)) and (BotHits.hour lessEq end)
+            }
+            .single()[botTotal] ?: 0L
+
         ProjectReport(
             totalViews = totalViews,
             uniqueVisitors = uniqueVisitors,
             topPages = getBreakdown(Events.path),
-            browsers = getBreakdown(Events.browser, withOther = true),
+            browsers = browsers,
+            botViews = botViews,
             oss = getBreakdown(Events.os, withOther = true),
             devices = getBreakdown(Events.device, withOther = true),
             referrers = getBreakdown(Events.referrer, withOther = true),

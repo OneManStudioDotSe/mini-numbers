@@ -89,7 +89,7 @@ class EmailReportRenderingTest {
     private fun report() = ProjectReport(
         totalViews = 10, uniqueVisitors = 5,
         topPages = listOf(StatEntry("/<script>alert(1)</script>", 7)),
-        browsers = emptyList(), oss = emptyList(), devices = emptyList(),
+        browsers = emptyList(), botViews = 0, oss = emptyList(), devices = emptyList(),
         referrers = listOf(StatEntry("https://ref.example", 3)),
         countries = listOf(StatEntry("SE", 4), StatEntry("Atlantis", 1)),
         customEvents = listOf(StatEntry("signup", 2)),

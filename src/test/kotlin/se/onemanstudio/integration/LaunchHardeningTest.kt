@@ -7,6 +7,14 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import se.onemanstudio.db.BotHits
 import org.junit.Test
 import org.slf4j.LoggerFactory
 import se.onemanstudio.api.models.collection.PageViewPayload
@@ -179,5 +187,47 @@ class LaunchHardeningTest {
             "Version/17.0 Safari/605.1.15"
         assertEquals(HttpStatusCode.Accepted, visit(safari))
         assertEquals(1, stored())
+    }
+
+    @Test
+    fun `bots are turned away and only counted, a headless Chrome too, and the count leaves with its project`() = testApplication {
+        application { module() }
+        val admin = createAuthClient()
+        assertEquals(HttpStatusCode.OK, admin.login("admin", "testpassword123").status)
+        val created = admin.post("/admin/projects") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"bot-count-${System.nanoTime()}","domain":"example.com"}""")
+        }.bodyAsText()
+        val key = field(created, "apiKey")
+        val id = field(created, "id")
+
+        suspend fun send(userAgent: String, type: String = "pageview") = client.post("/collect?key=$key") {
+            header(HttpHeaders.UserAgent, userAgent)
+            setBody("""{"path":"/","sessionId":"s1","type":"$type"}""")
+        }.status
+        val headless = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "HeadlessChrome/159.0.0.0 Safari/537.36"
+        val googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+        val safari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) " +
+            "Version/17.0 Safari/605.1.15"
+        assertEquals(HttpStatusCode.Accepted, send(headless))
+        assertEquals(HttpStatusCode.Accepted, send(headless, "heartbeat"))
+        assertEquals(HttpStatusCode.Accepted, send(googlebot))
+        assertEquals(HttpStatusCode.Accepted, send(safari))
+
+        suspend fun current(query: String = "") = Json.parseToJsonElement(
+            admin.get("/admin/projects/$id/report/comparison?filter=24h$query").bodyAsText()
+        ).jsonObject["current"]!!.jsonObject
+        val report = current()
+        assertEquals(1, report["totalViews"]!!.jsonPrimitive.int, "only the person's page view is a view")
+        assertEquals(2, report["botViews"]!!.jsonPrimitive.int, "the two bots' page views, not the heartbeat")
+        val safariOnly = current("&dimension=browser&value=Safari")
+        assertEquals(1, safariOnly["totalViews"]!!.jsonPrimitive.int)
+        assertEquals(0, safariOnly["botViews"]!!.jsonPrimitive.int, "bots have no browser, country or device to narrow by")
+
+        fun botRows() = transaction { BotHits.selectAll().where { BotHits.projectId eq java.util.UUID.fromString(id) }.count() }
+        assertEquals(1, botRows())
+        assertEquals(HttpStatusCode.NoContent, admin.delete("/admin/projects/$id").status)
+        assertEquals(0, botRows())
     }
 }

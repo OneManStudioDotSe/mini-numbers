@@ -111,13 +111,15 @@ a:hover {
   font-weight: var(--font-weight-bold);
 }
 
-/* Main Content Area */
+/* Main Content Area: a column, so the page footer can sit at the bottom of a short page */
 #main {
   margin-left: var(--sidebar-width);
-  padding: var(--spacing-2xl) var(--spacing-xl);
+  padding: var(--spacing-2xl) var(--spacing-xl) var(--spacing-lg); /* the footer has its own space above it */
   max-width: var(--max-content-width);
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Header */
@@ -378,7 +380,7 @@ input:focus-visible {
 /* Tablet */
 @media (max-width: 1024px) {
   #main {
-    padding: var(--spacing-xl) var(--spacing-lg);
+    padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-lg);
   }
 }
 

@@ -673,6 +673,7 @@ const Utils = {
   icons: {
     browser(name) {
       if (!name) return 'ri-global-line';
+      if (name === 'Bots') return 'ri-robot-2-line'; // the bots turned away (admin.js withBots)
       const n = name.toLowerCase();
       // An app's version carries its platform ("CornerShop 2.3 · iOS")
       if (n.endsWith('· android')) return 'ri-android-line';

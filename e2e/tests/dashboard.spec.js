@@ -695,6 +695,56 @@ test.describe('dashboard', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Browsers: one row per browser, then the bots that were turned away; each card only as tall as its content', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const project = await createProject(page.request, `browsers ${Date.now()}`);
+    const visits = [
+      ['chrome-desktop', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36'],
+      ['chrome-phone', 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36'],
+      ['chrome-older', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'],
+      ['safari-phone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1'],
+      // A script's browser and a crawler: turned away, only counted
+      ['headless', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36'],
+      ['crawler', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'],
+    ];
+    for (const [session, agent] of visits) {
+      const r = await page.request.post(`/collect?key=${project.apiKey}`, {
+        headers: { 'User-Agent': agent, 'Content-Type': 'text/plain' },
+        data: JSON.stringify({ path: '/', sessionId: session.padEnd(16, '-'), type: 'pageview' }),
+      });
+      expect(r.status(), session).toBe(202);
+    }
+
+    await page.goto('/admin-panel');
+    await page.locator('.project-menu__item', { hasText: project.name }).click();
+    // The loaded report's number: the card counts up to it, passing through the smaller ones
+    const views = () => page.evaluate(() => Dashboard.state.data?.current?.totalViews);
+    await expect.poll(views).toBe(4);
+    await page.locator('[data-section="audience"] .dashboard-section__header').click();
+    const card = page.locator('.chart-card', { has: page.locator('#chart-browsers') });
+    await card.locator('.view-toggle__btn[data-view="bar"]').click();
+    await expect(card.locator('.icon-bar-chart__name')).toHaveText(['Chrome', 'Safari', 'Bots']);
+    expect(await card.locator('.icon-bar-chart__item').evaluateAll(rows => rows.map(r => r.dataset.value))).toEqual(['3', '1', '2']);
+    await expect(card.locator('.icon-bar-chart__item').last().locator('i')).toHaveClass(/ri-robot-2-line/);
+
+    // Filter by offers whole browsers, and no bots: there is nothing stored about them to narrow to
+    await page.selectOption('#filter-dimension', 'browser');
+    await expect.poll(() => page.$$eval('#filter-value option', os => os.slice(1).map(o => o.textContent))).toEqual(['Chrome (3)', 'Safari (1)']);
+    await page.selectOption('#filter-value', 'Chrome');
+    await expect.poll(views).toBe(3);
+    await expect(card.locator('.icon-bar-chart__name')).toHaveText(['Chrome']);
+    await page.selectOption('#filter-dimension', '');
+
+    // The three cards share a row, but none is stretched to a taller neighbour: no empty space under the content
+    await expect(card.locator('.icon-bar-chart__name')).toHaveText(['Chrome', 'Safari', 'Bots']);
+    const emptyBelow = await page.$$eval('[data-section="audience"] .chart-card:has(.view-toggle)', cards => cards.map(c => {
+      const last = c.lastElementChild.getBoundingClientRect().bottom;
+      return Math.round(c.getBoundingClientRect().bottom - last - parseFloat(getComputedStyle(c).paddingBottom));
+    }));
+    for (const gap of emptyBelow) expect(gap).toBeLessThanOrEqual(2);
+  });
+
   test('filter values, the country drill-down and the globe follow the data', async ({ page }) => {
     await loginViaApi(page.request);
     const project = await createProject(page.request);
@@ -1344,7 +1394,33 @@ test.describe('dashboard', () => {
     await expect.poll(shown).toEqual(versions.browsers.map(b => b.label));
   });
 
-  test("the sidebar shows the running version, and What's new lists its release and the ones before it", async ({ page }) => {
+  test('the page ends in a footer: the version and What\'s new, who made it, and the project on GitHub', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
+    await loginViaApi(page.request);
+    const { version } = await (await page.request.get('/health')).json();
+    await page.goto('/admin-panel');
+
+    const footer = page.locator('main footer.page-footer');
+    await expect(footer.locator('#whats-new-btn')).toContainText(`v${version} · What's new`);
+    await expect(page.locator('#sidebar #whats-new-btn')).toHaveCount(0);
+    // A screen reader also hears that the link opens a new tab
+    await expect(footer).toContainText(/Created by Sotiris Falieris \(opens in a new tab\) \| 2026/);
+    const site = footer.getByRole('link', { name: /Sotiris Falieris/ });
+    await expect(site).toHaveAttribute('href', 'https://falieris.com');
+    await expect(site).toHaveAttribute('target', '_blank');
+    const github = footer.getByRole('link', { name: /GitHub/ });
+    await expect(github).toHaveAttribute('href', 'https://github.com/OneManStudioDotSe/mini-numbers');
+    await expect(github).toHaveAttribute('target', '_blank');
+
+    // No project chosen, so the page is short: the footer still sits at the bottom of the screen
+    await expect(page.locator('#active-title')).toHaveText('Select a project');
+    const viewport = page.viewportSize();
+    const box = await footer.boundingBox();
+    expect(box.y).toBeGreaterThan(viewport.height / 2);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+  });
+
+  test("the footer shows the running version, and What's new lists its release and the ones before it", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('mini-numbers-onboarding-dismissed', 'true'));
     await loginViaApi(page.request);
     const { version } = await (await page.request.get('/health')).json();

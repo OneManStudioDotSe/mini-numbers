@@ -116,6 +116,7 @@ mini-numbers/
 │   │   ├── Segments.kt
 │   │   ├── EmailReports.kt               # Scheduled report configs
 │   │   ├── Annotations.kt                # Notes on the views chart
+│   │   ├── BotHits.kt                    # Bot page views turned away, counted per project and hour
 │   │   └── ResetDatabase.kt
 │   ├── middleware/
 │   │   ├── AdminCorsGuard.kt             # Origin allowlist for /admin and /api (same-host always allowed)
@@ -279,6 +280,18 @@ index (projectId, date)
 Notes on the views chart. Created with the other tables on start (`SchemaUtils.createMissingTablesAndColumns`), so an existing database
 gains the table without a migration; deleted with their project.
 
+### BotHits
+
+```kotlin
+projectId: UUID (FK), hour: LocalDateTime (the start of the hour), views: Long
+primary key (projectId, hour)
+```
+
+Page views from bots that `/collect` turned away (`db/BotHits.kt`): only how many came to a project in each hour,
+nothing about the bots (no hash, address or User-Agent). Added with an upsert per bot page view. Created on start like
+the other tables, so an existing database gains it without a migration; deleted with their project, by
+`DatabaseFactory.reset()`, and by the retention purge with the events of the same hours.
+
 ## Configuration reference
 
 All configuration via `.env` file or environment variables.
@@ -354,7 +367,7 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
 - `GET /metrics` — Prometheus text: uptime, GeoIP cache hit rate and size. Needs a signed-in admin session or `Authorization: Bearer <METRICS_TOKEN>` (constant-time compare); otherwise 401
 - `GET /favicon.ico`
 - `GET /tracker/tracker.min.js` — Minified tracker script
-- `POST /collect` — Data collection (rate limited, privacy-mode aware, 202). A request from a crawler that announces itself (uap-core device `Spider`) is answered 202 and not stored. The tracker posts to `<its script origin>/collect` unless `data-api-endpoint` is set
+- `POST /collect` — Data collection (rate limited, privacy-mode aware, 202). A request from a bot is answered 202 and not stored: a crawler that announces itself (uap-core device `Spider`) or a headless Chrome (user-agent family `HeadlessChrome`), both `"Bot"` in `UserAgentParser.parseDevice`. A bot's page view (not its other events) adds one to the project's `bot_hits` row for the hour. The tracker posts to `<its script origin>/collect` unless `data-api-endpoint` is set
 
 ### First-run setup
 
@@ -405,6 +418,14 @@ heatmap, calendar, "last 24 hours") are computed in the server's zone and sent a
   turns it into a condition that `generateReport`, the activity grid and the time series all apply, and the answer
   then carries `filterOptions`, the values of all traffic to choose from. A referrer is not a dimension: it is
   stored on a visit's first page view only, so the dashboard narrows that one chart itself.
+  A website's browsers are listed one row per browser: `UserAgentParser.browserFamily` drops the version and folds
+  variants into Chrome, Safari, Firefox, Edge or Opera ("Chrome Mobile 159", "HeadlessChrome 158" → Chrome; "Mobile
+  Safari 26" → Safari), in `browsers` and in `filterOptions`. Filter by a browser then matches every label of it the
+  project has stored (`Events.browser inList`). An app's browser is its version ("CornerShop 2.3 · iOS"), the point
+  of its list, so it keeps one row per label. Raw events and segments keep the full label.
+  `botViews` is the period's bot page views from `bot_hits` (whole hours from the start of the period's first hour);
+  0 in a narrowed report, since bots have no browser, country or device to narrow by. The Browsers card shows it as
+  a last "Bots" row (`admin.js` `withBots`, after Other, icon `ri-robot-2-line`); it is not offered in Filter by.
   Definitions: a view is a page view; a visitor is a visitor hash with a page view in the period; a session's
   length is the time from its first event to its last; a session bounced with one path and no heartbeat.
   Reports never hold event rows: each pass selects the columns it needs and reads them with `forEachRow`
@@ -544,12 +565,18 @@ list element survive both taps.
 
 - The header (`.dashboard-header`) wraps: when the title (at least 12rem) and the controls do not fit on one line, the
   controls move under the title and wrap among themselves, so the title is never squeezed to nothing.
+- Every page ends in a footer (`footer.page-footer`, the last child of `<main>`): the running version and What's new
+  on one side, "Created by Sotiris Falieris | 2026" (linked to falieris.com) and a GitHub link on the other; two
+  centred lines on a phone. `#main` is a flex column and the footer has `margin-top: auto`, so on a short page (no
+  project chosen) it sits at the bottom of the screen.
+- Cards have 16 px padding (`--card-padding`) and 16 px under a title.
 - Number cards sit in a `.stat-grid` wrapper around their `.grid` (Overview key and extended metrics, peak times,
   revenue). The wrapper is a size container: all cards in one row when the row is at least 38rem (three cards) or
   52rem (four), otherwise two to a row with a lone last card spanning the row, and one to a row under 20rem. Under
   30rem the cards get less padding, a smaller figure and no icon badge. The comparison line has `margin-top: auto`, so
   the comparisons of a row line up.
-- Chart cards have no minimum height. A container holding an icon bar list (`:has(> .icon-bar-chart)`, countries
+- Chart cards have no minimum height and `align-self: start`: each is as tall as what it shows, also next to a taller
+  card in the same row, so a short list leaves no empty space under it. A container holding an icon bar list (`:has(> .icon-bar-chart)`, countries
   included; `map.js` sets no height) is as tall as its rows, and `renderBarChartWithShowMore` sizes a Chart.js bar
   list at 36 px a row plus 40 px for the axis, at least 96 px. A title's own margin is dropped inside
   `.chart-card__header`, whose margin is the space under it, and the header wraps its actions under the title in a
@@ -562,7 +589,8 @@ list element survive both taps.
   value, and a source may break anywhere.
 
 The e2e tests "fits a laptop screen…" (1024 px) and "on a phone…" (390 px) in `dashboard.spec.js` cover the header,
-the number-card rows, closed sections, bar-list names and the empty card.
+the number-card rows, closed sections, bar-list names and the empty card; "the page ends in a footer…" the footer, and
+"Browsers: one row per browser…" the Bots row and the chart cards' height.
 
 ### Lists and empty states
 
@@ -748,8 +776,8 @@ list lives in code and is extended by editing it. Rendered as the last Overview 
 Two places make the privacy promise and both take the time as an argument, so tests set the clock
 (`ForgettingTest`): `AnalyticsSecurity.generateVisitorHash(ip, userAgent, projectId, now)` puts `now` into a
 rotation bucket counted from 1 January 2024 in steps of `HASH_ROTATION_HOURS`, and
-`ServiceManager.purgeOldEvents(retentionDays, now)` deletes the events older than the retention period (0 keeps
-all); the retention timer calls it one minute after start and every six hours.
+`ServiceManager.purgeOldEvents(retentionDays, now)` deletes the events older than the retention period, and the
+`bot_hits` rows of those hours (0 keeps all); the retention timer calls it one minute after start and every six hours.
 
 `retryStart()` in `Application.kt` runs `ServiceManager.initialize` up to 10 times, 3 seconds apart, when
 `DB_TYPE` is PostgreSQL, because a database that boots alongside the app may not answer yet. SQLite gets one try.
@@ -796,7 +824,7 @@ guide has no notes under the code.
 signed-in users only; the build fails if the file is missing, and the Dockerfile copies it next to `src/`
 (`.dockerignore` excludes every other `*.md`). `static/js/whats-new.js` `WhatsNew.init({autoOpen})`, called last in
 `init()` (after the first-steps dialog has had its turn) with `autoOpen` false for viewers, reads the running version
-from `/health` and shows it at the foot of the sidebar (`#whats-new-btn`). Clicking it opens
+from `/health` and shows it in the page footer (`#whats-new-btn`). Clicking it opens
 `#whats-new-modal`: the releases from the running version down (Unreleased is never shown; every release when the
 version is not listed), each with only its highlights: the summary paragraph that opens the release, up to the first
 blank line, with `**bold**`, `` `code` `` and links drawn on escaped text. The upgrade steps and the

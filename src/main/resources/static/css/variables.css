@@ -303,7 +303,7 @@
      ============================================ */
 
   /* Cards */
-  --card-padding: var(--spacing-lg);
+  --card-padding: var(--spacing-md);
   --card-radius: var(--radius-lg);
   --card-shadow: none;
   --card-shadow-hover: none;

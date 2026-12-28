@@ -47,7 +47,7 @@ fun Route.adminAnalyticsRoutes() {
         // Filter by: narrow every number to one country, device, browser or operating system
         val dimension = call.request.queryParameters["dimension"]
         val value = call.request.queryParameters["value"]?.take(MAX_COUNTRY_LENGTH)
-        val only = reportScope(dimension, value)
+        val only = reportScope(id, dimension, value)
         val scopeKey = if (only == null) "" else ":$dimension=$value"
 
         val comparisonReport = QueryCache.getOrCompute("$id:comparison:$filter$scopeKey") {

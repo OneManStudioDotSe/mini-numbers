@@ -323,4 +323,29 @@ class UserAgentParserTest {
         val longVersion = "1." + "0".repeat(20)
         assertFalse(UserAgentParser.parseBrowser("CornerShop/$longVersion (Linux; Android 14) Mobile").startsWith("CornerShop"))
     }
+
+    @Test
+    fun `a website's browser label belongs to its browser, whatever the version or variant`() {
+        assertEquals("Chrome", UserAgentParser.browserFamily("Chrome 159"))
+        assertEquals("Chrome", UserAgentParser.browserFamily("Chrome Mobile 159"))
+        assertEquals("Chrome", UserAgentParser.browserFamily("Chrome Mobile iOS 159"))
+        assertEquals("Chrome", UserAgentParser.browserFamily("HeadlessChrome 159"))
+        assertEquals("Safari", UserAgentParser.browserFamily("Mobile Safari 26"))
+        assertEquals("Safari", UserAgentParser.browserFamily("Mobile Safari UI/WKWebView 26"))
+        assertEquals("Firefox", UserAgentParser.browserFamily("Firefox iOS 140"))
+        assertEquals("Edge", UserAgentParser.browserFamily("Edge Mobile 159"))
+        assertEquals("Opera", UserAgentParser.browserFamily("Opera Mini 80"))
+        assertEquals("Samsung Internet", UserAgentParser.browserFamily("Samsung Internet 25"))
+        assertEquals("Chromium", UserAgentParser.browserFamily("Chromium 120"), "another browser, not a Chrome")
+        assertEquals("Chrome", UserAgentParser.browserFamily("Chrome"), "a label without a version")
+        assertEquals("Unknown", UserAgentParser.browserFamily("Unknown"))
+    }
+
+    @Test
+    fun `a headless Chrome is run by a script, so it counts as a bot like a crawler`() {
+        val headless = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+        assertEquals("Bot", UserAgentParser.parseDevice(headless))
+        val chrome = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        assertEquals("Desktop", UserAgentParser.parseDevice(chrome))
+    }
 }

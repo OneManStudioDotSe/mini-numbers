@@ -18,6 +18,7 @@ import se.onemanstudio.utils.generateReport
 import se.onemanstudio.utils.getCurrentPeriod
 import se.onemanstudio.utils.generateTimeSeries
 import se.onemanstudio.utils.reportScope
+import se.onemanstudio.utils.filterOptions
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -58,6 +59,7 @@ class ReportBreakdownTest {
     }
 
     private fun initAndSeed(
+        kind: String = "website",
         customSetup: ((UUID) -> Unit)? = null
     ): UUID {
         val config = createTestConfig()
@@ -70,6 +72,7 @@ class ReportBreakdownTest {
                 it[name] = "Test Project"
                 it[domain] = "test.com"
                 it[apiKey] = "test-key-${UUID.randomUUID()}"
+                it[Projects.kind] = kind
             }
         }
 
@@ -193,18 +196,67 @@ class ReportBreakdownTest {
         }
         val period = now.minusDays(1) to now.plusMinutes(1)
 
-        val sweden = generateReport(projectId, period.first, period.second, reportScope("country", "SE"))
+        val sweden = generateReport(projectId, period.first, period.second, reportScope(projectId, "country", "SE"))
         assertEquals(2, sweden.totalViews)
         assertEquals(1, sweden.uniqueVisitors)
         assertEquals(1, sweden.totalSessions)
         assertEquals(0.0, sweden.bounceRate)
         assertEquals(listOf(StatEntry("SE", 2)), sweden.countries)
         assertEquals(2, sweden.activityHeatmap.sumOf { it.count })
-        assertEquals(2, generateTimeSeries(projectId, period.first, period.second, "7d", reportScope("country", "SE")).sumOf { it.views })
+        val swedenSeries = generateTimeSeries(projectId, period.first, period.second, "7d", reportScope(projectId, "country", "SE"))
+        assertEquals(2, swedenSeries.sumOf { it.views })
 
         assertEquals(4, generateReport(projectId, period.first, period.second).totalViews)
-        assertEquals(null, reportScope("referrer", "https://example.com"), "a referrer is only on a visit's first page view")
-        assertEquals(null, reportScope("country", " "))
+        assertEquals(null, reportScope(projectId, "referrer", "https://example.com"), "a referrer is only on a visit's first page view")
+        assertEquals(null, reportScope(projectId, "country", " "))
+    }
+
+    private fun browserView(pid: UUID, session: String, label: String, at: LocalDateTime) {
+        Events.insert {
+            it[Events.projectId] = pid
+            it[visitorHash] = "visitor-$session"
+            it[sessionId] = session
+            it[eventType] = "pageview"
+            it[path] = "/home"
+            it[browser] = label
+            it[timestamp] = at
+            it[duration] = 0
+        }
+    }
+
+    @Test
+    fun `a website's browsers are one row per browser, and Filter by one browser counts all its versions`() {
+        val now = LocalDateTime.now()
+        val projectId = initAndSeed { pid ->
+            listOf("Chrome 159", "Chrome Mobile 159", "HeadlessChrome 158", "Mobile Safari 26", "Safari 26")
+                .forEachIndexed { i, label -> browserView(pid, "s$i", label, now.minusHours(1)) }
+        }
+        val (start, end) = now.minusDays(1) to now.plusMinutes(1)
+        val byBrowser = listOf(StatEntry("Chrome", 3), StatEntry("Safari", 2))
+
+        assertEquals(byBrowser, generateReport(projectId, start, end).browsers)
+        assertEquals(byBrowser, filterOptions(projectId, start, end)["browsers"], "Filter by offers the same rows")
+
+        val chrome = generateReport(projectId, start, end, reportScope(projectId, "browser", "Chrome"))
+        assertEquals(3, chrome.totalViews)
+        assertEquals(listOf(StatEntry("Chrome", 3)), chrome.browsers)
+        assertEquals(0, generateReport(projectId, start, end, reportScope(projectId, "browser", "Firefox")).totalViews)
+    }
+
+    @Test
+    fun `an app keeps one row per version, since its versions are the point of the list`() {
+        val now = LocalDateTime.now()
+        val projectId = initAndSeed(kind = "app") { pid ->
+            listOf("CornerShop 2.3 · iOS", "CornerShop 2.3 · iOS", "CornerShop 2 · iOS")
+                .forEachIndexed { i, label -> browserView(pid, "s$i", label, now.minusHours(1)) }
+        }
+        val (start, end) = now.minusDays(1) to now.plusMinutes(1)
+
+        assertEquals(
+            listOf(StatEntry("CornerShop 2.3 · iOS", 2), StatEntry("CornerShop 2 · iOS", 1)),
+            generateReport(projectId, start, end).browsers
+        )
+        assertEquals(1, generateReport(projectId, start, end, reportScope(projectId, "browser", "CornerShop 2 · iOS")).totalViews)
     }
 
     @Test
@@ -240,8 +292,8 @@ class ReportBreakdownTest {
         assertEquals(2, globe.totalActive)
         assertEquals(3, computeGlobeData(projectId, getCurrentPeriod("30d").first).visitors.single().count)
         // Filter by narrows the globe like the report
-        assertEquals(0, computeGlobeData(projectId, week.first, reportScope("country", "NO")).visitors.size)
-        assertEquals(2, computeGlobeData(projectId, week.first, reportScope("country", "SE")).visitors.single().count)
+        assertEquals(0, computeGlobeData(projectId, week.first, reportScope(projectId, "country", "NO")).visitors.size)
+        assertEquals(2, computeGlobeData(projectId, week.first, reportScope(projectId, "country", "SE")).visitors.single().count)
         // and a period without visits is an empty globe
         assertEquals(0, computeGlobeData(projectId, now.minusMinutes(5)).visitors.size)
     }

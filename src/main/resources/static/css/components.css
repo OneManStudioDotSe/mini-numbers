@@ -143,10 +143,6 @@
 
 /* Small cards (two to a row on a phone): less padding, a smaller figure, no icon badge */
 @container (max-width: 30rem) {
-  .stat-grid .stat-card {
-    padding: var(--spacing-md);
-  }
-
   .stat-grid .stat-card__value:not(.text-lg) { /* the peak-time cards set their own, smaller size */
     font-size: var(--font-size-2xl);
   }
@@ -214,27 +210,63 @@
   color: var(--color-text-muted);
 }
 
-/* What's new (whats-new.js): the version at the foot of the sidebar, and the changelog panel */
-.sidebar-version {
+/* The foot of the page: the running version and What's new on one side, who made it on the other. #main is a column,
+   so on a short page (no project chosen) the footer still sits at the bottom of the screen */
+.page-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin-top: auto;
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid var(--color-border-light);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.page-footer__credit {
+  margin: 0;
+}
+
+.page-footer__credit a {
+  color: var(--color-text-secondary);
+}
+
+.page-footer__credit a:hover {
+  color: var(--color-primary);
+}
+
+.page-footer__credit i {
+  vertical-align: -1px;
+}
+
+/* What's new (whats-new.js): the version in the page footer, and the changelog panel */
+.page-footer__version {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
-  width: 100%;
-  padding: var(--spacing-xs) var(--spacing-md);
+  padding: var(--spacing-xs) 0;
   background: none;
   border: 0;
   border-radius: var(--radius-md);
-  color: var(--color-sidebar-text-muted);
+  color: var(--color-text-muted);
   font: inherit;
-  font-size: var(--font-size-xs);
-  text-align: left;
   cursor: pointer;
 }
-.sidebar-version[hidden] { display: none; }
-.sidebar-version__dot { display: inline-block; flex-shrink: 0; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-sidebar-accent); }
-.sidebar-version__dot[hidden] { display: none; }
-.sidebar-version:hover,
-.sidebar-version:focus-visible { color: var(--color-sidebar-text); }
+.page-footer__version[hidden] { display: none; }
+.page-footer__dot { display: inline-block; flex-shrink: 0; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-primary); }
+.page-footer__dot[hidden] { display: none; }
+.page-footer__version:hover,
+.page-footer__version:focus-visible { color: var(--color-text-primary); }
+
+/* On a phone the two halves are centred lines */
+@media (max-width: 640px) {
+  .page-footer {
+    flex-direction: column;
+    text-align: center;
+  }
+}
 
 .whats-new { max-width: 680px; }
 .whats-new__release { padding-bottom: var(--spacing-lg); margin-bottom: var(--spacing-lg); border-bottom: 1px solid var(--color-border); }
@@ -287,15 +319,20 @@
   color: var(--color-text-muted);
 }
 
-/* Chart Cards: as tall as what they show. On a narrow card the actions (a button, a toggle, a count) move under
-   the title instead of squeezing both onto two lines */
+/* Chart Cards: as tall as what they show, also next to a taller card in the same row (no empty space at the bottom).
+   On a narrow card the actions (a button, a toggle, a count) move under the title instead of squeezing both onto
+   two lines */
+.chart-card {
+  align-self: start;
+}
+
 .chart-card__header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
 }
 
 /* The header's margin is the space under a title; .card h3 would add its own on top */
@@ -420,7 +457,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
 }
 
 .card h3 i {
@@ -2965,7 +3002,6 @@ input[readonly] { opacity: 0.7; cursor: default; }
   grid-template-columns: fit-content(50%) minmax(40px, 1fr) auto;
   gap: 2px var(--spacing-sm);
   width: 100%;
-  padding: var(--spacing-xs) 0;
 }
 
 .icon-bar-chart__item {
@@ -3057,8 +3093,8 @@ input[readonly] { opacity: 0.7; cursor: default; }
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-sm) var(--spacing-md);
-  padding: var(--spacing-sm) 0;
-  margin-top: var(--spacing-sm);
+  padding: var(--spacing-xs) 0;
+  margin-top: var(--spacing-xs);
 }
 
 .icon-legend__item {
@@ -3555,7 +3591,7 @@ tbody tr {
 }
 
 /* Gauge legend: centred under the arc, round colour dots */
-.icon-legend { justify-content: center; gap: var(--spacing-sm) var(--spacing-lg); }
+.icon-legend { justify-content: center; gap: var(--spacing-xs) var(--spacing-md); }
 .icon-legend__color { border-radius: var(--radius-circle); }
 
 /* ============================================

@@ -9,6 +9,8 @@ data class ProjectReport(
     val uniqueVisitors: Long,
     val topPages: List<StatEntry>,
     val browsers: List<StatEntry>,
+    /** Page views from bots in the period, turned away and only counted (BotHits); 0 when the report is narrowed */
+    val botViews: Long,
     val oss: List<StatEntry>,
     val devices: List<StatEntry>,
     val referrers: List<StatEntry>,

@@ -14,6 +14,7 @@ import se.onemanstudio.config.models.GeoIPConfig
 import se.onemanstudio.config.models.RateLimitConfig
 import se.onemanstudio.config.models.SecurityConfig
 import se.onemanstudio.config.models.ServerConfig
+import se.onemanstudio.db.BotHits
 import se.onemanstudio.db.Events
 import se.onemanstudio.db.Projects
 import java.time.LocalDateTime
@@ -86,6 +87,24 @@ class ForgettingTest {
         assertEquals(2, ServiceManager.purgeOldEvents(retentionDays = 30, now = now))
         assertEquals(listOf("/2", "/3", "/4"), pathsOf(projectId))
         assertEquals(0, ServiceManager.purgeOldEvents(retentionDays = 30, now = now), "a second run finds nothing more")
+    }
+
+    @Test
+    fun `the bot count is forgotten with the events of the same hours`() {
+        val now = LocalDateTime.of(2026, 12, 22, 12, 0)
+        val projectId = projectWithEventsAt()
+        transaction {
+            listOf(now.minusDays(31), now.minusDays(1)).forEach { at ->
+                BotHits.insert {
+                    it[BotHits.projectId] = projectId
+                    it[hour] = at
+                    it[views] = 3
+                }
+            }
+        }
+
+        ServiceManager.purgeOldEvents(retentionDays = 30, now = now)
+        assertEquals(listOf(now.minusDays(1)), transaction { BotHits.selectAll().map { it[BotHits.hour] } })
     }
 
     @Test

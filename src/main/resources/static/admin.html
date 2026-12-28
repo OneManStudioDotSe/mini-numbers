@@ -67,12 +67,6 @@
                 <i class="ri-logout-box-r-line"></i>
                 <span>Sign out</span>
             </button>
-            <!-- The running version and What's new (whats-new.js) -->
-            <button type="button" class="sidebar-version" id="whats-new-btn" aria-haspopup="dialog" aria-controls="whats-new-modal" hidden>
-                <i class="ri-sparkling-line" aria-hidden="true"></i>
-                <span><span id="whats-new-version"></span> · What's new</span>
-                <span class="sidebar-version__dot" id="whats-new-dot" hidden><span class="sr-only">(new version)</span></span>
-            </button>
         </div>
     </nav>
 
@@ -981,6 +975,20 @@ MiniNumbers.track("donation", {
             </section>
 
         </div>
+
+        <!-- At the foot of every page: the running version and What's new (whats-new.js), and who made it -->
+        <footer class="page-footer">
+            <button type="button" class="page-footer__version" id="whats-new-btn" aria-haspopup="dialog" aria-controls="whats-new-modal" hidden>
+                <i class="ri-sparkling-line" aria-hidden="true"></i>
+                <span><span id="whats-new-version"></span> · What's new</span>
+                <span class="page-footer__dot" id="whats-new-dot" hidden><span class="sr-only">(new version)</span></span>
+            </button>
+            <p class="page-footer__credit">
+                Created by <a href="https://falieris.com" target="_blank" rel="noopener">Sotiris Falieris<span class="sr-only"> (opens in a new tab)</span></a> | 2026
+                ·
+                <a href="https://github.com/OneManStudioDotSe/mini-numbers" target="_blank" rel="noopener"><i class="ri-github-line" aria-hidden="true"></i> GitHub<span class="sr-only"> (opens in a new tab)</span></a>
+            </p>
+        </footer>
     </main>
 
     <!-- Demo Data Generator Modal -->

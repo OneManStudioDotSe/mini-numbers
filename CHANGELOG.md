@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A "Bots" row at the end of the Browsers card: how many page views came from bots in the period. Bots are still
+  turned away and nothing about them is stored; only how many came each hour is counted (a new `bot_hits` table,
+  created on start with no setup needed). The count is deleted with its project and by data retention.
+
+### Changed
+
+- A headless Chrome, the browser that scripts, scrapers and link previews run, now counts as a bot: its visits are
+  turned away like a crawler's and show in the Bots row instead of the numbers.
+- The Browsers card shows one row per browser: "Chrome 159", "Chrome Mobile 159" and "Chrome 158" are all Chrome, and
+  "Mobile Safari 26" is Safari. Filter by a browser covers all its versions. An app's versions stay apart, since they
+  are what its list is for.
+- Cards have less space inside them, and each chart card is only as tall as what it shows, also next to a taller one
+  in the same row.
+- The version and What's new moved from the sidebar to a footer at the bottom of every page, with who made Mini
+  Numbers and a link to the project on GitHub.
+
 ## [1.8.4] - 2026-12-27
 
 A dashboard that uses its space better: no squeezed title or cut names, number cards in even rows, no blank cards,

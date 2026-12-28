@@ -18,7 +18,7 @@ Pick a project in the sidebar. The bar at the top sets what you're looking at:
   full list of what is and isn't stored. **Download privacy statement** there saves a paragraph for your site's
   privacy policy, written from your server's settings, with the details under it.
 
-The version of Mini Numbers you run is at the foot of the sidebar. Click **What's new** next to it to read what
+The version of Mini Numbers you run is in the footer at the bottom of the page. Click **What's new** next to it to read what
 changed in this version and the ones before; each version links to its release notes on GitHub. After the server is
 upgraded, a dot appears next to the version until you open it, and for an admin it opens by itself once.
 
@@ -29,7 +29,7 @@ The page is split into eight sections. Each can be collapsed.
 | **Overview** | Page views, unique visitors, sessions, bounce rate, average session length, conversion rate and visits from AI assistants, each with the change from the previous period; a line chart of views over time, with your notes (Add note marks a release or a campaign on its day) |
 | **Content & Pages** | Top pages, entry pages, exit pages, how far people scroll (25/50/75/100%), outbound links and file downloads |
 | **Traffic Sources** | Referrers and UTM sources, mediums and campaigns |
-| **Audience & Technology** | Countries and cities as a chart or on a globe, browsers, operating systems and devices as gauges (switch a card to bars or a radar if you prefer) |
+| **Audience & Technology** | Countries and cities as a chart or on a globe, browsers, operating systems and devices as gauges (switch a card to bars or a radar if you prefer). Browsers are one row per browser (every Chrome version and Chrome Mobile count as Chrome), and a last **Bots** row says how many page views came from bots, which are not counted anywhere else |
 | **Time Patterns** | Busiest day, peak hour, top month, an hour-by-day heatmap and a 365-day activity calendar |
 | **Events** | Your custom events, and net revenue and refunds per currency, revenue per event and revenue by source and campaign |
 | **Real-Time** | Visitors on the site in the last five minutes, as they arrive |

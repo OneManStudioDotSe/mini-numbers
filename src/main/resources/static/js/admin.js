@@ -1364,13 +1364,14 @@ ${items(forgotten)}
       { key: 'devices', dataField: 'devices', stateKey: 'devicesData', iconType: 'device', emptyMsg: 'No device data' },
     ];
 
+    this.state.botViews = data.botViews || 0;
     chartConfigs.forEach(({ key, dataField, stateKey, iconType, emptyMsg }) => {
       const el = document.getElementById(`chart-${key}`);
-      if (data[dataField]?.length && el) {
-        this.state[stateKey] = data[dataField];
-        const topItems = Utils.aggregate.groupTopN(data[dataField], 8);
+      const items = this.withBots(key, Utils.aggregate.groupTopN(data[dataField] || [], 8));
+      if (items.length && el) {
+        this.state[stateKey] = data[dataField] || [];
         const chartType = localStorage.getItem(`chart-view-${key}`) || 'doughnut';
-        this.renderChartByType(`chart-${key}`, topItems, chartType, iconType);
+        this.renderChartByType(`chart-${key}`, items, chartType, iconType);
       } else if (el) {
         Utils.dom.showEmptyState(el.parentElement, { illustration: '/assets/set_3/png/022-computer.png', message: emptyMsg });
       }
@@ -1780,12 +1781,22 @@ ${items(forgotten)}
     if (!this.state.currentProjectId) return;
 
     const dataKey = `${chartName}Data`;
-    const data = this.state[dataKey];
-    if (!data || !data.length) return;
+    const items = this.withBots(chartName, Utils.aggregate.groupTopN(this.state[dataKey] || [], 8));
+    if (!items.length) return;
 
     const iconTypeMap = { browsers: 'browser', os: 'os', devices: 'device' };
-    const topItems = Utils.aggregate.groupTopN(data, 8);
-    this.renderChartByType(`chart-${chartName}`, topItems, type, iconTypeMap[chartName]);
+    this.renderChartByType(`chart-${chartName}`, items, type, iconTypeMap[chartName]);
+  },
+
+  /**
+   * The Browsers card ends with the bots the server turned away in the period (the report's botViews) as one
+   * "Bots" row, after Other so it is never folded into it. A narrowed report has none.
+   * @param {string} chartName - 'browsers', 'os', or 'devices'
+   * @param {Array} items - The card's rows
+   */
+  withBots(chartName, items) {
+    const bots = chartName === 'browsers' ? this.state.botViews : 0;
+    return bots > 0 ? [...items, { label: 'Bots', value: bots }] : items;
   },
 
   /**

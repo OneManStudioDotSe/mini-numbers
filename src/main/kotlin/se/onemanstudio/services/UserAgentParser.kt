@@ -8,7 +8,8 @@ import ua_parser.Parser
  *
  * Output vocabulary matches the demo data generator and the dashboard icon mapping:
  * browser `"Chrome 120"`, OS `"Windows"` / `"macOS"` / `"iOS"` / `"Android"` / `"Linux"`,
- * device `"Desktop"` / `"Mobile"` / `"Tablet"` / `"Bot"`, and `"Unknown"` when unparseable.
+ * device `"Desktop"` / `"Mobile"` / `"Tablet"` / `"Bot"` (a crawler or a headless Chrome), and `"Unknown"` when
+ * unparseable.
  * For a native app the browser is the app's own name, version and platform, such as `"CornerShop 2.3 · iOS"`.
  */
 object UserAgentParser {
@@ -25,6 +26,10 @@ object UserAgentParser {
     private val APP_PRODUCT = Regex("^([A-Za-z][A-Za-z0-9._-]{0,29})/(\\d[A-Za-z0-9._-]{0,14})(?=[ ;(]|$)")
     private const val BROWSER_COLUMN = 50
 
+    // Browsers whose variants count as one ("Chrome Mobile iOS", "Mobile Safari"): those the dashboard has an icon for
+    private val BROWSER_FAMILIES = listOf("Chrome", "Safari", "Firefox", "Edge", "Opera")
+    private val MAJOR_VERSION = Regex(" \\d+$")
+
     /**
      * Parse browser name and major version from User-Agent string
      * Returns format like "Chrome 120", "Firefox 121", "Safari 17"
@@ -35,6 +40,16 @@ object UserAgentParser {
         val family = client.userAgent.family?.takeUnless { it.isBlank() || it == OTHER } ?: return UNKNOWN
         val major = client.userAgent.major
         return if (major.isNullOrBlank()) family else "$family $major"
+    }
+
+    /**
+     * The browser a website's browser label belongs to, without its version: "Chrome 159", "Chrome Mobile 159" and
+     * "HeadlessChrome 159" are "Chrome", "Mobile Safari 26" is "Safari", "Samsung Internet 25" is "Samsung Internet".
+     * Not for an app's label ("CornerShop 2.3 · iOS"): there the version is what the list is for.
+     */
+    fun browserFamily(label: String): String {
+        val name = label.replace(MAJOR_VERSION, "")
+        return BROWSER_FAMILIES.firstOrNull { name.contains(it) } ?: name
     }
 
     /**
@@ -54,7 +69,7 @@ object UserAgentParser {
         val os = client.os.family.orEmpty()
         val ua = userAgentString.lowercase()
         return when {
-            device == "Spider" -> "Bot"
+            device == "Spider" || client.userAgent.family == "HeadlessChrome" -> "Bot" // a script's browser
             device.contains("iPad") || device.contains("Tablet") ||
                 (os == "Android" && !ua.contains("mobile")) -> "Tablet"
             device.contains("iPhone") || device.contains("Phone") ||

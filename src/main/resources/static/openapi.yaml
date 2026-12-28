@@ -551,7 +551,7 @@ paths:
           schema: { type: string, enum: ['24h', '3d', '7d', '30d', '365d'], default: '7d' }
         - name: dimension
           in: query
-          description: With value, narrows every number of the report to one country, device, browser or operating system.
+          description: With value, narrows every number of the report to one country, device, browser or operating system. A website's browser is the whole browser, as the report lists it (`Chrome` covers every version of Chrome, Chrome Mobile and so on); an app's is one version.
           schema: { type: string, enum: [country, device, browser, os] }
         - name: value
           in: query

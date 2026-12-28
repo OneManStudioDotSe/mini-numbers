@@ -16,6 +16,7 @@ import se.onemanstudio.api.models.collection.PageViewPayload
 import se.onemanstudio.config.models.PrivacyMode
 import se.onemanstudio.config.models.RunningPrivacy
 import se.onemanstudio.core.AnalyticsSecurity
+import se.onemanstudio.db.BotHits
 import se.onemanstudio.db.Events
 import se.onemanstudio.db.Projects
 import se.onemanstudio.middleware.InputValidator
@@ -25,6 +26,9 @@ import se.onemanstudio.middleware.WidgetCache
 import se.onemanstudio.middleware.models.RateLimitResult
 import se.onemanstudio.services.GeoLocationService
 import se.onemanstudio.services.UserAgentParser
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import java.util.UUID
 
 /**
  * The tracker sends events with `navigator.sendBeacon`, which always posts as `text/plain`,
@@ -97,8 +101,10 @@ fun Route.collectionRoutes(rateLimiter: RateLimiter) {
             ApiError.notFound("Invalid API key"))
 
         val ua = call.request.headers["User-Agent"] ?: "unknown"
-        // Crawlers that announce themselves are not visitors: accepted, never stored
+        // Bots (crawlers that announce themselves, headless browsers) are not visitors: accepted, never stored. Only
+        // their page views are counted, per project and hour, for the dashboard's "Bots" row
         if (UserAgentParser.parseDevice(ua) == "Bot") {
+            if (payload.type == "pageview") countBotView(project[Projects.id])
             return@post call.respond(HttpStatusCode.Accepted)
         }
         val vHash = AnalyticsSecurity.generateVisitorHash(ip, ua, project[Projects.id].toString())
@@ -160,5 +166,14 @@ fun Route.collectionRoutes(rateLimiter: RateLimiter) {
         }
 
         call.respond(HttpStatusCode.Accepted)
+    }
+}
+
+/** One more bot page view for the project in this hour ([BotHits]): nothing about the bot itself is kept. */
+private fun countBotView(projectId: UUID) = transaction {
+    BotHits.upsert(onUpdate = { it[BotHits.views] = BotHits.views + 1L }) {
+        it[BotHits.projectId] = projectId
+        it[hour] = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS)
+        it[views] = 1L
     }
 }

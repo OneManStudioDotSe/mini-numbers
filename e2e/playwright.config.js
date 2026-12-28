@@ -32,6 +32,9 @@ module.exports = defineConfig({
     // from loading the tracker from, or beaconing to, localhost. Real deployments have both
     // ends on public hosts, so the check is irrelevant to what these tests verify.
     launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks'] },
+    // Headless Chrome says "HeadlessChrome" in its User-Agent, which the server turns away as a bot: the tracked
+    // pages in these tests are visits by a person, so they say what Chrome on a desktop says
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

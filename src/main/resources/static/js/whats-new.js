@@ -1,5 +1,5 @@
 /**
- * What's new: the running version in the sidebar, and a panel with the highlights of the changelog that ships inside
+ * What's new: the running version in the page footer, and a panel with the highlights of the changelog that ships inside
  * the app (CHANGELOG.md, copied to /admin-panel/CHANGELOG.md by the build). The panel lists the running version and
  * the releases before it, newest first, each with its opening summary and a link to its release on GitHub.
  *
